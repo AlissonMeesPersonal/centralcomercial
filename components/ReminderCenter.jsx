@@ -110,7 +110,10 @@ export default function ReminderCenter({ onOpenReminder }) {
   // Mostra uma única vez por sessão. Se a pessoa optar por "Agora não",
   // o convite volta apenas no próximo login (não a cada atualização da página).
   useEffect(() => {
-    if (permission !== "default" && permission !== "granted") {
+    // A permissão "granted" significa que o usuário já autorizou o navegador.
+    // Não voltar a solicitar consentimento, mesmo se a inscrição Web Push
+    // ainda estiver pendente ou indisponível.
+    if (permission !== "default") {
       setShowOnboarding(false);
       return;
     }
