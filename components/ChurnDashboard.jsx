@@ -547,15 +547,19 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       page.classList.remove("churn-motion-ready");
       return;
     }
+    // Mantém as seções observadas: quando saem da tela, são preparadas
+    // para animar novamente ao voltar, tanto subindo quanto descendo.
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          } else {
+            entry.target.classList.remove("is-visible");
+          }
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -35px 0px" },
+      { threshold: 0, rootMargin: "0px 0px -35px 0px" },
     );
     targets.forEach((element) => {
       element.classList.remove("is-visible");
