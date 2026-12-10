@@ -9986,3 +9986,79 @@ td small {
     transition: none !important;
   }
 }
+
+
+/* Escolha explícita de animações no painel Churn. */
+.churn-page.churn-motion-disabled *,
+.churn-page.churn-motion-disabled *::before,
+.churn-page.churn-motion-disabled *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.churn-page.churn-motion-disabled .churn-scroll-reveal,
+.churn-page.churn-motion-disabled .churn-kpi,
+.churn-page.churn-motion-disabled .churn-trend-panel .churn-bar-track > span,
+.churn-page.churn-motion-disabled .churn-state-panel .progress-track > span {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.churn-motion-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(18, 27, 36, .58);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.churn-motion-dialog {
+  width: min(440px, 100%);
+  border-radius: 18px;
+  background: #fff;
+  color: #26323b;
+  box-shadow: 0 24px 85px rgba(0,0,0,.23);
+  padding: 28px;
+}
+.churn-motion-dialog > svg { color: #e38a40; }
+.churn-motion-dialog h2 { font-size: 20px; margin: 14px 0 8px; }
+.churn-motion-dialog p { font-size: 13px; line-height: 1.65; color: #6f7982; }
+.churn-motion-dialog small { display: block; font-size: 11px; line-height: 1.5; color: #82592d; margin-top: 9px; }
+.churn-motion-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+@media (prefers-reduced-motion: reduce) {
+  /* A preferência do sistema é mantida como padrão. Somente uma escolha
+     explícita permite executar as transições de scroll. */
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-scroll-reveal {
+    transition: opacity 680ms cubic-bezier(.2,.75,.2,1), transform 680ms cubic-bezier(.2,.75,.2,1) !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-scroll-reveal:not(.is-visible) {
+    opacity: 0 !important;
+    transform: translate3d(0,32px,0) !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-scroll-reveal.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-kpis .churn-kpi {
+    transition: opacity 600ms ease, transform 600ms ease, box-shadow 220ms ease !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-kpis:not(.is-visible) .churn-kpi {
+    opacity: 0 !important;
+    transform: translateY(18px) !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-kpis.is-visible .churn-kpi {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .churn-page.churn-motion-enabled .churn-trend-panel .churn-bar-track > span {
+    transition: transform 950ms cubic-bezier(.17,.82,.24,1) !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-trend-panel:not(.is-visible) .churn-bar-track > span {
+    transform: scaleY(0) !important;
+  }
+  .churn-page.churn-motion-enabled .churn-state-panel .progress-track > span {
+    transition: transform 780ms cubic-bezier(.2,.8,.2,1) !important;
+  }
+  .churn-page.churn-motion-enabled.churn-motion-ready .churn-state-panel:not(.is-visible) .progress-track > span {
+    transform: scaleX(0) !important;
+  }
+}
