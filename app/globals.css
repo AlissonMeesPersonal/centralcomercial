@@ -9904,11 +9904,12 @@ td small {
   }
 }
 
-
 /* Scroll reveal: inicia quando cada seção entra na viewport, não no carregamento da página. */
 .churn-page.churn-motion-ready .churn-scroll-reveal {
   animation: none !important;
-  transition: opacity 680ms cubic-bezier(.2,.75,.2,1), transform 680ms cubic-bezier(.2,.75,.2,1);
+  transition:
+    opacity 680ms cubic-bezier(0.2, 0.75, 0.2, 1),
+    transform 680ms cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 .churn-page.churn-motion-ready .churn-scroll-reveal:not(.is-visible) {
   opacity: 0;
@@ -9916,7 +9917,7 @@ td small {
 }
 .churn-page.churn-motion-ready .churn-scroll-reveal.is-visible {
   opacity: 1;
-  transform: translate3d(0,0,0);
+  transform: translate3d(0, 0, 0);
 }
 .churn-page .churn-scroll-reveal .churn-kpi,
 .churn-page .churn-scroll-reveal .churn-kpi > strong {
@@ -9925,21 +9926,34 @@ td small {
 .churn-page.churn-motion-ready .churn-kpis .churn-kpi {
   opacity: 0;
   transform: translate3d(0, 18px, 0);
-  transition: transform 600ms cubic-bezier(.2,.75,.2,1), opacity 600ms ease, box-shadow 220ms ease;
+  transition:
+    transform 600ms cubic-bezier(0.2, 0.75, 0.2, 1),
+    opacity 600ms ease,
+    box-shadow 220ms ease;
 }
 .churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi {
   opacity: 1;
-  transform: translate3d(0,0,0);
+  transform: translate3d(0, 0, 0);
 }
-.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:nth-child(2) { transition-delay: 95ms; }
-.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:nth-child(3) { transition-delay: 190ms; }
-.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:nth-child(4) { transition-delay: 285ms; }
-.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:hover { transform: translateY(-3px); }
+.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:nth-child(2) {
+  transition-delay: 95ms;
+}
+.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:nth-child(3) {
+  transition-delay: 190ms;
+}
+.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:nth-child(4) {
+  transition-delay: 285ms;
+}
+.churn-page.churn-motion-ready .churn-kpis.is-visible .churn-kpi:hover {
+  transform: translateY(-3px);
+}
 .churn-page .churn-trend-panel .churn-bar-track > span {
   animation: none !important;
   transform-origin: bottom center;
   transform: scaleY(1);
-  transition: transform 950ms cubic-bezier(.17,.82,.24,1), background-color 200ms ease;
+  transition:
+    transform 950ms cubic-bezier(0.17, 0.82, 0.24, 1),
+    background-color 200ms ease;
   transition-delay: calc(var(--churn-bar-index, 0) * 65ms);
 }
 .churn-page.churn-motion-ready .churn-trend-panel:not(.is-visible) .churn-bar-track > span {
@@ -9949,9 +9963,13 @@ td small {
   animation: none !important;
   transform-origin: left center;
   transform: scaleX(1);
-  transition: transform 780ms cubic-bezier(.2,.8,.2,1);
+  transition: transform 780ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.churn-page.churn-motion-ready .churn-state-panel:not(.is-visible) .churn-state-rate .progress-track > span {
+.churn-page.churn-motion-ready
+  .churn-state-panel:not(.is-visible)
+  .churn-state-rate
+  .progress-track
+  > span {
   transform: scaleX(0);
 }
 @media (prefers-reduced-motion: reduce) {

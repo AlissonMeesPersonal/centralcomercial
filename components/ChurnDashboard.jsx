@@ -563,7 +563,18 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     });
     page.classList.add("churn-motion-ready");
     return () => observer.disconnect();
-  }, [animationCycle, result.loading, year, month, mode, fromIndex, toIndex, state, detailsId, showImporter]);
+  }, [
+    animationCycle,
+    result.loading,
+    year,
+    month,
+    mode,
+    fromIndex,
+    toIndex,
+    state,
+    detailsId,
+    showImporter,
+  ]);
 
   return (
     <section className="churn-page" ref={churnPageRef}>
