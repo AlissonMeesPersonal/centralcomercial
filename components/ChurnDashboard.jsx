@@ -540,9 +540,8 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     <section className="churn-page">
       <div className="heading-row churn-heading">
         <div>
-          <div className="eyebrow">INTELIGÊNCIA COMERCIAL DA REDE</div>
           <h1>Churn das unidades</h1>
-          <p>Acompanhe entradas, saídas, evolução mensal e resultados acumulados por academia.</p>
+          <p>Indicadores e evolução mensal da rede.</p>
         </div>
         <div className="churn-heading-actions">
           <button className="btn secondary" onClick={() => reload()} disabled={result.loading}>
@@ -558,7 +557,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             <Activity size={16} /> Reproduzir animações
           </button>
           {canImport && (
-            <button className="btn" onClick={() => setShowImporter((v) => !v)}>
+            <button className="btn churn-import-toggle" aria-expanded={showImporter} onClick={() => setShowImporter((v) => !v)}>
               <Upload size={16} /> {showImporter ? "Fechar importação" : "Importar planilha"}
             </button>
           )}
@@ -571,17 +570,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
           ficam desativados; altere a preferência de movimento no sistema para visualizá-los.
         </p>
       )}
-      <div className="churn-formula">
-        <Info size={18} />
-        <span>
-          <strong>Churn mensal 26fit</strong> = total de saídas (cancelados + vencidos +
-          desistências + suspensos) ÷ alunos ativos no início do mês × 100. No consolidado da rede
-          usamos os totais oficiais do relatório e, nos filtros, a soma ponderada das unidades
-          identificadas. Base inicial zero aparece como Não informado.
-        </span>
-      </div>
-
-      {canImport && <ChurnUnitMatching units={units} onChanged={() => reload(year)} />}
+      {canImport && showImporter && <ChurnUnitMatching units={units} onChanged={() => reload(year)} />}
       {canImport && showImporter && (
         <NetworkChurnImport
           onSuccess={(importedYear) => {
@@ -959,6 +948,19 @@ export default function ChurnDashboard({ units = [], accessRole }) {
           iconTone={growthShown >= 0 ? "churn-green" : "churn-red"}
         />
       </div>
+
+      <details className="churn-methodology-disclosure">
+        <summary><Info size={16} /> Como calculamos o churn <ChevronDown size={16} /></summary>
+        <div className="churn-formula">
+          <Info size={18} />
+          <span>
+            <strong>Churn mensal 26fit</strong> = total de saídas (cancelados + vencidos +
+            desistências + suspensos) ÷ alunos ativos no início do mês × 100. No consolidado da rede
+            usamos os totais oficiais do relatório e, nos filtros, a soma ponderada das unidades
+            identificadas. Base inicial zero aparece como Não informado.
+          </span>
+        </div>
+      </details>
 
       {reportPeriodWarning && baseShown > 0 && (
         <div className="churn-period-methodology">
