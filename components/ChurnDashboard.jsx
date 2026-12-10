@@ -148,6 +148,15 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   const [importError, setImportError] = useState("");
   const [success, setSuccess] = useState("");
   const [animationCycle, setAnimationCycle] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener?.("change", sync);
+    return () => media.removeEventListener?.("change", sync);
+  }, []);
 
   async function reload(targetYear = year) {
     setResult((old) => ({ ...old, loading: true, error: "" }));
@@ -543,6 +552,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             type="button"
             className="btn secondary churn-replay-button"
             onClick={() => setAnimationCycle((cycle) => cycle + 1)}
+            disabled={reducedMotion}
             title="Reproduzir os movimentos dos indicadores e gráficos"
           >
             <Activity size={16} /> Reproduzir animações
@@ -555,6 +565,12 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </div>
       </div>
 
+      {reducedMotion && (
+        <p className="churn-motion-notice" role="status">
+          Este computador está configurado para reduzir animações. Por acessibilidade, os
+          efeitos ficam desativados; altere a preferência de movimento no sistema para visualizá-los.
+        </p>
+      )}
       <div className="churn-formula">
         <Info size={18} />
         <span>
