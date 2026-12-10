@@ -446,6 +446,17 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     setOverwrite(false);
     setImportError("");
     setSuccess("");
+    // Ex.: novembro_2026.xlsx, nov_2026.xlsx ou nov-2026.csv.
+    // Evita importar um relatório de novembro na competência padrão de dezembro.
+    if (next?.name) {
+      const normalized = next.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+      const match = normalized.match(/(?:^|[^a-z])(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[ _.-]+(20\\d{2})(?=\\.|$|[^0-9])/);
+      if (match) {
+        const names = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+        const index = names.findIndex((prefix) => match[1].startsWith(prefix));
+        if (index >= 0) setFilePeriod(match[2] + "-" + String(index + 1).padStart(2, "0"));
+      }
+    }
   }
   async function runImport(action) {
     if (!file) return setImportError("Selecione uma planilha CSV ou XLSX.");
@@ -589,7 +600,9 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             Colunas obrigatórias: <strong>id_unidade ou unidade</strong>,{" "}
             <strong>ativos_inicio</strong> e <strong>cancelamentos</strong>. Competência,
             matrículas, reativações e ativos no fim são opcionais. No modelo, deixe vazias as
-            unidades sem dados.
+            unidades sem dados. Para planilhas completas com cancelados, vencidos, desistências
+            e suspensos, prefira o importador <strong>Relatório mensal 26fit · Excel oficial</strong>
+            acima, que preserva todas as categorias de saída.
           </p>
           {importError && (
             <div className="validation">
