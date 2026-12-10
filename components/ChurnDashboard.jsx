@@ -150,6 +150,22 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   const [success, setSuccess] = useState("");
   const [animationCycle, setAnimationCycle] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [motionPreference, setMotionPreference] = useState("pending");
+  const motionEnabled = motionPreference === "on";
+  const motionKey = "cc-churn-animation-preference-v1";
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(motionKey);
+      setMotionPreference(saved === "on" || saved === "off" ? saved : "ask");
+    } catch {
+      setMotionPreference("ask");
+    }
+  }, []);
+  const chooseMotion = (value) => {
+    setMotionPreference(value);
+    try { window.localStorage.setItem(motionKey, value); } catch {}
+    if (value === "on") setAnimationCycle((cycle) => cycle + 1);
+  };
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -541,8 +557,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     const page = churnPageRef.current;
     if (!page) return;
     const targets = [...page.querySelectorAll(".churn-scroll-reveal")];
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (reduced || !("IntersectionObserver" in window)) {
+    if (!motionEnabled || !("IntersectionObserver" in window)) {
       targets.forEach((element) => element.classList.add("is-visible"));
       page.classList.remove("churn-motion-ready");
       return;
@@ -569,6 +584,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     return () => observer.disconnect();
   }, [
     animationCycle,
+    motionEnabled,
     result.loading,
     year,
     month,
@@ -581,7 +597,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   ]);
 
   return (
-    <section className="churn-page" ref={churnPageRef}>
+    <section className={"churn-page " + (motionEnabled ? "churn-motion-enabled" : "churn-motion-disabled")} ref={churnPageRef}>
       <div className="heading-row churn-heading">
         <div>
           <h1>Churn das unidades</h1>
@@ -595,10 +611,18 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             type="button"
             className="btn secondary churn-replay-button"
             onClick={() => setAnimationCycle((cycle) => cycle + 1)}
-            disabled={reducedMotion}
+            disabled={!motionEnabled}
             title="Reproduzir os movimentos dos indicadores e gráficos"
           >
             <Activity size={16} /> Reproduzir animações
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={() => chooseMotion(motionEnabled ? "off" : "on")}
+            aria-pressed={motionEnabled}
+          >
+            <Activity size={16} /> {motionEnabled ? "Desativar efeitos" : "Ativar efeitos"}
           </button>
           {canImport && (
             <button
@@ -612,11 +636,25 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </div>
       </div>
 
-      {reducedMotion && (
+      {reducedMotion && !motionEnabled && (
         <p className="churn-motion-notice" role="status">
-          Este computador está configurado para reduzir animações. Por acessibilidade, os efeitos
-          ficam desativados; altere a preferência de movimento no sistema para visualizá-los.
+          Este computador prefere movimento reduzido. Se desejar, você pode ativar
+          voluntariamente os efeitos pelo botão acima.
         </p>
+      )}
+      {motionPreference === "ask" && (
+        <div className="churn-motion-backdrop">
+          <section className="churn-motion-dialog" role="dialog" aria-modal="true" aria-labelledby="churn-motion-title">
+            <Activity size={27} aria-hidden="true" />
+            <h2 id="churn-motion-title">Ativar animações do dashboard?</h2>
+            <p>Indicadores e gráficos ganharão movimento ao rolar para cima ou para baixo. Você pode alterar essa escolha a qualquer momento.</p>
+            {reducedMotion && <small>Seu dispositivo prefere movimento reduzido. Só ativaremos os efeitos se você escolher.</small>}
+            <div className="churn-motion-actions">
+              <button type="button" className="btn secondary" onClick={() => chooseMotion("off")}>Agora não</button>
+              <button type="button" className="btn" onClick={() => chooseMotion("on")}>Ativar efeitos</button>
+            </div>
+          </section>
+        </div>
       )}
       {canImport && showImporter && (
         <ChurnUnitMatching units={units} onChanged={() => reload(year)} />
