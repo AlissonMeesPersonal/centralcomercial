@@ -886,7 +886,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </div>
       )}
 
-      <div className="churn-kpis">
+      <div className="churn-kpis" key={"kpis-" + year + "-" + selectedPeriodLabel + "-" + state}>
         <KPICard
           title={reportPeriodWarning ? "Churn acumulado estimado" : "Churn mensal"}
           value={reportPeriodWarning ? fmtPctOne(summaryRate) : fmtPct(summaryRate)}
@@ -1022,7 +1022,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </details>
       )}
 
-      <div className="churn-main-grid">
+      <div className="churn-main-grid" key={"charts-" + year + "-" + selectedPeriodLabel + "-" + state}>
         <section className="panel churn-trend-panel">
           <div className="section-title">
             <div>
@@ -1098,7 +1098,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </section>
       </div>
 
-      <section className="panel churn-ranking">
+      <section className="panel churn-ranking" key={"ranking-" + year + "-" + selectedPeriodLabel + "-" + state}>
         <div className="section-title">
           <div>
             <h3>Churn por unidade</h3>
