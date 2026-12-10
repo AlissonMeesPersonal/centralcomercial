@@ -27,6 +27,9 @@ const MONTHS = {
   nov: 11,
   dez: 12,
 };
+// Códigos desconsiderados a pedido da administração. Seus valores continuam
+// na conferência do total oficial do relatório, sem recriar unidades no diretório.
+const EXCLUDED_SOURCE_CODES = new Set([74, 89, 90, 1000]);
 const rawFields = [
   "active_start",
   "new_members",
@@ -137,7 +140,7 @@ function parseReport(sheets) {
           throw Error("Movimentação não fecha: " + first + " em " + sheet.sheet);
         const record = { period, source_code: code, sourceLabel: first };
         rawFields.forEach((field, j) => (record[field] = values[j]));
-        rows.push(record);
+        if (!EXCLUDED_SOURCE_CODES.has(code)) rows.push(record);
         sumEntries += values[5];
         sumExits += values[10];
         sumBase += values[0];
