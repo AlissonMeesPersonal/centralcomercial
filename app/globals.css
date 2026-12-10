@@ -9793,7 +9793,6 @@ td small {
   }
 }
 
-
 /* Diagnóstico visível quando o dispositivo solicita movimento reduzido. */
 .churn-page .churn-motion-notice {
   margin: 0 0 16px;
@@ -9810,6 +9809,6 @@ td small {
   border-color: #edd4ba;
 }
 .churn-page .churn-replay-button:disabled {
-  opacity: .55;
+  opacity: 0.55;
   cursor: not-allowed;
 }

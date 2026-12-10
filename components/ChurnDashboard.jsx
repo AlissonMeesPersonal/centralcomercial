@@ -567,8 +567,8 @@ export default function ChurnDashboard({ units = [], accessRole }) {
 
       {reducedMotion && (
         <p className="churn-motion-notice" role="status">
-          Este computador está configurado para reduzir animações. Por acessibilidade, os
-          efeitos ficam desativados; altere a preferência de movimento no sistema para visualizá-los.
+          Este computador está configurado para reduzir animações. Por acessibilidade, os efeitos
+          ficam desativados; altere a preferência de movimento no sistema para visualizá-los.
         </p>
       )}
       <div className="churn-formula">
@@ -911,7 +911,21 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </div>
       )}
 
-      <div className="churn-kpis" key={"kpis-" + year + "-" + selectedPeriodLabel + "-" + state + "-" + result.loading + "-" + animationCycle}>
+      <div
+        className="churn-kpis"
+        key={
+          "kpis-" +
+          year +
+          "-" +
+          selectedPeriodLabel +
+          "-" +
+          state +
+          "-" +
+          result.loading +
+          "-" +
+          animationCycle
+        }
+      >
         <KPICard
           title={reportPeriodWarning ? "Churn acumulado estimado" : "Churn mensal"}
           value={reportPeriodWarning ? fmtPctOne(summaryRate) : fmtPct(summaryRate)}
@@ -1049,7 +1063,18 @@ export default function ChurnDashboard({ units = [], accessRole }) {
 
       <div
         className="churn-main-grid"
-        key={"charts-" + year + "-" + selectedPeriodLabel + "-" + state + "-" + result.loading + "-" + animationCycle}
+        key={
+          "charts-" +
+          year +
+          "-" +
+          selectedPeriodLabel +
+          "-" +
+          state +
+          "-" +
+          result.loading +
+          "-" +
+          animationCycle
+        }
       >
         <section className="panel churn-trend-panel">
           <div className="section-title">
@@ -1128,7 +1153,18 @@ export default function ChurnDashboard({ units = [], accessRole }) {
 
       <section
         className="panel churn-ranking"
-        key={"ranking-" + year + "-" + selectedPeriodLabel + "-" + state + "-" + result.loading + "-" + animationCycle}
+        key={
+          "ranking-" +
+          year +
+          "-" +
+          selectedPeriodLabel +
+          "-" +
+          state +
+          "-" +
+          result.loading +
+          "-" +
+          animationCycle
+        }
       >
         <div className="section-title">
           <div>
