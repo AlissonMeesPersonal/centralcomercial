@@ -163,7 +163,9 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   }, []);
   const chooseMotion = (value) => {
     setMotionPreference(value);
-    try { window.localStorage.setItem(motionKey, value); } catch {}
+    try {
+      window.localStorage.setItem(motionKey, value);
+    } catch {}
     if (value === "on") setAnimationCycle((cycle) => cycle + 1);
   };
   useEffect(() => {
@@ -597,7 +599,10 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   ]);
 
   return (
-    <section className={"churn-page " + (motionEnabled ? "churn-motion-enabled" : "churn-motion-disabled")} ref={churnPageRef}>
+    <section
+      className={"churn-page " + (motionEnabled ? "churn-motion-enabled" : "churn-motion-disabled")}
+      ref={churnPageRef}
+    >
       <div className="heading-row churn-heading">
         <div>
           <h1>Churn das unidades</h1>
@@ -638,20 +643,37 @@ export default function ChurnDashboard({ units = [], accessRole }) {
 
       {reducedMotion && !motionEnabled && (
         <p className="churn-motion-notice" role="status">
-          Este computador prefere movimento reduzido. Se desejar, você pode ativar
-          voluntariamente os efeitos pelo botão acima.
+          Este computador prefere movimento reduzido. Se desejar, você pode ativar voluntariamente
+          os efeitos pelo botão acima.
         </p>
       )}
       {motionPreference === "ask" && (
         <div className="churn-motion-backdrop">
-          <section className="churn-motion-dialog" role="dialog" aria-modal="true" aria-labelledby="churn-motion-title">
+          <section
+            className="churn-motion-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="churn-motion-title"
+          >
             <Activity size={27} aria-hidden="true" />
             <h2 id="churn-motion-title">Ativar animações do dashboard?</h2>
-            <p>Indicadores e gráficos ganharão movimento ao rolar para cima ou para baixo. Você pode alterar essa escolha a qualquer momento.</p>
-            {reducedMotion && <small>Seu dispositivo prefere movimento reduzido. Só ativaremos os efeitos se você escolher.</small>}
+            <p>
+              Indicadores e gráficos ganharão movimento ao rolar para cima ou para baixo. Você pode
+              alterar essa escolha a qualquer momento.
+            </p>
+            {reducedMotion && (
+              <small>
+                Seu dispositivo prefere movimento reduzido. Só ativaremos os efeitos se você
+                escolher.
+              </small>
+            )}
             <div className="churn-motion-actions">
-              <button type="button" className="btn secondary" onClick={() => chooseMotion("off")}>Agora não</button>
-              <button type="button" className="btn" onClick={() => chooseMotion("on")}>Ativar efeitos</button>
+              <button type="button" className="btn secondary" onClick={() => chooseMotion("off")}>
+                Agora não
+              </button>
+              <button type="button" className="btn" onClick={() => chooseMotion("on")}>
+                Ativar efeitos
+              </button>
             </div>
           </section>
         </div>
