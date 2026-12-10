@@ -9792,3 +9792,24 @@ td small {
     animation: none !important;
   }
 }
+
+
+/* Diagnóstico visível quando o dispositivo solicita movimento reduzido. */
+.churn-page .churn-motion-notice {
+  margin: 0 0 16px;
+  padding: 12px 15px;
+  border: 1px solid #eed9ba;
+  border-radius: 10px;
+  background: #fffaf1;
+  color: #835d32;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.churn-page .churn-replay-button {
+  white-space: nowrap;
+  border-color: #edd4ba;
+}
+.churn-page .churn-replay-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
