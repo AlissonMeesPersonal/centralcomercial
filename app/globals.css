@@ -9938,21 +9938,21 @@ td small {
 .churn-page .churn-trend-panel .churn-bar-track > span {
   animation: none !important;
   transform-origin: bottom center;
-  transform: scaleY(0);
+  transform: scaleY(1);
   transition: transform 950ms cubic-bezier(.17,.82,.24,1), background-color 200ms ease;
   transition-delay: calc(var(--churn-bar-index, 0) * 65ms);
 }
-.churn-page .churn-trend-panel.is-visible .churn-bar-track > span {
-  transform: scaleY(1);
+.churn-page.churn-motion-ready .churn-trend-panel:not(.is-visible) .churn-bar-track > span {
+  transform: scaleY(0);
 }
 .churn-page .churn-state-panel .churn-state-rate .progress-track > span {
   animation: none !important;
   transform-origin: left center;
-  transform: scaleX(0);
+  transform: scaleX(1);
   transition: transform 780ms cubic-bezier(.2,.8,.2,1);
 }
-.churn-page .churn-state-panel.is-visible .churn-state-rate .progress-track > span {
-  transform: scaleX(1);
+.churn-page.churn-motion-ready .churn-state-panel:not(.is-visible) .churn-state-rate .progress-track > span {
+  transform: scaleX(0);
 }
 @media (prefers-reduced-motion: reduce) {
   .churn-page .churn-scroll-reveal,
