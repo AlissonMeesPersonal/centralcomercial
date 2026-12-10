@@ -154,17 +154,30 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   const motionEnabled = motionPreference === "on";
   const motionKey = "cc-churn-animation-preference-v1";
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(motionKey);
-      setMotionPreference(saved === "on" || saved === "off" ? saved : "ask");
-    } catch {
-      setMotionPreference("ask");
-    }
+    // Lê a escolha persistente antes de exibir o convite. Cookie é fallback
+    // para navegadores que bloqueiam localStorage.
+    const readChoice = () => {
+      let saved = null;
+      try { saved = window.localStorage.getItem(motionKey); } catch {}
+      if (saved !== "on" && saved !== "off") {
+        try {
+          saved = document.cookie.split("; ").find((part) => part.startsWith(motionKey + "="))?.split("=")[1] || null;
+        } catch {}
+      }
+      return saved === "on" || saved === "off" ? saved : "ask";
+    };
+    setMotionPreference(readChoice());
+    const sync = (event) => {
+      if (event.key === motionKey || event.key === null) setMotionPreference(readChoice());
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
   }, []);
   const chooseMotion = (value) => {
     setMotionPreference(value);
+    try { window.localStorage.setItem(motionKey, value); } catch {}
     try {
-      window.localStorage.setItem(motionKey, value);
+      document.cookie = motionKey + "=" + value + "; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
     } catch {}
     if (value === "on") setAnimationCycle((cycle) => cycle + 1);
   };
