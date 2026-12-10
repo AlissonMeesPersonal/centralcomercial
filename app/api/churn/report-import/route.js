@@ -84,10 +84,14 @@ function parseReport(sheets) {
       .trim()
       .toLowerCase();
     // A rede exporta também abas como "nov_2026" e "novembro_2026".
-    const match = name.match(/^(jan(?:eiro)?|fev(?:ereiro)?|mar(?:co|ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)[\s_-]+(20\d{2})$/);
+    const match = name.match(
+      /^(jan(?:eiro)?|fev(?:ereiro)?|mar(?:co|ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)[\s_-]+(20\d{2})$/,
+    );
     if (!match)
       throw Error(
-        "Aba sem competência reconhecida: " + sheet.sheet + ". Use nomes como 'out 2026' ou 'nov_2026'.",
+        "Aba sem competência reconhecida: " +
+          sheet.sheet +
+          ". Use nomes como 'out 2026' ou 'nov_2026'.",
       );
     const month = MONTHS[match[1].slice(0, 3)],
       year = Number(match[2]);
@@ -98,14 +102,18 @@ function parseReport(sheets) {
     if (matrix.length < 3) throw Error("Aba vazia: " + sheet.sheet);
     const header = matrix[0].map(normalize);
     const headerAliases = {
-      "renovados": ["renovado"],
+      renovados: ["renovado"],
       "retorno suspensoes": ["retorno suspensao", "retornos suspensao", "retornos suspensoes"],
       "total entradas": ["total entrada", "total de entradas"],
       "total saidas": ["total saida", "total de saidas"],
       "ativos inicio": ["ativos iniciais", "ativos no inicio"],
       "ativos fim": ["ativos no fim", "ativos finais"],
     };
-    if (expected.some((label, i) => header[i] !== label && !(headerAliases[label] || []).includes(header[i])))
+    if (
+      expected.some(
+        (label, i) => header[i] !== label && !(headerAliases[label] || []).includes(header[i]),
+      )
+    )
       throw Error(
         "As colunas da aba '" + sheet.sheet + "' não seguem o modelo de movimentações 26fit.",
       );
