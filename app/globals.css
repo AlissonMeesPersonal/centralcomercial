@@ -9812,3 +9812,62 @@ td small {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+
+/* Churn — topo enxuto, painel de importação somente sob demanda. */
+.churn-page .churn-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 13px;
+}
+.churn-page .churn-heading h1 { margin-bottom: 4px; }
+.churn-page .churn-heading > div:first-child { min-width: 0; }
+.churn-page .churn-heading-actions {
+  margin-left: auto;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+.churn-page .churn-import-toggle { order: 9; white-space: nowrap; }
+.churn-page .churn-import-panel,
+.churn-page .churn-network-import { animation: churnReveal 300ms ease-out both; }
+.churn-page .churn-methodology-disclosure {
+  margin: -2px 0 18px;
+  border: 1px solid #e8ecef;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0 14px;
+}
+.churn-page .churn-methodology-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 12px 0;
+  color: #65747e;
+  font-size: 12px;
+  font-weight: 650;
+  list-style: none;
+}
+.churn-page .churn-methodology-disclosure > summary::-webkit-details-marker { display: none; }
+.churn-page .churn-methodology-disclosure > summary > svg:last-child {
+  margin-left: auto;
+  transition: transform 180ms ease;
+}
+.churn-page .churn-methodology-disclosure[open] > summary > svg:last-child { transform: rotate(180deg); }
+.churn-page .churn-methodology-disclosure .churn-formula { margin: 0 0 12px; }
+@media (max-width: 900px) {
+  .churn-page .churn-heading { align-items: flex-start; flex-wrap: wrap; }
+  .churn-page .churn-heading-actions { width: 100%; justify-content: flex-start; }
+  .churn-page .churn-import-toggle { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  .churn-page .churn-heading-actions { flex-wrap: wrap; }
+  .churn-page .churn-heading-actions .btn { font-size: 11px; }
+  .churn-page .churn-replay-button { order: 3; }
+  .churn-page .churn-import-toggle { order: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .churn-page .churn-methodology-disclosure > summary > svg:last-child { transition: none; }
+}
