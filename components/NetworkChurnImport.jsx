@@ -152,7 +152,6 @@ export default function NetworkChurnImport({ onSuccess }) {
               ["Novos", preview.newRows],
               ["Sem mudanças", preview.unchangedRows],
               ["Alterados", preview.changedRows],
-              ["Unidades pendentes", preview.unmapped?.length || 0],
             ].map(([label, value]) => (
               <div key={label}>
                 <small>{label}</small>
@@ -195,19 +194,6 @@ export default function NetworkChurnImport({ onSuccess }) {
               {preview.warnings.map((w, i) => (
                 <p key={i}>
                   <strong>{w.month}</strong> — {w.message}
-                </p>
-              ))}
-            </details>
-          )}
-          {preview.unmapped?.length > 0 && (
-            <details className="churn-network-warnings">
-              <summary>
-                <AlertTriangle size={15} /> {preview.unmapped.length} unidade(s) aguardam vínculo
-                com o diretório <ChevronDown size={15} />
-              </summary>
-              {preview.unmapped.map((u) => (
-                <p key={u.code}>
-                  {u.code} · {u.name}
                 </p>
               ))}
             </details>
