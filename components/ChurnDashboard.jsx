@@ -1022,7 +1022,10 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </details>
       )}
 
-      <div className="churn-main-grid" key={"charts-" + year + "-" + selectedPeriodLabel + "-" + state}>
+      <div
+        className="churn-main-grid"
+        key={"charts-" + year + "-" + selectedPeriodLabel + "-" + state}
+      >
         <section className="panel churn-trend-panel">
           <div className="section-title">
             <div>
@@ -1098,7 +1101,10 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </section>
       </div>
 
-      <section className="panel churn-ranking" key={"ranking-" + year + "-" + selectedPeriodLabel + "-" + state}>
+      <section
+        className="panel churn-ranking"
+        key={"ranking-" + year + "-" + selectedPeriodLabel + "-" + state}
+      >
         <div className="section-title">
           <div>
             <h3>Churn por unidade</h3>
