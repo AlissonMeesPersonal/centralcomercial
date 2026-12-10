@@ -9719,3 +9719,52 @@ td small {
     transform: none !important;
   }
 }
+
+
+/* Motion v2 — entrada perceptível em notebooks e monitores desktop.
+   As animações são acionadas também ao trocar o período/estado. */
+@keyframes churnCardIn {
+  0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(.97); }
+  65% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.005); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes churnValueIn {
+  from { opacity: .2; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.churn-page .churn-kpis .churn-kpi {
+  animation: churnCardIn 760ms cubic-bezier(.2,.78,.22,1) both;
+}
+.churn-page .churn-kpis .churn-kpi:nth-child(2) { animation-delay: 110ms; }
+.churn-page .churn-kpis .churn-kpi:nth-child(3) { animation-delay: 220ms; }
+.churn-page .churn-kpis .churn-kpi:nth-child(4) { animation-delay: 330ms; }
+.churn-page .churn-kpi > strong {
+  animation: churnValueIn 740ms ease-out both;
+  animation-delay: 260ms;
+}
+.churn-page .churn-main-grid .panel {
+  animation: churnReveal 760ms cubic-bezier(.2,.78,.22,1) both;
+  animation-delay: 90ms;
+}
+.churn-page .churn-main-grid .panel:nth-child(2) { animation-delay: 240ms; }
+.churn-page .churn-bar-track > span {
+  animation-duration: 1100ms;
+}
+.churn-page .churn-bar-item:nth-child(n) .churn-bar-track > span {
+  animation-delay: calc(var(--churn-bar-index, 0) * 55ms);
+}
+.churn-page .churn-ranking {
+  animation-duration: 760ms;
+  animation-delay: 120ms;
+}
+.churn-page .churn-selected-period {
+  border-color: #e7dad0;
+  transition: background-color 250ms ease, border-color 250ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .churn-page .churn-kpis .churn-kpi,
+  .churn-page .churn-kpi > strong,
+  .churn-page .churn-main-grid .panel {
+    animation: none !important;
+  }
+}
