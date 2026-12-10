@@ -9564,3 +9564,104 @@ td small {
     max-width: 160px;
   }
 }
+
+
+/* CHURN — animações de leitura e transições de filtros, sem alterar dados. */
+@keyframes churnReveal {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes churnBarGrow {
+  from { transform: scaleY(0.03); opacity: 0.3; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes churnProgressGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.churn-page .churn-heading {
+  animation: churnReveal 420ms cubic-bezier(.2,.7,.2,1) both;
+}
+.churn-page .churn-formula,
+.churn-page .churn-period-selector,
+.churn-page .churn-filters,
+.churn-page .churn-selected-period {
+  animation: churnReveal 440ms cubic-bezier(.2,.7,.2,1) both;
+  animation-delay: 60ms;
+}
+.churn-page .churn-kpis,
+.churn-page .churn-main-grid,
+.churn-page .churn-ranking,
+.churn-page .churn-source-overview,
+.churn-page .churn-detail-panel,
+.churn-page .churn-history {
+  animation: churnReveal 460ms cubic-bezier(.2,.7,.2,1) both;
+}
+.churn-page .churn-kpis { animation-delay: 100ms; }
+.churn-page .churn-main-grid { animation-delay: 150ms; }
+.churn-page .churn-ranking { animation-delay: 190ms; }
+.churn-page .churn-kpi {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.churn-page .churn-kpi:hover {
+  transform: translateY(-3px);
+  border-color: #efd4bd;
+  box-shadow: 0 12px 26px rgba(30, 40, 48, .07);
+}
+.churn-page .churn-kpi .churn-icon {
+  transition: transform 240ms ease, background-color 240ms ease;
+}
+.churn-page .churn-kpi:hover .churn-icon { transform: rotate(-6deg) scale(1.07); }
+.churn-page .churn-bar-track > span {
+  transform-origin: bottom center;
+  animation: churnBarGrow 700ms cubic-bezier(.2,.85,.25,1) both;
+  transition: height 420ms cubic-bezier(.2,.85,.25,1), background-color 200ms ease;
+}
+.churn-page .churn-bar-item:nth-child(2n) .churn-bar-track > span { animation-delay: 60ms; }
+.churn-page .churn-bar-item:nth-child(3n) .churn-bar-track > span { animation-delay: 110ms; }
+.churn-page .churn-bar-item {
+  transition: transform 190ms ease;
+}
+.churn-page .churn-bar-item:hover { transform: translateY(-4px); }
+.churn-page .churn-state-row {
+  cursor: pointer;
+  border-radius: 7px;
+  transition: background-color 180ms ease, padding 180ms ease;
+}
+.churn-page .churn-state-row:hover { background: #fff8f1; padding-left: 8px; padding-right: 8px; }
+.churn-page .churn-state-rate .progress-track > span {
+  transform-origin: left;
+  animation: churnProgressGrow 650ms cubic-bezier(.2,.7,.2,1) both;
+}
+.churn-page .churn-table-wrap tbody tr {
+  cursor: pointer;
+  transition: background-color 170ms ease, box-shadow 170ms ease;
+}
+.churn-page .churn-table-wrap tbody tr:hover {
+  background: #fff8f0;
+  box-shadow: inset 3px 0 #eb8f48;
+}
+.churn-page .churn-filters select,
+.churn-page .churn-filters input,
+.churn-page .churn-period-selector button {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.churn-page .churn-upload,
+.churn-page .churn-network-drop {
+  transition: border-color 200ms ease, background-color 200ms ease, transform 200ms ease;
+}
+.churn-page .churn-upload:hover,
+.churn-page .churn-network-drop:hover {
+  border-color: #e6a36f;
+  background-color: #fffaf5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .churn-page *, .churn-page *::before, .churn-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .churn-page .churn-kpi:hover,
+  .churn-page .churn-bar-item:hover,
+  .churn-page .churn-kpi:hover .churn-icon { transform: none !important; }
+}
