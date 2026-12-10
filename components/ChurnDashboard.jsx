@@ -147,6 +147,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   const [working, setWorking] = useState(false);
   const [importError, setImportError] = useState("");
   const [success, setSuccess] = useState("");
+  const [animationCycle, setAnimationCycle] = useState(0);
 
   async function reload(targetYear = year) {
     setResult((old) => ({ ...old, loading: true, error: "" }));
@@ -538,6 +539,14 @@ export default function ChurnDashboard({ units = [], accessRole }) {
           <button className="btn secondary" onClick={() => reload()} disabled={result.loading}>
             <RefreshCcw size={16} /> Atualizar
           </button>
+          <button
+            type="button"
+            className="btn secondary churn-replay-button"
+            onClick={() => setAnimationCycle((cycle) => cycle + 1)}
+            title="Reproduzir os movimentos dos indicadores e gráficos"
+          >
+            <Activity size={16} /> Reproduzir animações
+          </button>
           {canImport && (
             <button className="btn" onClick={() => setShowImporter((v) => !v)}>
               <Upload size={16} /> {showImporter ? "Fechar importação" : "Importar planilha"}
@@ -886,7 +895,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
         </div>
       )}
 
-      <div className="churn-kpis" key={"kpis-" + year + "-" + selectedPeriodLabel + "-" + state}>
+      <div className="churn-kpis" key={"kpis-" + year + "-" + selectedPeriodLabel + "-" + state + "-" + result.loading + "-" + animationCycle}>
         <KPICard
           title={reportPeriodWarning ? "Churn acumulado estimado" : "Churn mensal"}
           value={reportPeriodWarning ? fmtPctOne(summaryRate) : fmtPct(summaryRate)}
@@ -1024,7 +1033,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
 
       <div
         className="churn-main-grid"
-        key={"charts-" + year + "-" + selectedPeriodLabel + "-" + state}
+        key={"charts-" + year + "-" + selectedPeriodLabel + "-" + state + "-" + result.loading + "-" + animationCycle}
       >
         <section className="panel churn-trend-panel">
           <div className="section-title">
@@ -1103,7 +1112,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
 
       <section
         className="panel churn-ranking"
-        key={"ranking-" + year + "-" + selectedPeriodLabel + "-" + state}
+        key={"ranking-" + year + "-" + selectedPeriodLabel + "-" + state + "-" + result.loading + "-" + animationCycle}
       >
         <div className="section-title">
           <div>
