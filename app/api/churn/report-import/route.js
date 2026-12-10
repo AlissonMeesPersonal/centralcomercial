@@ -84,7 +84,7 @@ function parseReport(sheets) {
       .trim()
       .toLowerCase();
     // A rede exporta também abas como "nov_2026" e "novembro_2026".
-    const match = name.match(/^(jan(?:eiro)?|fev(?:ereiro)?|mar(?:co|ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)[\\s_-]+(20\\d{2})$/);
+    const match = name.match(/^(jan(?:eiro)?|fev(?:ereiro)?|mar(?:co|ço)?|abr(?:il)?|mai(?:o)?|jun(?:ho)?|jul(?:ho)?|ago(?:sto)?|set(?:embro)?|out(?:ubro)?|nov(?:embro)?|dez(?:embro)?)[\s_-]+(20\d{2})$/);
     if (!match)
       throw Error(
         "Aba sem competência reconhecida: " + sheet.sheet + ". Use nomes como 'out 2026' ou 'nov_2026'.",
