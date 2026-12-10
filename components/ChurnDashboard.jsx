@@ -158,10 +158,16 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     // para navegadores que bloqueiam localStorage.
     const readChoice = () => {
       let saved = null;
-      try { saved = window.localStorage.getItem(motionKey); } catch {}
+      try {
+        saved = window.localStorage.getItem(motionKey);
+      } catch {}
       if (saved !== "on" && saved !== "off") {
         try {
-          saved = document.cookie.split("; ").find((part) => part.startsWith(motionKey + "="))?.split("=")[1] || null;
+          saved =
+            document.cookie
+              .split("; ")
+              .find((part) => part.startsWith(motionKey + "="))
+              ?.split("=")[1] || null;
         } catch {}
       }
       return saved === "on" || saved === "off" ? saved : "ask";
@@ -175,9 +181,12 @@ export default function ChurnDashboard({ units = [], accessRole }) {
   }, []);
   const chooseMotion = (value) => {
     setMotionPreference(value);
-    try { window.localStorage.setItem(motionKey, value); } catch {}
     try {
-      document.cookie = motionKey + "=" + value + "; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
+      window.localStorage.setItem(motionKey, value);
+    } catch {}
+    try {
+      document.cookie =
+        motionKey + "=" + value + "; Max-Age=31536000; Path=/; SameSite=Lax; Secure";
     } catch {}
     if (value === "on") setAnimationCycle((cycle) => cycle + 1);
   };
