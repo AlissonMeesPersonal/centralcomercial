@@ -122,6 +122,7 @@ function scoreBar(n) {
 export default function ChurnDashboard({ units = [], accessRole }) {
   const canImport = ["developer", "admin", "gestor"].includes(accessRole);
   const fileRef = useRef(null);
+  const churnPageRef = useRef(null);
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState("latest");
   const [mode, setMode] = useState("periodo");
@@ -536,8 +537,36 @@ export default function ChurnDashboard({ units = [], accessRole }) {
     }
   }
 
+  useEffect(() => {
+    const page = churnPageRef.current;
+    if (!page) return;
+    const targets = [...page.querySelectorAll(".churn-scroll-reveal")];
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduced || !("IntersectionObserver" in window)) {
+      targets.forEach((element) => element.classList.add("is-visible"));
+      page.classList.remove("churn-motion-ready");
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -35px 0px" },
+    );
+    targets.forEach((element) => {
+      element.classList.remove("is-visible");
+      observer.observe(element);
+    });
+    page.classList.add("churn-motion-ready");
+    return () => observer.disconnect();
+  }, [animationCycle, result.loading, year, month, mode, fromIndex, toIndex, state, detailsId, showImporter]);
+
   return (
-    <section className="churn-page">
+    <section className="churn-page" ref={churnPageRef}>
       <div className="heading-row churn-heading">
         <div>
           <h1>Churn das unidades</h1>
@@ -907,7 +936,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       )}
 
       <div
-        className="churn-kpis"
+        className="churn-kpis churn-scroll-reveal"
         key={
           "kpis-" +
           year +
@@ -971,7 +1000,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       </details>
 
       {reportPeriodWarning && baseShown > 0 && (
-        <div className="churn-period-methodology">
+        <div className="churn-period-methodology churn-scroll-reveal">
           <Info size={18} />
           <div>
             <strong>Churn acumulado: comparação estimada</strong>
@@ -992,7 +1021,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       )}
 
       {networkOfficial && (
-        <section className="panel churn-source-overview">
+        <section className="panel churn-source-overview churn-scroll-reveal">
           <div className="section-title">
             <div>
               <h3>Composição das movimentações da rede</h3>
@@ -1086,7 +1115,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
           animationCycle
         }
       >
-        <section className="panel churn-trend-panel">
+        <section className="panel churn-trend-panel churn-scroll-reveal">
           <div className="section-title">
             <div>
               <h3>Evolução mensal do churn</h3>
@@ -1099,7 +1128,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             role="img"
             aria-label="Gráfico do churn nos doze meses do ano selecionado"
           >
-            {trends.map((item) => (
+            {trends.map((item, index) => (
               <button
                 key={item.month}
                 type="button"
@@ -1109,6 +1138,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
                   setMonth(item.key);
                 }}
                 title={item.month + ": " + fmtPct(item.rate)}
+                style={{ "--churn-bar-index": index }}
               >
                 <span className="churn-bar-value">
                   {item.rate === null ? "—" : fmtPct(item.rate)}
@@ -1126,7 +1156,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             ))}
           </div>
         </section>
-        <section className="panel churn-state-panel">
+        <section className="panel churn-state-panel churn-scroll-reveal">
           <div className="section-title">
             <div>
               <h3>Comparação por estado</h3>
@@ -1162,7 +1192,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       </div>
 
       <section
-        className="panel churn-ranking"
+        className="panel churn-ranking churn-scroll-reveal"
         key={
           "ranking-" +
           year +
@@ -1257,7 +1287,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       </section>
 
       {unitDetail && (
-        <section className="panel churn-detail-panel">
+        <section className="panel churn-detail-panel churn-scroll-reveal">
           <div className="section-title">
             <div>
               <div className="eyebrow">DETALHE POR UNIDADE</div>
@@ -1341,7 +1371,7 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       )}
 
       {canImport && (
-        <section className="panel churn-history">
+        <section className="panel churn-history churn-scroll-reveal">
           <div className="section-title">
             <div>
               <h3>Histórico de importações</h3>
