@@ -557,7 +557,11 @@ export default function ChurnDashboard({ units = [], accessRole }) {
             <Activity size={16} /> Reproduzir animações
           </button>
           {canImport && (
-            <button className="btn churn-import-toggle" aria-expanded={showImporter} onClick={() => setShowImporter((v) => !v)}>
+            <button
+              className="btn churn-import-toggle"
+              aria-expanded={showImporter}
+              onClick={() => setShowImporter((v) => !v)}
+            >
               <Upload size={16} /> {showImporter ? "Fechar importação" : "Importar planilha"}
             </button>
           )}
@@ -570,7 +574,9 @@ export default function ChurnDashboard({ units = [], accessRole }) {
           ficam desativados; altere a preferência de movimento no sistema para visualizá-los.
         </p>
       )}
-      {canImport && showImporter && <ChurnUnitMatching units={units} onChanged={() => reload(year)} />}
+      {canImport && showImporter && (
+        <ChurnUnitMatching units={units} onChanged={() => reload(year)} />
+      )}
       {canImport && showImporter && (
         <NetworkChurnImport
           onSuccess={(importedYear) => {
@@ -950,7 +956,9 @@ export default function ChurnDashboard({ units = [], accessRole }) {
       </div>
 
       <details className="churn-methodology-disclosure">
-        <summary><Info size={16} /> Como calculamos o churn <ChevronDown size={16} /></summary>
+        <summary>
+          <Info size={16} /> Como calculamos o churn <ChevronDown size={16} />
+        </summary>
         <div className="churn-formula">
           <Info size={18} />
           <span>
