@@ -10093,3 +10093,47 @@ td small {
     transform: scaleX(0) !important;
   }
 }
+
+
+/* Correção de legibilidade do checklist no editor de demandas.
+   Força contraste em navegadores que herdam cores claras para campos sem borda. */
+.drawer-content .check-row,
+.check-list .check-row {
+  background-color: #fff;
+  color: #34414b;
+}
+.drawer-content .check-row input.activity-input,
+.check-list .check-row input.activity-input {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  background-color: #fff !important;
+  color: #34414b !important;
+  -webkit-text-fill-color: #34414b !important;
+  opacity: 1 !important;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+  caret-color: #34414b;
+  letter-spacing: normal;
+}
+.drawer-content .check-row input.activity-input::placeholder,
+.check-list .check-row input.activity-input::placeholder {
+  color: #82909a !important;
+  -webkit-text-fill-color: #82909a !important;
+  opacity: 1;
+}
+.drawer-content .check-row input.activity-input:focus,
+.check-list .check-row input.activity-input:focus {
+  color: #25323c !important;
+  -webkit-text-fill-color: #25323c !important;
+  outline: 2px solid #e8a26b;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (prefers-color-scheme: dark) {
+  .drawer-content .check-row input.activity-input,
+  .check-list .check-row input.activity-input {
+    color-scheme: light;
+  }
+}
