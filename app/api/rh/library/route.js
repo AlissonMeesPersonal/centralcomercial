@@ -33,7 +33,9 @@ async function guard() {
     "SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1",
     [access.email],
   );
-  const supervisor = ["admin", "developer"].includes(access.role) || (access.role !== "lider" && delegated.length > 0);
+  const supervisor =
+    ["admin", "developer"].includes(access.role) ||
+    (access.role !== "lider" && delegated.length > 0);
   if (!supervisor && access.role !== "lider")
     return { error: json({ error: "Acesso não autorizado." }, 403) };
   return { access, sql, supervisor };
