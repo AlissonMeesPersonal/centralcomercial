@@ -4,7 +4,8 @@ import { database } from "../../../../lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 2 * 1024 * 1024;
+// Limite compatível com a rotina do DP (4.099.380 bytes) e o corpo de requisição do Vercel.
+const MAX_BYTES = 4_400_000;
 const DOCUMENTS = new Set([
   "boas-vindas",
   "registro",
@@ -92,14 +93,14 @@ export async function POST(request) {
     if (!ctx.supervisor)
       return json({ error: "Somente responsáveis do RH podem carregar os manuais." }, 403);
     if (Number(request.headers.get("content-length") || 0) > MAX_BYTES + 50000)
-      return json({ error: "O arquivo excede 2 MB." }, 413);
+      return json({ error: "O arquivo excede 4,4 MB." }, 413);
     const data = await request.formData();
     const id = String(data.get("id") || "");
     const file = data.get("file");
     if (!DOCUMENTS.has(id) || !file || typeof file.arrayBuffer !== "function")
       return json({ error: "Selecione o documento e um PDF válido." }, 422);
     if (file.size <= 0 || file.size > MAX_BYTES)
-      return json({ error: "Envie um PDF de até 2 MB." }, 413);
+      return json({ error: "Envie um PDF de até 4,4 MB." }, 413);
     const buffer = Buffer.from(await file.arrayBuffer());
     const isPdf = buffer.subarray(0, 5).toString("ascii") === "%PDF-";
     const isWebp =
