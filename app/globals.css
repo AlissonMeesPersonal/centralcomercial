@@ -11523,3 +11523,29 @@ td small {
     animation: none;
   }
 }
+
+
+/* PDFs da biblioteca RH abertos diretamente em modal do sistema. */
+.rh-library-open-document { display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px;border:1px solid #eed5bf;background:#fff8f1;color:#ac632a;border-radius:9px;padding:11px;font-size:12px;font-weight:800;cursor:pointer;transition:background .18s,border-color .18s; }
+.rh-library-open-document:hover { background:#fff0e1;border-color:#dfa471; }
+.rh-library-open-document svg:last-child { margin-left:auto; }
+.rh-library-viewer-backdrop { position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(22,29,37,.72);padding:22px; }
+.rh-library-viewer { background:#fff;border-radius:16px;width:min(1100px,100%);height:min(92vh,1050px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 95px rgba(8,19,25,.25); }
+.rh-library-viewer-header { display:flex;justify-content:space-between;align-items:flex-start;gap:22px;padding:18px 24px;background:#252e35;color:white;border-bottom:3px solid #f09d56; }
+.rh-library-viewer-header h2 { color:white!important;font-size:20px;margin:7px 0 4px;line-height:1.2; }
+.rh-library-viewer-header p { margin:0!important;color:#cad3db!important;font-size:11px!important; }
+.rh-library-viewer-eyebrow {font-size:10px;color:#f3af74;letter-spacing:1.2px;font-weight:800;}
+.rh-library-viewer-close { flex:0 0 auto;display:grid;place-items:center;width:35px;height:35px;border:1px solid #64707b;border-radius:9px;background:#38444e;color:#fff;cursor:pointer; }
+.rh-library-document-frame {flex:1;min-height:0;background:#eef1f4;overflow:auto;}
+.rh-library-document-frame iframe { display:block;width:100%;height:100%;border:0;background:#edf1f4; }
+.rh-library-document-frame img {max-width:100%;height:auto;display:block;margin:auto;}
+.rh-library-document-empty {flex:1;min-height:230px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:32px;color:#8b9aa4;}
+.rh-library-document-empty strong {font-size:16px;color:#53616c;}
+.rh-library-document-empty p {max-width:480px;font-size:12px;line-height:1.7;color:#75848f;}
+.rh-library-viewer-actions {display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 20px;border-top:1px solid #e7eaed;}
+.rh-library-upload-btn {position:relative;display:inline-flex;gap:9px;align-items:center;border:1px solid #dca16d;background:#fff5e8;color:#9d571e;font-size:12px;font-weight:750;border-radius:9px;padding:11px 14px;cursor:pointer;}
+.rh-library-upload-btn input {position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;}
+.rh-library-upload-btn:focus-within {outline:2px solid #e69b62;outline-offset:3px;}
+.rh-library-upload-btn:has(input:disabled) {opacity:.5;cursor:wait;}
+@media(max-width:650px) { .rh-library-viewer-backdrop{padding:0;}.rh-library-viewer{width:100%;height:100dvh;border-radius:0;}.rh-library-viewer-header{padding:15px;}.rh-library-viewer-header h2{font-size:16px;}.rh-library-viewer-actions{padding:10px 12px;}.rh-library-document-empty{min-height:180px;padding:20px;} }
+@media(prefers-reduced-motion:reduce) {.rh-library-open-document{transition:none;} }
