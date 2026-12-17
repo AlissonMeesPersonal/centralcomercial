@@ -167,6 +167,12 @@ export async function PATCH(request) {
           "INSERT INTO cc_leader_supervisors(email,appointed_by) VALUES($1,$2) ON CONFLICT(email) DO NOTHING",
           [email, ctx.access.email],
         );
+        // A responsável recebe somente o departamento RH.
+        // A administração geral pode conceder Comercial separadamente.
+        await ctx.sql.query(
+          "INSERT INTO cc_department_access(email,commercial,rh,updated_by) VALUES($1,false,true,$2) ON CONFLICT(email) DO UPDATE SET commercial=false,rh=true,updated_by=excluded.updated_by,updated_at=now()",
+          [email, ctx.access.email],
+        );
       }
       return send({ ok: true });
     }
