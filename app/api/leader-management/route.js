@@ -37,7 +37,7 @@ async function context() {
       await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
         access.email,
       ])
-    ).length;
+    ).length && access.role !== "lider";
   if (!supervisor && access.role !== "lider")
     return { error: fail("Apenas liderança e gestão de ponto podem acessar este módulo.", 403) };
   return { access, sql, supervisor };
@@ -167,6 +167,8 @@ export async function PATCH(request) {
         );
         if (!member.length)
           return fail("Cadastre e ative a usuária na Equipe antes de delegar a gestão.");
+        const leaderRole = await ctx.sql.query("SELECT role FROM cc_team_members WHERE lower(email)=$1 LIMIT 1",[email]);
+        if (leaderRole[0]?.role === "lider") return fail("Uma conta de líder não pode administrar o RH.",403);
         await ctx.sql.query(
           "INSERT INTO cc_leader_supervisors(email,appointed_by) VALUES($1,$2) ON CONFLICT(email) DO NOTHING",
           [email, ctx.access.email],
