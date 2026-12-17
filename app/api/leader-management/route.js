@@ -93,7 +93,7 @@ export async function GET() {
         : [],
       supervisor
         ? sql.query(
-            "SELECT m.name,m.email,m.status,a.unit_id FROM cc_team_members m LEFT JOIN cc_team_unit_assignments a ON lower(a.email)=lower(m.email) WHERE m.role='lider' ORDER BY m.name",
+            "SELECT m.name,m.email,m.status,a.unit_id FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true LEFT JOIN cc_team_unit_assignments a ON lower(a.email)=lower(m.email) WHERE m.role='lider' ORDER BY m.name",
           )
         : [],
       highRoles.has(ctx.access.role)
@@ -174,6 +174,33 @@ export async function PATCH(request) {
           [email, ctx.access.email],
         );
       }
+      return send({ ok: true });
+    }
+    if (body.action === "assign_leader") {
+      if (!ctx.supervisor) return fail("Somente a responsável do RH pode gerenciar as unidades dos líderes.", 403);
+      const email = String(body.email || "").trim().toLowerCase();
+      const ids = Array.isArray(body.unitIds) ? [...new Set(body.unitIds)] : [];
+      if (!validEmail(email) || !ids.length || ids.length > 100 || !ids.every(validId))
+        return fail("Informe um líder e ao menos uma unidade válida.", 422);
+      const leader = await ctx.sql.query(
+        "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status='active' LIMIT 1",
+        [email],
+      );
+      if (!leader.length) return fail("Este usuário não é um líder ativo do RH.", 403);
+      const known = await ctx.sql.query(
+        "SELECT id FROM cc_unit_seed WHERE id=ANY($1::text[]) UNION SELECT id FROM cc_unit_records WHERE id=ANY($1::text[])",
+        [ids],
+      );
+      if (known.length !== ids.length) return fail("Uma ou mais unidades não foram encontradas.", 422);
+      // Primeiro acrescenta novas atribuições; depois retira as antigas.
+      await ctx.sql.query(
+        "INSERT INTO cc_team_unit_assignments(email,unit_id,assigned_by) SELECT $1, x, $2 FROM unnest($3::text[]) AS x ON CONFLICT(email,unit_id) DO NOTHING",
+        [email,ctx.access.email,ids],
+      );
+      await ctx.sql.query(
+        "DELETE FROM cc_team_unit_assignments WHERE lower(email)=$1 AND NOT (unit_id=ANY($2::text[]))",
+        [email,ids],
+      );
       return send({ ok: true });
     }
     if (
