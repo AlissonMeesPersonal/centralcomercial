@@ -194,6 +194,47 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     );
     return result?.submissionId;
   }
+  async function analyzeDocument(submissionId) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch("/api/rh/classes/extract", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({submissionId}),
+        signal:controller.signal,
+      });
+      const raw=await response.text();
+      let result;
+      try { result=JSON.parse(raw); }
+      catch {
+        throw new Error(response.status >= 500
+          ? "O serviço de leitura não respondeu corretamente. O documento foi salvo e pode ser enviado para conferência."
+          : "Resposta inesperada do servidor. Tente novamente ou encaminhe ao RH.");
+      }
+      if(!response.ok)throw new Error(result.error||"Leitura não concluída.");
+      setDraft(d=>({...d,
+        classCount:String(result.classCount??""),
+        invoiceAmount:String(result.invoiceAmount??""),
+        invoiceNumber:result.invoiceNumber||""
+      }));
+      setAnalysisDetail("Leitura realizada com "+(result.extractionMethod==="tesseract_ocr"?"OCR gratuito": "leitura de PDF")+".");
+      await load();
+      setMessage(result.exact
+        ? "Nota identificada: "+currency(result.invoiceAmount)+" ÷ "+currency(result.classRate)+" = "+result.classCount+" aula(s)."
+        : "Nota identificada, mas o número de aulas precisa de conferência da Verônica.");
+      return result;
+    } catch(e) {
+      const message=e.name==="AbortError"
+        ? "A leitura excedeu o tempo de resposta. O documento continua salvo; envie para a Verônica conferir."
+        : e.message||"Erro na leitura do documento.";
+      setError(message);
+      setAnalysisDetail("A leitura não foi concluída: "+message);
+      setMessage("");
+      return null;
+    } finally {clearTimeout(timeout);}
+  }
   async function upload(kind, event) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -214,53 +255,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       setBusy("extract");
       setMessage("Lendo a nota fiscal para identificar número e valor…");
       try {
-        const response = await fetch("/api/rh/classes/extract", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ submissionId: id }),
-        });
-        const result = await response.json();
-        if (response.ok) {
-          setDraft((d) => ({
-            ...d,
-            classCount: String(result.classCount ?? ""),
-            invoiceAmount: String(result.invoiceAmount ?? ""),
-            invoiceNumber: result.invoiceNumber || "",
-          }));
-          setAnalysisDetail(
-            "Dados extraídos do documento: " +
-              (["danfse_pdf_text", "pdfjs_text"].includes(result.extractionMethod)
-                ? "leitura direta de PDF"
-                : "análise automática") +
-              ".",
-          );
-        } else {
-          setAnalysisDetail(
-            "A extração não foi concluída: " + (result.error || "erro na análise") + ".",
-          );
-        }
-        await load();
-        if (!response.ok) {
-          setError(result.error || "A nota foi salva, mas não pôde ser analisada.");
-          setMessage("");
-        } else if (result.exact) {
-          setMessage(
-            "Nota analisada: " +
-              currency(result.invoiceAmount) +
-              " ÷ " +
-              currency(result.classRate) +
-              " = " +
-              result.classCount +
-              " aula(s). Confira o resultado antes de enviar.",
-          );
-        } else {
-          setMessage(
-            "Nota identificada, mas o total não corresponde a um número inteiro de aulas. A Verônica precisará conferir.",
-          );
-        }
-      } catch {
-        setError("Documento salvo, mas a leitura automática falhou.");
+        await analyzeDocument(id);
       } finally {
         setBusy("");
       }
@@ -272,47 +267,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     setError("");
     setMessage("Analisando número e valor da nota fiscal…");
     try {
-      const response = await fetch("/api/rh/classes/extract", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ submissionId: submission.id }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error || "Leitura não concluída.");
-      setDraft((d) => ({
-        ...d,
-        classCount: String(result.classCount ?? ""),
-        invoiceAmount: String(result.invoiceAmount ?? ""),
-        invoiceNumber: result.invoiceNumber || "",
-      }));
-      setAnalysisDetail(
-        "Leitura realizada: " +
-          (["danfse_pdf_text", "pdfjs_text"].includes(result.extractionMethod)
-            ? "PDF DANFSe nacional"
-            : "análise automática") +
-          ".",
-      );
-      await load();
-      setMessage(
-        result.exact
-          ? "Leitura concluída: " +
-              currency(result.invoiceAmount) +
-              " ÷ " +
-              currency(result.classRate) +
-              " = " +
-              result.classCount +
-              " aulas."
-          : "A nota foi lida, mas o valor exige conferência do RH.",
-      );
-    } catch (err) {
-      setError(err.message || "Falha na leitura automática.");
-      setAnalysisDetail(
-        "Não foi possível concluir a leitura: " +
-          (err.message || "erro desconhecido") +
-          ". O PDF continua salvo.",
-      );
-      setMessage("");
+      await analyzeDocument(submission.id);
     } finally {
       setBusy("");
     }
