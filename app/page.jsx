@@ -8,7 +8,7 @@ export default async function Page() {
  catch { return <AccessPending state="unavailable" />; }
  if(!access.signedIn) redirect("/auth/sign-in");
  if(!access.allowed) return <AccessPending state={access.suspended?"suspended":!access.verified?"unverified":access.hasInvitation?"invited":"pending"}/>;
- if(access.departments?.commercial && access.departments?.rh) redirect("/departamentos");
+ if((["developer","admin"].includes(access.role) && access.departments?.commercial) || (access.departments?.commercial && access.departments?.rh)) redirect("/departamentos");
  if(access.departments?.rh) redirect("/rh");
  if(access.departments?.commercial) redirect("/comercial");
  return <AccessPending state="pending"/>;
