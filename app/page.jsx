@@ -25,5 +25,5 @@ export default async function Page() {
         }
       />
     );
-  return <CentralComercialApp accessRole={access.role} userEmail={access.email} />;
+  return <CentralComercialApp accessRole={access.role} userEmail={access.email} leaderSupervisor={!!access.leaderSupervisor} />;
 }
