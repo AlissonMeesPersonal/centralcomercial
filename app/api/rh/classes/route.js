@@ -94,7 +94,7 @@ export async function POST(request) {
         .slice(0, 160);
       if (name.length < 2) return respond({ error: "Informe o nome do professor." }, 422);
       const rate = Number(body.classRate);
-      if (!Number.isFinite(rate) || rate <= 0 || rate > 100000 || Math.round(rate * 100) !== rate * 100)
+      if (!Number.isFinite(rate) || rate <= 0 || rate > 100000 || Math.abs(Math.round(rate * 100) - rate * 100) > 0.001)
         return respond({ error: "Informe o valor contratado por aula, com até duas casas decimais." }, 422);
       const rows = await ctx.sql.query(
         "INSERT INTO cc_rh_class_teachers(unit_id,teacher_name,class_rate,created_by) VALUES($1,$2,$3,$4) ON CONFLICT(unit_id,teacher_name) DO UPDATE SET active=true,class_rate=excluded.class_rate RETURNING id,unit_id,teacher_name,active,class_rate",
@@ -105,7 +105,7 @@ export async function POST(request) {
     if (body.action === "rate") {
       if (!isUuid(body.teacherId)) return respond({error:"Professor inválido."},422);
       const rate=Number(body.classRate);
-      if (!Number.isFinite(rate)||rate<=0||rate>100000||Math.round(rate*100)!==rate*100)
+      if (!Number.isFinite(rate)||rate<=0||rate>100000||Math.abs(Math.round(rate*100)-rate*100)>0.001)
         return respond({error:"Valor por aula inválido."},422);
       const rows=await ctx.sql.query("UPDATE cc_rh_class_teachers SET class_rate=$3 WHERE id=$1 AND unit_id=$2 RETURNING id,class_rate",[body.teacherId,unitId,rate]);
       if(!rows.length)return respond({error:"Professor não pertence à unidade."},404);
