@@ -708,16 +708,27 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
                       <h4>Principais orientações</h4>
                       <ol>
                         {doc.highlights.map((point, index) => (
-                          <li key={index}><span>{index + 1}</span><p>{point}</p></li>
+                          <li key={index}>
+                            <span>{index + 1}</span>
+                            <p>{point}</p>
+                          </li>
                         ))}
                       </ol>
                       <h4>Assuntos abordados</h4>
-                      <div className="rh-library-topics">{doc.topics.map(topic => <span key={topic}>{topic}</span>)}</div>
+                      <div className="rh-library-topics">
+                        {doc.topics.map((topic) => (
+                          <span key={topic}>{topic}</span>
+                        ))}
+                      </div>
                       <div className="rh-library-fallback-note">
                         <Info size={17} />
-                        <p><strong>Este é um resumo para consulta.</strong> O PDF original ainda não foi importado no portal. {isSupervisor
-                          ? "Para que todos visualizem o documento completo, utilize Carregar documento abaixo ou Importar documentos originais no início desta página."
-                          : "Solicite à responsável do RH a publicação do arquivo original."}</p>
+                        <p>
+                          <strong>Este é um resumo para consulta.</strong> O PDF original ainda não
+                          foi importado no portal.{" "}
+                          {isSupervisor
+                            ? "Para que todos visualizem o documento completo, utilize Carregar documento abaixo ou Importar documentos originais no início desta página."
+                            : "Solicite à responsável do RH a publicação do arquivo original."}
+                        </p>
                       </div>
                     </div>
                   </div>
