@@ -10842,3 +10842,24 @@ td small {
     transform: none;
   }
 }
+
+
+/* Cadastro por convite — verificação OTP em etapa separada */
+.cc-invite-signup { color:#2b3540; }
+.cc-invite-signup h1,.cc-signup-verify h2 {color:#27313b;font-size:23px;line-height:1.3;margin:0 0 9px;}
+.cc-invite-signup p,.cc-signup-verify p {color:#6e7d89;font-size:13px;line-height:1.6;margin:0 0 19px;}
+.cc-invite-signup form {display:flex;flex-direction:column;gap:14px;}
+.cc-invite-signup label {display:flex;flex-direction:column;gap:7px;color:#475562;font-size:12px;font-weight:700;}
+.cc-invite-signup label input {width:100%;background:#fff;border:1px solid #dbe2e8;border-radius:9px;color:#26323c;padding:12px 13px;font-size:14px;outline:none;min-width:0;}
+.cc-invite-signup label input:focus {border-color:#ef923d;box-shadow:0 0 0 3px rgba(235,139,60,.13);}
+.cc-invite-signup label input[readonly] {background:#f4f6f8;color:#657481;}
+.cc-invite-signup form .btn {display:flex;align-items:center;justify-content:center;gap:9px;margin-top:7px;width:100%;padding:13px;}
+.cc-signup-verify>svg {color:#e58b44;margin-bottom:16px;}
+.cc-invite-signup input.cc-otp-input {font-size:25px;letter-spacing:9px;font-weight:750;text-align:center;font-variant-numeric:tabular-nums;}
+.cc-otp-resend {display:block;text-align:center;margin:17px auto 0;border:0;background:none;color:#bc6826;font-size:12px;font-weight:750;cursor:pointer;}
+.cc-otp-resend:disabled {opacity:.5;cursor:not-allowed;}
+.cc-invite-auth-error,.cc-invite-auth-success {border-radius:9px;padding:11px 13px;margin-top:14px;font-size:12px;line-height:1.55;}
+.cc-invite-auth-error {background:#fff0ee;color:#af443a;border:1px solid #f3c9c4;}
+.cc-invite-auth-success {background:#eff9f1;color:#237a47;border:1px solid #ccebd4;}
+.cc-auth-already {margin:21px 0 0!important;text-align:center;}
+.cc-auth-already a {color:#b96c2d;font-weight:750;}
