@@ -1,0 +1,119 @@
+import { getAccess } from "../../../lib/access";
+import { database } from "../../../lib/db";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
+const send = (data, status = 200) => Response.json(data, { status, headers });
+const fail = (message, status = 400) => send({ error: message }, status);
+const highRoles = new Set(["developer", "admin"]);
+const validId = (value) => typeof value === "string" && /^[\w-]{6,180}$/.test(value);
+const validEmail = (value) => typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 255;
+
+function brazilDate() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const value = (type) => parts.find((part) => part.type === type)?.value;
+  return value("year") + "-" + value("month") + "-" + value("day");
+}
+function monday(date) {
+  const day = new Date(date + "T12:00:00Z");
+  const weekday = day.getUTCDay();
+  day.setUTCDate(day.getUTCDate() - ((weekday + 6) % 7));
+  return day.toISOString().slice(0, 10);
+}
+async function context() {
+  const access = await getAccess();
+  if (!access.signedIn || !access.allowed) return { error: fail("Acesso não autorizado.", 403) };
+  const sql = database();
+  const supervisor = highRoles.has(access.role) || !!(await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [access.email])).length;
+  if (!supervisor && access.role !== "lider") return { error: fail("Apenas liderança e gestão de ponto podem acessar este módulo.", 403) };
+  return { access, sql, supervisor };
+}
+async function unitAllowed(sql, context, id) {
+  if (!validId(id)) return false;
+  const exists = await sql.query("SELECT 1 FROM cc_unit_seed WHERE id=$1 UNION SELECT 1 FROM cc_unit_records WHERE id=$1 LIMIT 1", [id]);
+  if (!exists.length) return false;
+  if (context.supervisor) return true;
+  const assigned = await sql.query("SELECT 1 FROM cc_team_unit_assignments WHERE lower(email)=$1 AND unit_id=$2 LIMIT 1", [context.access.email, id]);
+  return assigned.length > 0;
+}
+async function unitsFor({ sql, access, supervisor }) {
+  const rows = await sql.query(
+    "SELECT id,payload->>'name' AS name FROM cc_unit_seed UNION SELECT id,payload->>'name' AS name FROM cc_unit_records ORDER BY name",
+  );
+  if (supervisor) return rows;
+  const assigned = await sql.query("SELECT unit_id FROM cc_team_unit_assignments WHERE lower(email)=$1", [access.email]);
+  const ids = new Set(assigned.map((x) => x.unit_id));
+  return rows.filter((unit) => ids.has(unit.id));
+}
+
+export async function GET() {
+  try {
+    const ctx = await context();
+    if (ctx.error) return ctx.error;
+    const { sql, supervisor } = ctx;
+    const units = await unitsFor(ctx);
+    const ids = units.map((x) => x.id);
+    const today = brazilDate();
+    const week = monday(today);
+    const [config, checks, leadership, supervisors] = await Promise.all([
+      ids.length ? sql.query("SELECT unit_id,classes_enabled,monthly_due_day,weekly_review_weekday FROM cc_leader_unit_config WHERE unit_id=ANY($1::text[])", [ids]) : [],
+      ids.length ? sql.query("SELECT unit_id,reviewed_at,reviewed_by,notes FROM cc_leader_weekly_checks WHERE unit_id=ANY($1::text[]) AND week_start=$2::date", [ids, week]) : [],
+      supervisor ? sql.query("SELECT m.name,m.email,m.status,a.unit_id FROM cc_team_members m LEFT JOIN cc_team_unit_assignments a ON lower(a.email)=lower(m.email) WHERE m.role='lider' ORDER BY m.name") : [],
+      highRoles.has(ctx.access.role) ? sql.query("SELECT email,created_at FROM cc_leader_supervisors ORDER BY email") : [],
+    ]);
+    return send({ units, config, checks, leadership, supervisors, isSupervisor: supervisor, canAppoint: highRoles.has(ctx.access.role), today, week, storageReady: false });
+  } catch (error) {
+    console.error("leader management GET:", error?.code || "error");
+    return fail("Não foi possível carregar a gestão de líderes.", 503);
+  }
+}
+
+export async function POST(request) {
+  try {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) return fail("Origem não autorizada.", 403);
+    const ctx = await context(); if (ctx.error) return ctx.error;
+    const body = await request.json();
+    if (body.action !== "weekly_check" || !(await unitAllowed(ctx.sql, ctx, body.unitId))) return fail("Unidade ou operação não permitida.", 403);
+    const week = monday(brazilDate());
+    const notes = String(body.notes || "").trim().slice(0, 1200);
+    await ctx.sql.query(
+      "INSERT INTO cc_leader_weekly_checks(unit_id,week_start,reviewed_by,notes) VALUES($1,$2::date,$3,$4) ON CONFLICT(unit_id,week_start) DO UPDATE SET reviewed_by=EXCLUDED.reviewed_by,reviewed_at=now(),notes=EXCLUDED.notes",
+      [body.unitId, week, ctx.access.email, notes],
+    );
+    return send({ ok: true, week });
+  } catch { return fail("Não foi possível registrar a conferência.", 503); }
+}
+
+export async function PATCH(request) {
+  try {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) return fail("Origem não autorizada.", 403);
+    const ctx = await context(); if (ctx.error) return ctx.error;
+    const body = await request.json();
+    if (body.action === "appoint") {
+      if (!highRoles.has(ctx.access.role) || !validEmail(body.email)) return fail("Somente administradores podem nomear a responsável.", 403);
+      const email = body.email.trim().toLowerCase();
+      if (body.enabled === false) {
+        await ctx.sql.query("DELETE FROM cc_leader_supervisors WHERE email=$1", [email]);
+      } else {
+        const member = await ctx.sql.query("SELECT 1 FROM cc_team_members WHERE lower(email)=$1 AND status='active'", [email]);
+        if (!member.length) return fail("Cadastre e ative a usuária na Equipe antes de delegar a gestão.");
+        await ctx.sql.query("INSERT INTO cc_leader_supervisors(email,appointed_by) VALUES($1,$2) ON CONFLICT(email) DO NOTHING", [email,ctx.access.email]);
+      }
+      return send({ ok: true });
+    }
+    if (!ctx.supervisor || body.action !== "config" || !(await unitAllowed(ctx.sql,ctx,body.unitId)))
+      return fail("Operação não permitida.", 403);
+    const due = Number(body.monthlyDueDay);
+    const weekday = Number(body.weeklyReviewWeekday);
+    if (!Number.isInteger(due) || due < 1 || due > 28 || !Number.isInteger(weekday) || weekday < 1 || weekday > 7)
+      return fail("Os dias informados são inválidos.");
+    await ctx.sql.query(
+      "INSERT INTO cc_leader_unit_config(unit_id,classes_enabled,monthly_due_day,weekly_review_weekday,updated_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(unit_id) DO UPDATE SET classes_enabled=EXCLUDED.classes_enabled,monthly_due_day=EXCLUDED.monthly_due_day,weekly_review_weekday=EXCLUDED.weekly_review_weekday,updated_by=EXCLUDED.updated_by,updated_at=now()",
+      [body.unitId, body.classesEnabled===true,due,weekday,ctx.access.email],
+    );
+    return send({ ok:true });
+  } catch { return fail("Não foi possível atualizar as configurações.", 503); }
+}
