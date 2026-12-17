@@ -1,4 +1,4 @@
-import { getAccess } from "../../../lib/access";
+import { getRhAccess } from "../../../lib/access";
 import { database } from "../../../lib/db";
 
 export const runtime = "nodejs";
@@ -28,7 +28,7 @@ function monday(date) {
   return day.toISOString().slice(0, 10);
 }
 async function context() {
-  const access = await getAccess();
+  const access = await getRhAccess();
   if (!access.signedIn || !access.allowed) return { error: fail("Acesso não autorizado.", 403) };
   const sql = database();
   const supervisor =
