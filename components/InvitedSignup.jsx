@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authClient } from "../lib/auth/client";
 import { CheckCircle2, MailCheck, ShieldCheck, ArrowRight } from "lucide-react";
@@ -19,6 +19,18 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Retém somente a etapa (nunca senha ou código) durante a guia atual.
+  const verificationKey = "26fit-invite-otp:" + normalize(inviteEmail);
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(verificationKey) === "verify") setStep("verify");
+    } catch {}
+  }, [verificationKey]);
+  const enterVerification = () => {
+    try { window.sessionStorage.setItem(verificationKey, "verify"); } catch {}
+    setStep("verify");
+  };
+
 
   const signup = async (event) => {
     event.preventDefault();
@@ -43,7 +55,7 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
       if (result?.error) throw new Error(result.error.message || "Não foi possível criar a conta.");
       setPassword("");
       setConfirm("");
-      setStep("verify");
+      enterVerification();
       setMessage("Enviamos um código de verificação para o e-mail cadastrado.");
     } catch (err) {
       setError(err?.message || "Não foi possível concluir o cadastro. Tente novamente.");
@@ -90,6 +102,7 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
       });
       if (result?.error) throw new Error(result.error.message || "O código não foi aceito.");
       setOtp("");
+      try { window.sessionStorage.removeItem(verificationKey); } catch {}
       // A confirmação de e-mail não substitui a autorização da Central:
       // o convite ainda precisa ser ativado com uma sessão verificada.
       const sessionResult = await authClient.getSession();
@@ -188,7 +201,7 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
             className="cc-otp-resend"
             onClick={() => {
               setError("");
-              setStep("verify");
+              enterVerification();
             }}
           >
             Já recebi o código de verificação
