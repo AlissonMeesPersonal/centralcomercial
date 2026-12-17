@@ -10533,3 +10533,57 @@ td small {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Portais separados — Comercial / Recursos Humanos */
+.cc-department-switch { display:block; margin:1px 14px 17px; padding:10px 12px; border:1px solid #43484c; border-radius:9px; color:#e8edf0; text-decoration:none; font-weight:700; font-size:12px; }
+.cc-department-switch:hover { background:#333a40; }
+.rh-app { background:#f6f7f8; min-height:100vh; color:#26313a; }
+.rh-topbar {display:flex;align-items:center;justify-content:space-between;gap:18px;background:#1b2024;border-bottom:4px solid #eb9148;padding:10px clamp(18px,4vw,55px);color:#fff;}
+.rh-brand {display:flex;align-items:center;gap:15px;}
+.rh-brand img {object-fit:contain;}
+.rh-brand strong,.rh-brand small {display:block;}
+.rh-brand strong {font-size:19px;}
+.rh-brand small {color:#b7c1c9;font-size:11px;margin-top:3px;}
+.rh-actions {display:flex;align-items:center;gap:12px;}
+.rh-user {display:inline-flex;gap:7px;align-items:center;color:#d1d9df;font-size:12px;}
+.rh-actions .btn {background:#333b42;border:1px solid #505860;color:#fff;text-decoration:none;}
+.rh-actions .btn:hover {background:#46515a;}
+.rh-workspace {max-width:1480px;padding:30px 28px 65px;margin:0 auto;}
+.rh-workspace .leader-management .leader-heading {margin-bottom:24px;}
+.department-hub {min-height:100vh;background:#f5f6f8;}
+.department-hub-header {background:#1c2126;border-bottom:4px solid #eb9148;padding:12px clamp(20px,6vw,75px);display:flex;justify-content:space-between;align-items:center;}
+.department-hub-header>div {display:flex;align-items:center;gap:12px;}
+.department-hub-header strong,.department-hub-header small {display:block;color:white;}
+.department-hub-header small {font-size:11px;color:#afbbc4;margin-top:3px;}
+.department-hub-signin {font-size:12px;color:#d0d7dc;text-decoration:none;}
+.department-hub-body {max-width:1150px;margin:0 auto;padding:60px 25px 80px;}
+.department-hub-body>h1 {font-size:32px;margin:12px 0;}
+.department-hub-body>p {font-size:14px;color:#77848f;margin-bottom:25px;}
+.department-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:35px;}
+.department-cards>a {padding:32px;border-radius:18px;text-decoration:none;min-height:245px;background:#fff;border:1px solid #e2e7eb;display:flex;flex-direction:column;box-shadow:0 5px 25px rgba(10,20,30,.04);transition:transform .22s,box-shadow .22s,border-color .22s;}
+.department-cards>a:hover {transform:translateY(-4px);box-shadow:0 12px 35px rgba(20,30,40,.08);border-color:#e89b5c;}
+.department-card-icon {background:#fff0e1;border-radius:12px;display:grid;place-items:center;color:#d77c35;width:55px;height:55px;}
+.department-cards h2 {font-size:22px;color:#27323c;margin:17px 0 9px;}
+.department-cards p {font-size:13px;line-height:1.7;color:#6d7883;}
+.department-cards a>span {margin-top:auto;display:flex;align-items:center;gap:10px;color:#c16c28;font-weight:800;font-size:13px;}
+.department-admin {padding:28px;}
+.department-admin .section-title h3 {display:flex;align-items:center;gap:8px;}
+.department-search {border:1px solid #dfe6eb;border-radius:10px;display:flex;gap:9px;align-items:center;max-width:430px;padding:10px 12px;margin:17px 0;}
+.department-search input {border:0;outline:none;flex:1;min-width:0;font-size:12px;background:none;color:#26343e;}
+.department-user-table {overflow-x:auto;}
+.department-user-table table {width:100%;border-collapse:collapse;font-size:12px;}
+.department-user-table th {color:#70808e;text-align:left;background:#f6f8fa;font-size:11px;padding:12px;}
+.department-user-table td {padding:13px 12px;border-bottom:1px solid #ebeff2;}
+.department-user-table td strong,.department-user-table td small {display:block;}
+.department-user-table td small {font-size:11px;color:#83909a;margin-top:4px;}
+.department-user-table label {display:flex;align-items:center;gap:8px;}
+.department-user-table input[type=checkbox] {accent-color:#e8893c;width:16px;height:16px;}
+.leader-roster>div>.btn {margin-top:10px;}
+.leader-edit-units {padding:15px;margin:15px 0 5px;background:#fff9f1;border:1px solid #f0d7b9;border-radius:10px;}
+.leader-edit-units>strong {display:block;font-size:12px;margin-bottom:10px;}
+.leader-edit-unit-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:190px;overflow-y:auto;}
+.leader-edit-unit-list label {display:flex;gap:7px;align-items:center;font-size:11px;}
+.leader-edit-actions {display:flex;gap:9px;justify-content:flex-end;margin-top:15px;}
+@media(max-width:750px){.department-cards {grid-template-columns:1fr;}.department-hub-body {padding:28px 15px;}.rh-topbar {align-items:flex-start;flex-direction:column;}.rh-actions {width:100%;flex-wrap:wrap;}.rh-workspace {padding:18px 12px;}.leader-edit-unit-list{grid-template-columns:1fr;}}
+@media(prefers-reduced-motion:reduce){.department-cards>a{transition:none;}.department-cards>a:hover {transform:none;}}
