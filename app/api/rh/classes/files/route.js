@@ -97,6 +97,9 @@ export async function POST(request) {
         ctx.access.email,
       ],
     );
+    if(kind==="invoice") {
+      await ctx.sql.query("UPDATE cc_rh_class_submissions SET invoice_extraction_status='not_processed',invoice_extraction_note='',invoice_amount=0,invoice_number='',class_count=0,updated_at=now() WHERE id=$1",[submission.id]);
+    }
     return respond({ document: rows[0] }, 201);
   } catch (e) {
     console.error("RH class doc POST:", e?.code || "error");
