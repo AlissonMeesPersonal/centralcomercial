@@ -1,4 +1,5 @@
 import { rhContext, respond, getSubmission } from "../../../../../lib/rh-classes";
+import { extractNationalInvoice } from "../../../../../lib/rh-invoice-parser";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -26,15 +27,6 @@ export async function POST(request) {
     if (!submission) return respond({ error: "Entrega não encontrada." }, 404);
     if (["approved", "submitted"].includes(submission.status))
       return respond({ error: "Entrega já enviada." }, 409);
-    const key = process.env.OPENAI_API_KEY;
-    if (!key)
-      return respond(
-        {
-          error:
-            "A leitura automática ainda precisa da chave da integração de IA no Vercel. O arquivo permanece salvo para conferência do RH.",
-        },
-        503,
-      );
     const files = await ctx.sql.query(
       "SELECT filename,mime_type,encode(file_bytes,'base64') AS data FROM cc_rh_class_documents WHERE submission_id=$1 AND kind='invoice' ORDER BY created_at DESC LIMIT 1",
       [submission.id],
@@ -58,58 +50,46 @@ export async function POST(request) {
       ? file.mime_type
       : null;
     if (!mime) return respond({ error: "Formato de nota não suportado." }, 422);
-    const blob = "data:" + mime + ";base64," + file.data;
-    const input =
-      mime === "application/pdf"
-        ? { type: "input_file", filename: "nota_fiscal.pdf", file_data: blob }
-        : { type: "input_image", image_url: blob, detail: "high" };
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 40000);
-    let res;
-    try {
-      res = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: process.env.RH_INVOICE_VISION_MODEL || "gpt-4.1-mini",
-          store: false,
-          input: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "input_text",
-                  text: "Leia exclusivamente esta nota fiscal brasileira. Extraia o NÚMERO da nota (não chave de acesso/RPS), VALOR TOTAL dos serviços em reais, emissor e data de emissão. Não invente valores ilegíveis. Se houver vários totais, prefira o campo Valor Total da Nota/Serviço; se ambíguo use null e explique em warning. Responda no formato JSON especificado.",
-                },
-                input,
-              ],
-            },
-          ],
-          text: { format: { type: "json_schema", name: "invoice_extract", strict: true, schema } },
-        }),
-      });
-    } finally {
-      clearTimeout(timeout);
+    let parsed = null;
+    // DANFSe nacional costuma ter texto embutido. Esta etapa funciona
+    // sem chave de API e evita custo e transcrição imprecisa por IA.
+    if(mime==="application/pdf"){
+      try {
+        parsed = await extractNationalInvoice(Buffer.from(file.data,"base64"));
+      }catch(error){
+        console.error("DANFSe local parser:",error?.code||"error");
+      }
     }
-    if (!res.ok) {
-      console.error("invoice AI status", res.status);
-      return respond(
-        { error: "Não foi possível analisar a nota fiscal. O arquivo continua salvo." },
-        502,
-      );
-    }
-    const result = await res.json();
-    const raw = (result.output || [])
-      .flatMap((x) => x.content || [])
-      .filter((x) => x.type === "output_text")
-      .map((x) => x.text)
-      .join("");
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return respond({ error: "Não foi possível interpretar a leitura da nota." }, 502);
+    if (!parsed) {
+      const key=process.env.OPENAI_API_KEY;
+      if(!key)return respond({
+        error:"Esta nota não pôde ser lida diretamente do PDF. Para imagem ou documento digitalizado, configure a leitura por IA ou envie para a Verônica conferir."
+      },422);
+      const blob="data:"+mime+";base64,"+file.data;
+      const input=mime==="application/pdf"
+        ? {type:"input_file",filename:"nota_fiscal.pdf",file_data:blob}
+        : {type:"input_image",image_url:blob,detail:"high"};
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),40000);
+      let res;
+      try{
+        res=await fetch("https://api.openai.com/v1/responses",{
+          method:"POST",signal:controller.signal,
+          headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+          body:JSON.stringify({
+            model:process.env.RH_INVOICE_VISION_MODEL||"gpt-4.1-mini",
+            store:false,
+            input:[{role:"user",content:[
+              {type:"input_text",text:"Leia exclusivamente esta nota fiscal brasileira. Extraia o NÚMERO DA NFS-e (não DPS/RPS/chave de acesso), VALOR DA OPERAÇÃO OU SERVIÇO em reais, nome do emissor e data de emissão. Não invente dados ilegíveis. Use null e explique no campo warning se houver ambiguidade."},input
+            ]}],
+            text:{format:{type:"json_schema",name:"invoice_extract",strict:true,schema}}
+          })
+        });
+      }finally{clearTimeout(timeout);}
+      if(!res.ok)return respond({error:"Não foi possível ler esta nota por IA. Arquivo salvo para conferência."},502);
+      const result=await res.json();
+      const raw=(result.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==="output_text").map(x=>x.text).join("");
+      try{parsed=JSON.parse(raw);}catch{return respond({error:"Resposta da leitura da nota inválida. Encaminhe ao RH."},502);}
     }
     const amount = Number(parsed.total_amount);
     const number = String(parsed.invoice_number || "")
@@ -153,6 +133,7 @@ export async function POST(request) {
       warning: note,
       issuerName: parsed.issuer_name,
       issuedAt: parsed.issued_at,
+      extractionMethod: parsed.method || "ai",
     });
   } catch (e) {
     console.error("RH invoice extraction:", e?.code || "error");
