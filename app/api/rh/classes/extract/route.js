@@ -69,7 +69,7 @@ export async function POST(request){
   if(count!==null&&(count<1||count>500))return respond({error:"Quantidade calculada fora do limite. Solicite conferência ao RH."},422);
   const status=exact?"extracted":"needs_review";
   const note=String(parsed.warning||(!exact?"O valor da nota não corresponde a um número inteiro de aulas.":"" )).slice(0,1200);
-  await ctx.sql.query("UPDATE cc_rh_class_submissions SET invoice_amount=$2,invoice_number=$3,class_count=$4,invoice_extraction_status=$5,invoice_extraction_note=$6,updated_at=now() WHERE id=$1",[submission.id,amountCents/100,number,count??0,status,note]);
+  await ctx.sql.query("UPDATE cc_rh_class_submissions SET invoice_amount=$2,invoice_number=$3,class_count=$4,invoice_extraction_status=$5,invoice_extraction_note=$6,class_rate_applied=$7,updated_at=now() WHERE id=$1",[submission.id,amountCents/100,number,count??0,status,note,rate]);
   return respond({ok:true,invoiceNumber:number,invoiceAmount:amountCents/100,classRate:rate,classCount:count,exact,warning:note,issuerName:parsed.issuer_name,issuedAt:parsed.issued_at});
  }catch(e){console.error("RH invoice extraction:",e?.code||"error");return respond({error:"Não foi possível analisar automaticamente esta nota."},503);}
 }
