@@ -194,64 +194,86 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     );
     return result?.submissionId;
   }
-  async function analyzeDocument(submissionId) {
+  async function analyzeDocument(submissionId, invoiceDocument = null, localFile = null) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
+    let worker = null;
     try {
+      let body = { submissionId };
+      const file = invoiceDocument ||
+        [...files].filter(item => item.kind === "invoice")
+          .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];
+      if (file && /\\.(png|jpe?g|webp)$/i.test(file.filename)) {
+        setAnalysisDetail("Lendo a imagem neste computador, sem enviar para uma API paga...");
+        let input = localFile;
+        if (!input) {
+          const response = await fetch("/api/rh/classes/files?id="+encodeURIComponent(file.id), {
+            credentials:"same-origin",cache:"no-store",signal:controller.signal,
+          });
+          if(!response.ok)throw new Error("Não foi possível abrir a imagem anexada para análise.");
+          input = await response.blob();
+        }
+        const {createWorker}=await import("tesseract.js");
+        // Executa WebWorker no navegador; não inicia o worker Node incompatível do Vercel.
+        worker=await Promise.race([
+          createWorker("por",1,{
+            workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
+            langPath:"https://tessdata.projectnaptha.com/4.0.0",
+            corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0",
+          }),
+          new Promise((_,reject)=>setTimeout(()=>reject(new Error(
+            "Não foi possível iniciar o OCR gratuito no navegador. Verifique a conexão ou envie para conferência."
+          )),30000))
+        ]);
+        const result=await Promise.race([
+          worker.recognize(input),
+          new Promise((_,reject)=>setTimeout(()=>reject(new Error(
+            "A análise da imagem excedeu o tempo limite. Envie para conferência."
+          )),35000))
+        ]);
+        const text=String(result.data?.text||"");
+        if(text.trim().length<30)throw new Error(
+          "Não foi possível reconhecer texto suficiente na imagem. Envie para a Verônica conferir."
+        );
+        body={submissionId,action:"browser_ocr",documentId:file.id,ocrText:text.slice(0,30000)};
+      }
       const response = await fetch("/api/rh/classes/extract", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ submissionId }),
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
       const raw = await response.text();
       let result;
-      try {
-        result = JSON.parse(raw);
-      } catch {
-        throw new Error(
-          response.status >= 500
-            ? "O serviço de leitura não respondeu corretamente. O documento foi salvo e pode ser enviado para conferência."
-            : "Resposta inesperada do servidor. Tente novamente ou encaminhe ao RH.",
-        );
+      try { result = JSON.parse(raw); }
+      catch {
+        throw new Error(response.status >= 500
+          ? "O serviço de leitura não respondeu corretamente. O arquivo continua salvo."
+          : "Resposta inesperada do servidor. Envie para conferência do RH.");
       }
-      if (!response.ok) throw new Error(result.error || "Leitura não concluída.");
-      setDraft((d) => ({
-        ...d,
-        classCount: String(result.classCount ?? ""),
-        invoiceAmount: String(result.invoiceAmount ?? ""),
-        invoiceNumber: result.invoiceNumber || "",
-      }));
-      setAnalysisDetail(
-        "Leitura realizada com " +
-          (result.extractionMethod === "tesseract_ocr" ? "OCR gratuito" : "leitura de PDF") +
-          ".",
-      );
+      if(!response.ok)throw new Error(result.error||"Leitura não concluída.");
+      setDraft(d=>({...d,classCount:String(result.classCount??""),
+        invoiceAmount:String(result.invoiceAmount??""),invoiceNumber:result.invoiceNumber||""}));
+      setAnalysisDetail("Leitura concluída com "+(
+        result.extractionMethod==="tesseract_ocr"?"OCR gratuito no navegador":"extração de texto do PDF"
+      )+(result.requiresReview?". Resultado sujeito à confirmação da Verônica.":"."));
       await load();
-      setMessage(
-        result.exact
-          ? "Nota identificada: " +
-              currency(result.invoiceAmount) +
-              " ÷ " +
-              currency(result.classRate) +
-              " = " +
-              result.classCount +
-              " aula(s)."
-          : "Nota identificada, mas o número de aulas precisa de conferência da Verônica.",
-      );
+      setMessage(result.exact
+        ? "Nota identificada: "+currency(result.invoiceAmount)+" ÷ "+currency(result.classRate)+" = "+result.classCount+" aula(s)."
+        : "Nota identificada, mas a quantidade de aulas precisa de conferência do RH.");
       return result;
-    } catch (e) {
-      const message =
-        e.name === "AbortError"
-          ? "A leitura excedeu o tempo de resposta. O documento continua salvo; envie para a Verônica conferir."
-          : e.message || "Erro na leitura do documento.";
+    } catch(e) {
+      const message=e.name==="AbortError"
+        ? "A análise excedeu o tempo de resposta. O documento está salvo para conferência."
+        : e.message||"Erro na leitura do documento.";
       setError(message);
-      setAnalysisDetail("A leitura não foi concluída: " + message);
+      setAnalysisDetail("A leitura não foi concluída: "+message);
       setMessage("");
       return null;
     } finally {
       clearTimeout(timeout);
+      if(worker)void worker.terminate().catch(()=>{});
     }
   }
   async function upload(kind, event) {
@@ -274,7 +296,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       setBusy("extract");
       setMessage("Lendo a nota fiscal para identificar número e valor…");
       try {
-        await analyzeDocument(id);
+        await analyzeDocument(id,uploaded.document,file);
       } finally {
         setBusy("");
       }
