@@ -28,7 +28,7 @@ export default async function AuthPage({ params, searchParams }) {
             <AuthView path={path} />
           )}
         </div>
-        <AuthPasswordVisibility />
+        {path !== "sign-up" && <AuthPasswordVisibility />}
         {path === "sign-in" && (
           <p className="auth-invite-hint">Novos acessos são liberados por convite da gestão.</p>
         )}
