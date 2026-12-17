@@ -27,10 +27,11 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
     } catch {}
   }, [verificationKey]);
   const enterVerification = () => {
-    try { window.sessionStorage.setItem(verificationKey, "verify"); } catch {}
+    try {
+      window.sessionStorage.setItem(verificationKey, "verify");
+    } catch {}
     setStep("verify");
   };
-
 
   const signup = async (event) => {
     event.preventDefault();
@@ -102,7 +103,9 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
       });
       if (result?.error) throw new Error(result.error.message || "O código não foi aceito.");
       setOtp("");
-      try { window.sessionStorage.removeItem(verificationKey); } catch {}
+      try {
+        window.sessionStorage.removeItem(verificationKey);
+      } catch {}
       // A confirmação de e-mail não substitui a autorização da Central:
       // o convite ainda precisa ser ativado com uma sessão verificada.
       const sessionResult = await authClient.getSession();
