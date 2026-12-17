@@ -10136,3 +10136,52 @@ td small {
     color-scheme: light;
   }
 }
+
+
+/* Gestão de Líderes — conferência semanal e documentos do departamento pessoal */
+.leader-management { min-width: 0; }
+.leader-heading { align-items:center; }
+.leader-overview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 20px; }
+.leader-overview > div { display:flex;flex-direction:column;gap:8px;min-width:0;padding:20px;border:1px solid #e5eaf0;background:white;border-radius:13px; }
+.leader-overview svg { color:#e88c41; }
+.leader-overview span {color:#778592;font-size:11px;font-weight:600;}
+.leader-overview strong {font-size:27px;letter-spacing:-.6px;color:#222c36;}
+.leader-tabs {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.leader-tabs button {border:1px solid #e1e6ea;background:white;padding:11px 15px;border-radius:9px;font-size:12px;font-weight:700;color:#57636e;cursor:pointer;transition:background .2s,border-color .2s;}
+.leader-tabs button.active {background:#242a31;color:white;border-color:#242a31;}
+.leader-panel {padding:24px!important;margin-bottom:18px;}
+.leader-panel .section-title {margin-bottom:18px;}
+.leader-panel p {font-size:12px;line-height:1.65;color:#687583;}
+.leader-units-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:18px;max-height:310px;overflow-y:auto;}
+.leader-unit-item {display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fafbfc;border:1px solid #e9edf0;padding:14px;border-radius:9px;text-align:left;cursor:pointer;}
+.leader-unit-item.active {border-color:#ec9c5b;background:#fffaf5;}
+.leader-unit-item strong,.leader-unit-item small {display:block;line-height:1.4;}
+.leader-unit-item strong {font-size:12px;color:#39434d;}
+.leader-unit-item small {font-size:10px;color:#919ca5;margin-top:4px;}
+.leader-status {display:inline-flex;padding:5px 8px;border-radius:7px;white-space:nowrap;font-size:10px;font-weight:750;align-items:center;}
+.leader-status.done {background:#e9f8ef;color:#26875b;}
+.leader-status.pending {background:#fff1e4;color:#ac6c34;}
+.leader-check-card {background:#f7f9fa;border:1px solid #e6ecef;border-radius:12px;padding:20px;}
+.leader-check-card h3 {color:#27313b;font-size:17px;margin-bottom:7px;}
+.leader-check-card textarea {min-height:88px;}
+.leader-check-card button {margin-top:15px;}
+.leader-checked,.leader-success {display:flex;align-items:center;gap:9px;color:#277e5b;background:#e9f7ef;padding:13px;border-radius:9px;font-size:12px;}
+.leader-success {margin:10px 0 14px;}
+.leader-classes-list {display:flex;flex-direction:column;gap:10px;margin:16px 0;}
+.leader-classes-list > div {border:1px solid #ebeff2;border-radius:10px;padding:13px;display:flex;gap:15px;align-items:center;flex-wrap:wrap;}
+.leader-classes-list strong {font-size:12px;color:#36434d;flex:1;}
+.leader-classes-list span:not(.leader-status) {font-size:11px;color:#6a7883;}
+.leader-info {display:flex;gap:12px;align-items:center;border:1px solid #e8edf0;background:#f7f9fb;border-radius:10px;margin-top:18px;padding:15px;color:#657583;font-size:12px;line-height:1.6;}
+.leader-info svg {flex:0 0 auto;color:#9c7a53;}
+.leader-config-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:17px 0 20px;align-items:end;}
+.leader-config-fields .toggle-line {grid-column:1/-1;}
+.leader-config-fields > button {justify-self:start;}
+.leader-supervisors {border-top:1px solid #ecf0f3;margin-top:25px;padding-top:20px;}
+.leader-supervisors h3 {font-size:15px;}
+.leader-supervisors > button {margin:12px 0 18px;}
+.leader-supervisor-row {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;border:1px solid #e9edf0;border-radius:9px;margin-top:8px;font-size:12px;overflow-wrap:anywhere;}
+.leader-supervisor-row button {border:0;background:#fff0ef;color:#b54a44;border-radius:7px;padding:7px 9px;cursor:pointer;}
+.leader-loading {padding:25px;color:#77838e;}
+@media(max-width:950px){.leader-overview {grid-template-columns:repeat(2,minmax(0,1fr));}.leader-units-list{grid-template-columns:1fr;}}
+@media(max-width:520px){.leader-overview{grid-template-columns:1fr 1fr;}.leader-overview>div{padding:13px;}.leader-tabs button{flex:1;}.leader-config-fields{grid-template-columns:1fr;}.leader-panel{padding:15px!important;}.leader-unit-item{align-items:flex-start;flex-direction:column;}}
+@media(prefers-reduced-motion:reduce){.leader-tabs button{transition:none;}}
