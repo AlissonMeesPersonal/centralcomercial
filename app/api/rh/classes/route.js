@@ -83,7 +83,10 @@ export async function PATCH(request) {
   const newStatus=body.action==="submit"?"submitted":submission.status==="changes_requested"?"changes_requested":"draft";
   const rows=await ctx.sql.query("UPDATE cc_rh_class_submissions SET class_count=$2,invoice_amount=$3,invoice_number=$4,notes=$5,status=$6,submitted_by=CASE WHEN $6='submitted' THEN $7 ELSE submitted_by END,submitted_at=CASE WHEN $6='submitted' THEN now() ELSE submitted_at END,updated_at=now() WHERE id=$1 RETURNING *",[submission.id,classes,Math.round(amount*100)/100,invoiceNumber,notes,newStatus,ctx.access.email]);
   let emailStatus=null;
-  if(body.action==="submit")emailStatus=await notifySupervisors(ctx,rows[0],"submitted");
+  if(body.action==="submit") {
+    try { emailStatus=await notifySupervisors(ctx,rows[0],"submitted"); }
+    catch(e) { console.error("RH class email:",e?.code||"error"); emailStatus="failed"; }
+  }
   return respond({ok:true,status:newStatus,emailStatus});
  }catch(e){console.error("RH classes PATCH:",e?.code||"error");return respond({error:"Não foi possível atualizar a entrega."},503);}
 }
