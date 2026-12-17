@@ -84,7 +84,7 @@ export async function POST(request) {
       ],
     );
     const url = "https://centralcomercial-eta.vercel.app/convite/" + token;
-    const delivery = await sendCentralTeamInvite({ email, name, role: "lider", url, tokenHash });
+    const delivery = await sendCentralTeamInvite({ email, name, role: "lider", url, tokenHash, department: "rh" });
     return reply(
       {
         url,
