@@ -3,12 +3,14 @@ import { authViewPaths } from "@neondatabase/auth-ui/server";
 import { redirect, notFound } from "next/navigation";
 import { findInvite } from "../../../lib/invitations";
 import AuthPasswordVisibility from "../../../components/AuthPasswordVisibility";
+import InvitedSignup from "../../../components/InvitedSignup";
 export const dynamic = "force-dynamic";
 export default async function AuthPage({ params, searchParams }) {
   const { path } = await params;
   const { convite } = await searchParams;
   if (!Object.values(authViewPaths).includes(path)) notFound();
-  if (path === "sign-up" && !(await findInvite(convite))) redirect("/auth/sign-in");
+  const invitation = path === "sign-up" ? await findInvite(convite) : null;
+  if (path === "sign-up" && !invitation) redirect("/auth/sign-in");
   return (
     <main className="auth-page">
       <div className="auth-shell">
@@ -20,7 +22,11 @@ export default async function AuthPage({ params, searchParams }) {
           </div>
         </header>
         <div id="26fit-auth-fields">
-          <AuthView path={path} />
+          {path === "sign-up" ? (
+            <InvitedSignup inviteEmail={invitation.email} inviteName={invitation.name} />
+          ) : (
+            <AuthView path={path} />
+          )}
         </div>
         <AuthPasswordVisibility />
         {path === "sign-in" && (
