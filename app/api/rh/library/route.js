@@ -56,7 +56,7 @@ export async function GET(request) {
         "Content-Length":String(documentBytes.length),
         "Cache-Control":"private, no-store, max-age=0",
         "X-Content-Type-Options":"nosniff",
-        "Content-Security-Policy":"default-src 'none'; sandbox",
+        "X-Frame-Options":"SAMEORIGIN",
         "Vary":"Cookie",
       }
     });
