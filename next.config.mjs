@@ -29,6 +29,16 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/api/rh/classes/files",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
+          },
+        ],
+      },
     ];
   },
 };
