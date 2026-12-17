@@ -51,6 +51,8 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
   const [unitId, setUnitId] = useState("");
   const [teacherId, setTeacherId] = useState("");
   const [newTeacher, setNewTeacher] = useState("");
+  const [newRate, setNewRate] = useState("");
+  const [editRate, setEditRate] = useState("");
   const [draft, setDraft] = useState({
     classCount: "",
     invoiceAmount: "",
@@ -91,6 +93,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
   const unit = units.find((x) => x.id === unitId);
   const teacherList = teachers.filter((t) => t.unit_id === unitId && t.active);
   const teacher = teacherList.find((t) => t.id === teacherId);
+  useEffect(()=>{setEditRate(teacher?.class_rate ? String(teacher.class_rate) : "");},[teacher?.id,teacher?.class_rate]);
   const submission = submissions.find((s) => s.unit_id === unitId && s.teacher_id === teacherId);
   const files = documents.filter((d) => d.submission_id === submission?.id);
   const editable = !submission || !["approved", "submitted"].includes(submission.status);
@@ -168,11 +171,12 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     const result = await act(
       "/api/rh/classes",
       "POST",
-      { action: "teacher", unitId, teacherName: newTeacher },
+      { action: "teacher", unitId, teacherName: newTeacher, classRate: Number(newRate) },
       "Professor cadastrado nesta unidade.",
     );
     if (result?.teacher) {
       setNewTeacher("");
+      setNewRate("");
       setTeacherId(result.teacher.id);
     }
   }
@@ -200,7 +204,28 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     form.append("submissionId", id);
     form.append("kind", kind);
     form.append("file", file);
-    await act("/api/rh/classes/files", "POST", form, "Documento anexado.");
+    const uploaded=await act("/api/rh/classes/files", "POST", form, "Documento anexado.");
+    if(uploaded && kind==="invoice"){
+      setBusy("extract");
+      setMessage("Lendo a nota fiscal para identificar número e valor…");
+      try{
+        const response=await fetch("/api/rh/classes/extract",{
+          method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({submissionId:id})
+        });
+        const result=await response.json();
+        await load();
+        if(!response.ok) {
+          setError(result.error||"A nota foi salva, mas não pôde ser analisada.");
+          setMessage("");
+        } else if(result.exact) {
+          setMessage("Nota analisada: "+currency(result.invoiceAmount)+" ÷ "+currency(result.classRate)+" = "+result.classCount+" aula(s). Confira o resultado antes de enviar.");
+        } else {
+          setMessage("Nota identificada, mas o total não corresponde a um número inteiro de aulas. A Verônica precisará conferir.");
+        }
+      }catch{setError("Documento salvo, mas a leitura automática falhou.");}
+      finally{setBusy("");}
+    }
   }
   async function save(action) {
     let id = submission?.id;
@@ -354,10 +379,15 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                     placeholder="Nome do professor de aulas coletivas"
                   />
                 </label>
+                <label className="field rh-class-rate-new">
+                  <span>Valor contratado por aula (R$)</span>
+                  <input type="number" min="0.01" step="0.01" max="100000" required
+                    value={newRate} onChange={(e)=>setNewRate(e.target.value)} placeholder="Ex.: 50,00"/>
+                </label>
                 <button
                   type="submit"
                   className="btn secondary"
-                  disabled={!!busy || !unitId || newTeacher.trim().length < 2}
+                  disabled={!!busy || !unitId || newTeacher.trim().length < 2 || !(Number(newRate)>0)}
                 >
                   <Plus size={16} /> Adicionar
                 </button>
@@ -402,6 +432,21 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       {submission ? labels[submission.status] : "Nova entrega"}
                     </span>
                   </div>
+                  <div className="rh-class-rate-profile">
+                    <label className="field"><span>Valor contratado por aula (R$)</span>
+                      <input type="number" min="0.01" step="0.01" max="100000" value={editRate}
+                        onChange={e=>setEditRate(e.target.value)} />
+                    </label>
+                    <button type="button" className="btn secondary" disabled={!!busy || !(Number(editRate)>0)}
+                      onClick={()=>act("/api/rh/classes","POST",{action:"rate",unitId,teacherId,classRate:Number(editRate)},"Valor por aula atualizado.")}>Salvar valor da aula</button>
+                  </div>
+                  <div className="rh-class-calculation-status">
+                    {submission?.invoice_extraction_status==="extracted"
+                      ? <><CheckCircle2 size={17}/> Nota lida automaticamente. {currency(submission.invoice_amount)} ÷ {currency(teacher.class_rate)} = <strong>{submission.class_count} aulas</strong>.</>
+                      : submission?.invoice_extraction_status==="needs_review"
+                        ? <><AlertTriangle size={17}/> A nota não resulta em número inteiro de aulas. Conferência do RH necessária.</>
+                        : <>Envie a nota fiscal para que o sistema identifique o número, o valor total e calcule as aulas.</>}
+                  </div>
                   {submission?.review_note && (
                     <div className="rh-class-correction">
                       <AlertTriangle size={17} /> Parecer RH: {submission.review_note}
@@ -409,35 +454,35 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                   )}
                   <div className="rh-class-fields">
                     <label className="field">
-                      <span>Quantidade de aulas realizadas *</span>
+                      <span>Aulas calculadas automaticamente</span>
                       <input
                         type="number"
                         min="0"
                         max="500"
                         step="1"
-                        disabled={!editable}
+                        disabled
                         value={draft.classCount}
                         onChange={(e) => setDraft((d) => ({ ...d, classCount: e.target.value }))}
                         placeholder="Ex.: 12"
                       />
                     </label>
                     <label className="field">
-                      <span>Valor total da nota (R$) *</span>
+                      <span>Valor extraído da nota (R$)</span>
                       <input
                         type="number"
                         min="0"
                         max="1000000"
                         step="0.01"
-                        disabled={!editable}
+                        disabled
                         value={draft.invoiceAmount}
                         onChange={(e) => setDraft((d) => ({ ...d, invoiceAmount: e.target.value }))}
                         placeholder="Ex.: 864,00"
                       />
                     </label>
                     <label className="field">
-                      <span>Número da nota fiscal</span>
+                      <span>Número extraído da nota fiscal</span>
                       <input
-                        disabled={!editable}
+                        disabled
                         maxLength={80}
                         value={draft.invoiceNumber}
                         onChange={(e) => setDraft((d) => ({ ...d, invoiceNumber: e.target.value }))}
@@ -568,8 +613,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       )}
                   </div>
                   <p className="rh-class-privacy">
-                    <ShieldCheck size={15} /> Dados cadastrados pelo líder e sujeitos à conferência
-                    do RH. Fotos manuscritas não são contabilizadas automaticamente nesta etapa.
+                    <ShieldCheck size={15} /> A leitura da nota é automatizada, mas os dados e a correspondência com a folha-ponto dependem da conferência do RH.
                   </p>
                 </div>
               )}
