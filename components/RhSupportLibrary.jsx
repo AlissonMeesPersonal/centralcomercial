@@ -248,7 +248,7 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
   const [batchResults, setBatchResults] = useState([]);
   const [batchOpen, setBatchOpen] = useState(false);
   const nameToId = (name) => {
-    const n = normalize(name).replace(/\\s*\\(\\d+\\)(?=\\.)/g,"");
+    const n = normalize(name).replace(/\s*\(\d+\)(?=\.)/g,"");
     if (n.includes("boas_vindas") || n.includes("boas vindas")) return "boas-vindas";
     if (n.includes("ajustes de horas")) return "ajustes";
     if (n.includes("cadastro de notas")) return "notas";
