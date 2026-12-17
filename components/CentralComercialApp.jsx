@@ -515,7 +515,9 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
           NAV.some(([name]) => name === saved) &&
           (saved !== "Churn das unidades" ||
             ["developer", "admin", "gestor", "lider"].includes(accessRole)) &&
-          (saved !== "Gestão de Líderes" || leaderSupervisor || ["developer", "admin", "lider"].includes(accessRole)) &&
+          (saved !== "Gestão de Líderes" ||
+            leaderSupervisor ||
+            ["developer", "admin", "lider"].includes(accessRole)) &&
           (saved !== "Histórico" || ["developer", "admin", "gestor"].includes(accessRole)) &&
           (saved !== "Levantamento comercial" || ["developer", "admin"].includes(accessRole)) &&
           (saved !== "Black Friday • Leads" ||
@@ -1579,7 +1581,9 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
             ([name]) =>
               (name !== "Churn das unidades" ||
                 ["developer", "admin", "gestor", "lider"].includes(accessRole)) &&
-              (name !== "Gestão de Líderes" || leaderSupervisor || ["developer", "admin", "lider"].includes(accessRole)) &&
+              (name !== "Gestão de Líderes" ||
+                leaderSupervisor ||
+                ["developer", "admin", "lider"].includes(accessRole)) &&
               (name !== "Histórico" || ["developer", "admin", "gestor"].includes(accessRole)) &&
               (name !== "Levantamento comercial" || ["developer", "admin"].includes(accessRole)) &&
               (name !== "Black Friday • Leads" ||
@@ -2805,7 +2809,10 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
               )}
             </section>
           )}
-          {nav === "Gestão de Líderes" && (leaderSupervisor || ["developer", "admin", "lider"].includes(accessRole)) && <LeaderManagement accessRole={accessRole} />}
+          {nav === "Gestão de Líderes" &&
+            (leaderSupervisor || ["developer", "admin", "lider"].includes(accessRole)) && (
+              <LeaderManagement accessRole={accessRole} />
+            )}
           {nav === "Equipe" && <TeamManagement accessRole={accessRole} units={units} />}
           {nav === "Configurações" && (
             <>
