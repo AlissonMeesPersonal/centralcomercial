@@ -1,0 +1,58 @@
+import { database } from "../../../../lib/db";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+const response=(v,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
+function bdate() {
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const val=(k)=>parts.find(p=>p.type===k)?.value;
+ return val("year")+"-"+val("month")+"-"+val("day");
+}
+export async function GET(request) {
+ const secret=process.env.CRON_SECRET;
+ if(!secret || request.headers.get("authorization")!=="Bearer "+secret)return response({error:"Não autorizado."},401);
+ const sender=process.env.AUTH_EMAIL_FROM,apiKey=process.env.RESEND_API_KEY;
+ if(!sender||!apiKey)return response({active:false,reason:"E-mail não configurado."});
+ const today=bdate();const [year,month,day]=today.split("-").map(Number);
+ // Resumo entre dias 1 e 10, enquanto o fechamento da competência anterior está ativo.
+ if(day<1||day>10)return response({skipped:true,reason:"Fora da janela de cobrança mensal."});
+ const competence=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7);
+ try{
+  const sql=database();
+  const [units,teachers,submissions,documents,recipients]=await Promise.all([
+   sql.query("SELECT u.id,u.name,c.monthly_due_day FROM (SELECT id,payload->>'name' name FROM cc_unit_seed UNION SELECT id,payload->>'name' name FROM cc_unit_records) u JOIN cc_leader_unit_config c ON c.unit_id=u.id WHERE c.classes_enabled=true"),
+   sql.query("SELECT id,unit_id,teacher_name FROM cc_rh_class_teachers WHERE active=true"),
+   sql.query("SELECT id,unit_id,teacher_id,status FROM cc_rh_class_submissions WHERE competence=$1",[competence]),
+   sql.query("SELECT d.submission_id,d.kind FROM cc_rh_class_documents d JOIN cc_rh_class_submissions s ON s.id=d.submission_id WHERE s.competence=$1",[competence]),
+   sql.query("SELECT DISTINCT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(m.email)=lower(s.email) WHERE m.status='active'")
+  ]);
+  const pending=[];
+  for(const unit of units){
+   const roster=teachers.filter(t=>t.unit_id===unit.id);
+   const missing=roster.filter(t=>{
+    const s=submissions.find(v=>v.unit_id===unit.id&&v.teacher_id===t.id);
+    return !s||!["submitted","approved"].includes(s.status)||!documents.some(d=>d.submission_id===s.id&&d.kind==="timesheet")||!documents.some(d=>d.submission_id===s.id&&d.kind==="invoice");
+   });
+   if(!roster.length||missing.length)pending.push({unit:unit.name||unit.id,due:unit.monthly_due_day,missing:missing.length,registered:roster.length});
+  }
+  if(!pending.length||!recipients.length)return response({sent:0,pendingUnits:pending.length,recipients:recipients.length});
+  const escape=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const rows=pending.map(u=>`<tr><td style="padding:10px;border-bottom:1px solid #eee">${escape(u.unit)}</td><td style="padding:10px;border-bottom:1px solid #eee">${u.registered?u.missing+" de "+u.registered+" professor(es)":"Professores não cadastrados"}</td><td style="padding:10px;border-bottom:1px solid #eee">Dia ${u.due}</td></tr>`).join("");
+  const html=`<div style="font-family:Arial,sans-serif;max-width:700px;margin:auto;color:#29333d"><h2 style="color:#dd843a">26Fit | Pendências de aulas coletivas</h2><p>Competência ${competence}. Existem <strong>${pending.length} unidade(s)</strong> com documentação mensal pendente.</p><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Unidade</th><th align="left">Situação</th><th align="left">Prazo</th></tr></thead><tbody>${rows}</tbody></table><p>Consulte o painel do RH para conferir as folhas-ponto, notas fiscais e solicitações de correção.</p><a href="https://centralcomercial-eta.vercel.app/rh">Acessar o painel</a></div>`;
+  let sent=0,failed=0;
+  for(const user of recipients){
+   const claimed=await sql.query("INSERT INTO cc_rh_class_daily_reports(report_date,recipient,competence,status) VALUES($1::date,$2,$3,'claimed') ON CONFLICT(report_date,recipient,competence) DO UPDATE SET attempted_at=now(),status='claimed' WHERE cc_rh_class_daily_reports.status='failed' AND cc_rh_class_daily_reports.attempted_at < now()-interval '20 minutes' RETURNING recipient",[today,user.email,competence]);
+   if(!claimed.length)continue;
+   try{
+    const result=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey,"Idempotency-Key":"26fit-rh-"+today+"-"+user.email},body:JSON.stringify({from:sender,to:[user.email],subject:"26Fit RH | "+pending.length+" unidade(s) pendentes — "+competence,html})});
+    if(!result.ok)throw Error("resend failed");
+    await sql.query("UPDATE cc_rh_class_daily_reports SET status='sent',delivered_at=now() WHERE report_date=$1::date AND recipient=$2 AND competence=$3",[today,user.email,competence]);
+    sent++;
+   }catch{
+    failed++;
+    await sql.query("UPDATE cc_rh_class_daily_reports SET status='failed' WHERE report_date=$1::date AND recipient=$2 AND competence=$3",[today,user.email,competence]);
+   }
+  }
+  return response({sent,failed,pendingUnits:pending.length});
+ }catch(e){console.error("RH pending digest",e?.code||"error");return response({error:"Não foi possível processar o resumo mensal."},503);}
+}
