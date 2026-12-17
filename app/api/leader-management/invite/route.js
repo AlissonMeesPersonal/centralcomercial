@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { getAccess } from "../../../../lib/access";
+import { getRhAccess } from "../../../../lib/access";
 import { database } from "../../../../lib/db";
 import { hashToken } from "../../../../lib/invitations";
 import { sendCentralTeamInvite } from "../../../../lib/emails/team-invite";
@@ -17,7 +17,7 @@ export async function POST(request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return reply({ error: "Origem não autorizada." }, 403);
-    const access = await getAccess();
+    const access = await getRhAccess();
     if (!access.allowed) return reply({ error: "Faça login." }, 401);
     const sql = database();
     const supervisor =
