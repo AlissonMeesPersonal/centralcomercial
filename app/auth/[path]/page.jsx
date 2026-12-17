@@ -15,8 +15,8 @@ export default async function AuthPage({ params, searchParams }) {
         <header className="auth-brand">
           <img src="/logo_v2.png" alt="26fit" width="94" height="51" />
           <div>
-            <strong>Central Comercial</strong>
-            <small>Acesso privado à rede 26fit</small>
+            <strong>Central 26Fit</strong>
+            <small>Acesso aos departamentos da rede 26fit</small>
           </div>
         </header>
         <div id="26fit-auth-fields">
