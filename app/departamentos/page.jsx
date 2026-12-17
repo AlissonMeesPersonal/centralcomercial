@@ -10,6 +10,7 @@ export default async function DepartmentsPage(){
  if(!access.allowed)return <AccessPending state={access.suspended?"suspended":!access.verified?"unverified":access.hasInvitation?"invited":"pending"}/>;
  if(!access.departments?.commercial&&!access.departments?.rh)return <AccessPending state="pending"/>;
  if(!access.departments.commercial)redirect("/rh");
- if(!access.departments.rh)redirect("/comercial");
- return <DepartmentHub canManage={["developer","admin"].includes(access.role)} />;
+ const canManage=["developer","admin"].includes(access.role);
+ if(!access.departments.rh&&!canManage)redirect("/comercial");
+ return <DepartmentHub canManage={canManage} canCommercial={!!access.departments.commercial} canRh={!!access.departments.rh} />;
 }
