@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 import { Building2,UsersRound,ShieldCheck,ArrowRight,RefreshCcw,Save,Search } from "lucide-react";
-export default function DepartmentHub({canManage}) {
+export default function DepartmentHub({canManage,canCommercial=true,canRh=true}) {
  const [users,setUsers]=useState([]);
  const [loading,setLoading]=useState(false);
  const [saving,setSaving]=useState("");
@@ -42,8 +42,8 @@ export default function DepartmentHub({canManage}) {
      <h1>Qual departamento deseja acessar?</h1>
      <p>As informações e permissões de cada departamento são administradas separadamente.</p>
      <div className="department-cards">
-       <a href="/comercial"><div className="department-card-icon"><Building2 size={28}/></div><h2>Gestão Comercial</h2><p>Demandas, campanhas, calendário, unidades, Churn e indicadores comerciais.</p><span>Acessar Comercial <ArrowRight size={18}/></span></a>
-       <a href="/rh"><div className="department-card-icon"><UsersRound size={28}/></div><h2>Gestão de RH</h2><p>Rotina de ponto, líderes, aulas coletivas, documentação e acompanhamento das unidades.</p><span>Acessar RH <ArrowRight size={18}/></span></a>
+       {canCommercial&&<a href="/comercial"><div className="department-card-icon"><Building2 size={28}/></div><h2>Gestão Comercial</h2><p>Demandas, campanhas, calendário, unidades, Churn e indicadores comerciais.</p><span>Acessar Comercial <ArrowRight size={18}/></span></a>}
+       {canRh&&<a href="/rh"><div className="department-card-icon"><UsersRound size={28}/></div><h2>Gestão de RH</h2><p>Rotina de ponto, líderes, aulas coletivas, documentação e acompanhamento das unidades.</p><span>Acessar RH <ArrowRight size={18}/></span></a>}
      </div>
      {canManage&&<section className="panel department-admin">
        <div className="section-title"><div><h3><ShieldCheck size={18}/> Controle geral de usuários</h3><p>Determine quais departamentos cada pessoa pode acessar. A gestão de líderes por unidade fica com a responsável do RH.</p></div><button className="btn secondary" onClick={load} disabled={loading}><RefreshCcw size={15}/> Atualizar</button></div>
