@@ -2,6 +2,14 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // OCR abre um worker Node separado: impedir bundling e incluir o worker na função.
+  serverExternalPackages: ["tesseract.js", "tesseract.js-core"],
+  outputFileTracingIncludes: {
+    "/api/rh/classes/extract": [
+      "./node_modules/tesseract.js/src/worker-script/node/**/*",
+      "./node_modules/tesseract.js-core/**/*",
+    ],
+  },
   async headers() {
     return [
       {
