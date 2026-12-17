@@ -17,6 +17,18 @@ const nextConfig = {
           },
         ],
       },
+      // Os PDFs são renderizados num iframe do próprio portal. Mantenha
+      // todas as demais rotas protegidas contra incorporação externa.
+      {
+        source: "/api/rh/library",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
+          },
+        ],
+      },
     ];
   },
 };
