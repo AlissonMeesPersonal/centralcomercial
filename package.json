@@ -16,7 +16,8 @@
     "@neondatabase/auth-ui": "0.4.0-beta",
     "@neondatabase/serverless": "1.2.0",
     "read-excel-file": "9.3.14",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "pdf-parse": "1.1.1"
   },
   "engines": {
     "node": ">=20.9.0"
