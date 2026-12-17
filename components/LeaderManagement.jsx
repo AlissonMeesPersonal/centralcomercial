@@ -5,7 +5,6 @@ import { UsersRound, CalendarCheck, FileText, ExternalLink, RefreshCw, Save, Che
 const MANUALS = "https://26fitacademia-my.sharepoint.com/:f:/g/personal/veronica_dp_26fit_com_br/IgBdTE_WA0fWT4wYT_t5vd80AaWIVCYBzyQ2ygxgkJxzyFA";
 const days = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 const fmt = (date) => date ? new Date(date).toLocaleString("pt-BR", {timeZone:"America/Sao_Paulo"}) : "—";
-const getDay = (date) => Number(new Intl.DateTimeFormat("en-US", {timeZone:"America/Sao_Paulo", weekday:"short"}).format(date) === "never"); // never used
 
 export default function LeaderManagement({ accessRole }) {
   const [data,setData] = useState(null);
@@ -17,6 +16,10 @@ export default function LeaderManagement({ accessRole }) {
   const [saving,setSaving] = useState(false);
   const [supervisorEmail,setSupervisorEmail] = useState("");
   const [tab,setTab] = useState("rotina");
+  const [inviteName,setInviteName] = useState("");
+  const [inviteEmail,setInviteEmail] = useState("");
+  const [inviteUnits,setInviteUnits] = useState([]);
+  const [invitationUrl,setInvitationUrl] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -61,6 +64,20 @@ export default function LeaderManagement({ accessRole }) {
     } catch(e){setError(e.message||"Não foi possível salvar.");}
     finally{setSaving(false);}
   };
+  async function inviteLeader(e) {
+    e.preventDefault();
+    setSaving(true);setError("");setNotice("");setInvitationUrl("");
+    try {
+      const response=await fetch("/api/leader-management/invite",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:inviteName,email:inviteEmail,unitIds:inviteUnits})});
+      const result=await response.json();
+      if(!response.ok)throw Error(result.error||"Não foi possível convidar.");
+      setInvitationUrl(result.url||"");
+      setNotice(result.message||"Convite criado.");
+      setInviteName("");setInviteEmail("");setInviteUnits([]);
+      await refresh();
+    } catch(err){setError(err.message||"Não foi possível enviar o convite.");}
+    finally{setSaving(false);}
+  }
   if (loading&&!data) return <div className="panel leader-loading">Carregando rotina de gestão de ponto…</div>;
   if(error&&!data)return <div className="panel leader-loading" role="alert">{error}<button className="btn secondary" onClick={refresh}>Tentar novamente</button></div>;
   return <section className="leader-management">
@@ -75,7 +92,7 @@ export default function LeaderManagement({ accessRole }) {
       <div><UsersRound size={20}/><span>Unidades com aulas coletivas</span><strong>{classesCount}</strong></div>
     </div>
     <div className="leader-tabs" role="tablist" aria-label="Áreas da gestão de líderes">
-      {[["rotina","Rotina de ponto"],["coletivas","Aulas coletivas"],["documentos","Documentos de apoio"],...(data?.isSupervisor?[["config","Gestão de unidades"]]:[])].map(([id,label])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?"active":""} key={id} onClick={()=>setTab(id)}>{label}</button>)}
+      {[["rotina","Rotina de ponto"],["coletivas","Aulas coletivas"],["documentos","Documentos de apoio"],...(data?.isSupervisor?[["config","Gestão de unidades"],["usuarios","Acessos dos líderes"]]:[])].map(([id,label])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?"active":""} key={id} onClick={()=>setTab(id)}>{label}</button>)}
     </div>
     {error&&<div className="validation" role="alert"><AlertTriangle size={16}/>{error}</div>}
     {notice&&<div className="leader-success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
@@ -123,6 +140,20 @@ export default function LeaderManagement({ accessRole }) {
         <button className="btn secondary" disabled={saving||!supervisorEmail.trim()} onClick={()=>request("PATCH",{action:"appoint",email:supervisorEmail,enabled:true})}>Conceder acesso de supervisão</button>
         {(data.supervisors||[]).map(x=><div className="leader-supervisor-row" key={x.email}><span>{x.email}</span><button disabled={saving} onClick={()=>request("PATCH",{action:"appoint",email:x.email,enabled:false})}>Revogar</button></div>)}
       </div>}
+    </div>}
+    {tab==="usuarios"&&data?.isSupervisor&&<div className="panel leader-panel">
+      <div className="section-title"><div><h3>Gestão de acessos dos líderes</h3><p>Envie convites para novos líderes e acompanhe as unidades vinculadas.</p></div><UsersRound size={20}/></div>
+      <form onSubmit={inviteLeader} className="leader-invite-form">
+        <label className="field"><span>Nome do líder</span><input required minLength={2} maxLength={120} value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="Nome completo"/></label>
+        <label className="field"><span>E-mail corporativo</span><input required type="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="lider@26fit.com.br"/></label>
+        <fieldset className="leader-invite-units"><legend>Unidades liberadas para esse líder</legend>
+          {(data.units||[]).map(u=><label key={u.id}><input type="checkbox" checked={inviteUnits.includes(u.id)} onChange={e=>setInviteUnits(v=>e.target.checked?[...v,u.id]:v.filter(id=>id!==u.id))}/>{u.name||u.id}</label>)}
+        </fieldset>
+        <button className="btn" disabled={saving||!inviteName.trim()||!inviteEmail.trim()||!inviteUnits.length}>Convidar líder</button>
+      </form>
+      {invitationUrl&&<div className="leader-info"><span>Convite individual criado. Caso o e-mail não chegue, copie e encaminhe este link somente ao destinatário:<br/><input readOnly value={invitationUrl} onFocus={e=>e.currentTarget.select()}/></span></div>}
+      <h3>Líderes cadastrados</h3>
+      <div className="leader-roster">{[...new Map((data.leadership||[]).map(x=>[x.email,{email:x.email,name:x.name,status:x.status}])).values()].map(person=><div key={person.email}><strong>{person.name}</strong><span>{person.email} · {person.status==="active"?"Ativo":"Inativo"}</span><small>{(data.leadership||[]).filter(x=>x.email===person.email&&x.unit_id).map(x=>data.units.find(u=>u.id===x.unit_id)?.name||x.unit_id).join(" • ")||"Sem unidade atribuída"}</small></div>)}</div>
     </div>}
   </section>;
 }
