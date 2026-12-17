@@ -58,7 +58,6 @@ export async function POST(request){
   const raw=(result.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==="output_text").map(x=>x.text).join("");
   let parsed;
   try{parsed=JSON.parse(raw);}catch{return respond({error:"Não foi possível interpretar a leitura da nota."},502);}
-  }
   const amount=Number(parsed.total_amount);
   const number=String(parsed.invoice_number||"").trim().slice(0,80);
   if(!Number.isFinite(amount)||amount<=0||amount>1000000||!number)
