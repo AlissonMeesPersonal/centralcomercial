@@ -94,22 +94,38 @@ export async function POST(request) {
         .slice(0, 160);
       if (name.length < 2) return respond({ error: "Informe o nome do professor." }, 422);
       const rate = Number(body.classRate);
-      if (!Number.isFinite(rate) || rate <= 0 || rate > 100000 || Math.abs(Math.round(rate * 100) - rate * 100) > 0.001)
-        return respond({ error: "Informe o valor contratado por aula, com até duas casas decimais." }, 422);
+      if (
+        !Number.isFinite(rate) ||
+        rate <= 0 ||
+        rate > 100000 ||
+        Math.abs(Math.round(rate * 100) - rate * 100) > 0.001
+      )
+        return respond(
+          { error: "Informe o valor contratado por aula, com até duas casas decimais." },
+          422,
+        );
       const rows = await ctx.sql.query(
         "INSERT INTO cc_rh_class_teachers(unit_id,teacher_name,class_rate,created_by) VALUES($1,$2,$3,$4) ON CONFLICT(unit_id,teacher_name) DO UPDATE SET active=true,class_rate=excluded.class_rate RETURNING id,unit_id,teacher_name,active,class_rate",
-        [unitId, name,rate,ctx.access.email],
+        [unitId, name, rate, ctx.access.email],
       );
       return respond({ teacher: rows[0] }, 201);
     }
     if (body.action === "rate") {
-      if (!isUuid(body.teacherId)) return respond({error:"Professor inválido."},422);
-      const rate=Number(body.classRate);
-      if (!Number.isFinite(rate)||rate<=0||rate>100000||Math.abs(Math.round(rate*100)-rate*100)>0.001)
-        return respond({error:"Valor por aula inválido."},422);
-      const rows=await ctx.sql.query("UPDATE cc_rh_class_teachers SET class_rate=$3 WHERE id=$1 AND unit_id=$2 RETURNING id,class_rate",[body.teacherId,unitId,rate]);
-      if(!rows.length)return respond({error:"Professor não pertence à unidade."},404);
-      return respond({teacher:rows[0]});
+      if (!isUuid(body.teacherId)) return respond({ error: "Professor inválido." }, 422);
+      const rate = Number(body.classRate);
+      if (
+        !Number.isFinite(rate) ||
+        rate <= 0 ||
+        rate > 100000 ||
+        Math.abs(Math.round(rate * 100) - rate * 100) > 0.001
+      )
+        return respond({ error: "Valor por aula inválido." }, 422);
+      const rows = await ctx.sql.query(
+        "UPDATE cc_rh_class_teachers SET class_rate=$3 WHERE id=$1 AND unit_id=$2 RETURNING id,class_rate",
+        [body.teacherId, unitId, rate],
+      );
+      if (!rows.length) return respond({ error: "Professor não pertence à unidade." }, 404);
+      return respond({ teacher: rows[0] });
     }
     if (body.action === "submission") {
       const competence = String(body.competence || "");
@@ -188,14 +204,36 @@ export async function PATCH(request) {
       .slice(0, 80);
     if (body.action === "submit") {
       if (submission.invoice_extraction_status !== "extracted")
-        return respond({error:"A nota fiscal precisa ser lida automaticamente antes do envio. Verifique a configuração de leitura ou solicite conferência ao RH."},422);
-      const teacherRate=await ctx.sql.query("SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",[submission.teacher_id,submission.unit_id]);
-      const rate=Number(submission.class_rate_applied||teacherRate[0]?.class_rate||0);
-      const valueCents=Math.round(amount*100),rateCents=Math.round(rate*100);
-      if(!rateCents||valueCents%rateCents!==0||classes!==valueCents/rateCents)
-        return respond({error:"A nota não corresponde a um número inteiro de aulas pelo valor cadastrado. Encaminhe ao RH para conferência."},422);
-      if(Math.abs(amount-Number(submission.invoice_amount))>0.001 || invoiceNumber!==submission.invoice_number)
-        return respond({error:"O valor e número extraídos devem ser preservados na entrega."},422);
+        return respond(
+          {
+            error:
+              "A nota fiscal precisa ser lida automaticamente antes do envio. Verifique a configuração de leitura ou solicite conferência ao RH.",
+          },
+          422,
+        );
+      const teacherRate = await ctx.sql.query(
+        "SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",
+        [submission.teacher_id, submission.unit_id],
+      );
+      const rate = Number(submission.class_rate_applied || teacherRate[0]?.class_rate || 0);
+      const valueCents = Math.round(amount * 100),
+        rateCents = Math.round(rate * 100);
+      if (!rateCents || valueCents % rateCents !== 0 || classes !== valueCents / rateCents)
+        return respond(
+          {
+            error:
+              "A nota não corresponde a um número inteiro de aulas pelo valor cadastrado. Encaminhe ao RH para conferência.",
+          },
+          422,
+        );
+      if (
+        Math.abs(amount - Number(submission.invoice_amount)) > 0.001 ||
+        invoiceNumber !== submission.invoice_number
+      )
+        return respond(
+          { error: "O valor e número extraídos devem ser preservados na entrega." },
+          422,
+        );
     }
     if (body.action === "submit") {
       if (classes <= 0 || amount <= 0)

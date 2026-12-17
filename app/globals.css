@@ -12447,13 +12447,63 @@ td small {
   }
 }
 
-
 /* Cadastro do contrato por aula e leitura automática da nota fiscal. */
-.rh-class-rate-new {flex:0 1 185px;min-width:160px;}
-.rh-class-rate-profile {display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:14px;background:#f7fafc;border:1px solid #e2e9ee;border-radius:10px;margin:12px 0;}
-.rh-class-rate-profile .field {flex:1;min-width:165px;max-width:260px;}
-.rh-class-rate-profile .btn {flex:none;}
-.rh-class-calculation-status {display:flex;align-items:center;gap:8px;padding:12px;border:1px solid #e2eadf;border-radius:9px;background:#f3f8f1;color:#536b55;font-size:12px;line-height:1.55;margin:10px 0;}
-.rh-class-calculation-status svg {flex:none;color:#4d9867;}
-.rh-class-fields input:disabled {background:#f4f7f9!important;color:#354350!important;opacity:1!important;-webkit-text-fill-color:#354350!important;}
-@media(max-width:700px){.rh-class-rate-new{flex:1;width:100%;}.rh-class-rate-profile{align-items:stretch;flex-direction:column;}.rh-class-rate-profile .field{max-width:none;}}
+.rh-class-rate-new {
+  flex: 0 1 185px;
+  min-width: 160px;
+}
+.rh-class-rate-profile {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  background: #f7fafc;
+  border: 1px solid #e2e9ee;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.rh-class-rate-profile .field {
+  flex: 1;
+  min-width: 165px;
+  max-width: 260px;
+}
+.rh-class-rate-profile .btn {
+  flex: none;
+}
+.rh-class-calculation-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e2eadf;
+  border-radius: 9px;
+  background: #f3f8f1;
+  color: #536b55;
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.rh-class-calculation-status svg {
+  flex: none;
+  color: #4d9867;
+}
+.rh-class-fields input:disabled {
+  background: #f4f7f9 !important;
+  color: #354350 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #354350 !important;
+}
+@media (max-width: 700px) {
+  .rh-class-rate-new {
+    flex: 1;
+    width: 100%;
+  }
+  .rh-class-rate-profile {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .rh-class-rate-profile .field {
+    max-width: none;
+  }
+}
