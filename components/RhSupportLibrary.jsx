@@ -246,7 +246,10 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
   const [viewerVersion, setViewerVersion] = useState(0);
   async function refreshFiles() {
     try {
-      const response = await fetch("/api/rh/library", { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch("/api/rh/library", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
       const result = await response.json();
       if (!response.ok) throw Error(result.error || "Falha ao consultar os arquivos.");
       setFiles(Object.fromEntries((result.files || []).map((file) => [file.document_id, file])));
@@ -254,7 +257,9 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
       setUploadError("Não foi possível verificar os documentos armazenados.");
     }
   }
-  useEffect(() => { refreshFiles(); }, []);
+  useEffect(() => {
+    refreshFiles();
+  }, []);
   async function uploadFile(id, file) {
     if (!file) return;
     setUploadError("");
@@ -269,13 +274,17 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
       body.append("id", id);
       body.append("file", file);
       const response = await fetch("/api/rh/library", {
-        method: "POST", credentials: "same-origin", body,
+        method: "POST",
+        credentials: "same-origin",
+        body,
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error || "Falha ao enviar o documento.");
       await refreshFiles();
-      setViewerVersion(n => n + 1);
-      setUploadedMessage("Arquivo salvo! O documento já pode ser aberto por usuários autorizados do RH.");
+      setViewerVersion((n) => n + 1);
+      setUploadedMessage(
+        "Arquivo salvo! O documento já pode ser aberto por usuários autorizados do RH.",
+      );
     } catch (error) {
       setUploadError(error.message || "Falha ao enviar documento.");
     } finally {
@@ -398,10 +407,22 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
               <span className="rh-library-category">{item.category}</span>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
-              <button type="button" className="rh-library-open-document" onClick={() => { setViewer(item.id); setUploadError(""); setUploadedMessage(""); }}>
+              <button
+                type="button"
+                className="rh-library-open-document"
+                onClick={() => {
+                  setViewer(item.id);
+                  setUploadError("");
+                  setUploadedMessage("");
+                }}
+              >
                 <FileText size={16} />
-                {files[item.id] ? "Abrir documento" : isSupervisor ? "Adicionar documento" : "Documento indisponível"}
-                <ArrowUpRight size={15}/>
+                {files[item.id]
+                  ? "Abrir documento"
+                  : isSupervisor
+                    ? "Adicionar documento"
+                    : "Documento indisponível"}
+                <ArrowUpRight size={15} />
               </button>
               <div className="rh-library-card-bottom">
                 <span>
@@ -488,43 +509,121 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
         </section>
       )}
 
-      {viewer && (() => {
-        const doc = LIBRARY.find(d => d.id === viewer && (isSupervisor || !d.supervisorOnly));
-        if (!doc) return null;
-        const record = files[viewer];
-        const isImage = record?.filename?.toLowerCase().endsWith(".webp");
-        return <div className="rh-library-viewer-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setViewer(null);
-        }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="rh-library-viewer-title" className="rh-library-viewer">
-            <header className="rh-library-viewer-header">
-              <div><span className="rh-library-viewer-eyebrow">BIBLIOTECA DE APOIO • 26FIT</span>
-                <h2 id="rh-library-viewer-title">{doc.title}</h2>
-                <p>{doc.category} · {record ? "Documento oficial disponível" : "Aguardando arquivo"}</p>
-              </div>
-              <button type="button" aria-label="Fechar documento" className="rh-library-viewer-close" onClick={() => setViewer(null)}><X size={21}/></button>
-            </header>
-            {record ? <div className="rh-library-document-frame">
-              {isImage ? <img src={"/api/rh/library?id=" + encodeURIComponent(viewer) + "&v=" + viewerVersion} alt={doc.title} />
-                : <iframe key={viewer + "-" + viewerVersion} title={"Documento: " + doc.title} src={"/api/rh/library?id=" + encodeURIComponent(viewer) + "&v=" + viewerVersion + "#toolbar=1&navpanes=0"} />}
-            </div> : <div className="rh-library-document-empty"><FileText size={34}/><strong>Documento ainda não disponível no portal</strong><p>{isSupervisor ? "Carregue o PDF original abaixo para disponibilizá-lo aos líderes sem sair do sistema." : "A responsável do RH ainda não adicionou este material. Consulte as orientações resumidas ou solicite o arquivo ao RH."}</p></div>}
-            {uploadError && <div className="cc-invite-auth-error" role="alert">{uploadError}</div>}
-            {uploadedMessage && <div className="cc-invite-auth-success" role="status">{uploadedMessage}</div>}
-            <footer className="rh-library-viewer-actions">
-              {isSupervisor && <label className="rh-library-upload-btn">
-                <DownloadCloud size={17}/>{uploading===viewer ? "Enviando..." : record ? "Substituir arquivo" : "Carregar documento"}
-                <input type="file" accept={viewer === "app" ? ".pdf,.webp,application/pdf,image/webp" : ".pdf,application/pdf"}
-                  disabled={!!uploading} onChange={event => {
-                    const file = event.target.files?.[0];
-                    event.target.value="";
-                    if (file) void uploadFile(viewer,file);
-                  }} />
-              </label>}
-              <button type="button" className="btn secondary" onClick={() => setViewer(null)}>Fechar</button>
-            </footer>
-          </section>
-        </div>;
-      })()}
+      {viewer &&
+        (() => {
+          const doc = LIBRARY.find((d) => d.id === viewer && (isSupervisor || !d.supervisorOnly));
+          if (!doc) return null;
+          const record = files[viewer];
+          const isImage = record?.filename?.toLowerCase().endsWith(".webp");
+          return (
+            <div
+              className="rh-library-viewer-backdrop"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setViewer(null);
+              }}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="rh-library-viewer-title"
+                className="rh-library-viewer"
+              >
+                <header className="rh-library-viewer-header">
+                  <div>
+                    <span className="rh-library-viewer-eyebrow">BIBLIOTECA DE APOIO • 26FIT</span>
+                    <h2 id="rh-library-viewer-title">{doc.title}</h2>
+                    <p>
+                      {doc.category} ·{" "}
+                      {record ? "Documento oficial disponível" : "Aguardando arquivo"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Fechar documento"
+                    className="rh-library-viewer-close"
+                    onClick={() => setViewer(null)}
+                  >
+                    <X size={21} />
+                  </button>
+                </header>
+                {record ? (
+                  <div className="rh-library-document-frame">
+                    {isImage ? (
+                      <img
+                        src={
+                          "/api/rh/library?id=" + encodeURIComponent(viewer) + "&v=" + viewerVersion
+                        }
+                        alt={doc.title}
+                      />
+                    ) : (
+                      <iframe
+                        key={viewer + "-" + viewerVersion}
+                        title={"Documento: " + doc.title}
+                        src={
+                          "/api/rh/library?id=" +
+                          encodeURIComponent(viewer) +
+                          "&v=" +
+                          viewerVersion +
+                          "#toolbar=1&navpanes=0"
+                        }
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="rh-library-document-empty">
+                    <FileText size={34} />
+                    <strong>Documento ainda não disponível no portal</strong>
+                    <p>
+                      {isSupervisor
+                        ? "Carregue o PDF original abaixo para disponibilizá-lo aos líderes sem sair do sistema."
+                        : "A responsável do RH ainda não adicionou este material. Consulte as orientações resumidas ou solicite o arquivo ao RH."}
+                    </p>
+                  </div>
+                )}
+                {uploadError && (
+                  <div className="cc-invite-auth-error" role="alert">
+                    {uploadError}
+                  </div>
+                )}
+                {uploadedMessage && (
+                  <div className="cc-invite-auth-success" role="status">
+                    {uploadedMessage}
+                  </div>
+                )}
+                <footer className="rh-library-viewer-actions">
+                  {isSupervisor && (
+                    <label className="rh-library-upload-btn">
+                      <DownloadCloud size={17} />
+                      {uploading === viewer
+                        ? "Enviando..."
+                        : record
+                          ? "Substituir arquivo"
+                          : "Carregar documento"}
+                      <input
+                        type="file"
+                        accept={
+                          viewer === "app"
+                            ? ".pdf,.webp,application/pdf,image/webp"
+                            : ".pdf,application/pdf"
+                        }
+                        disabled={!!uploading}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (file) void uploadFile(viewer, file);
+                        }}
+                      />
+                    </label>
+                  )}
+                  <button type="button" className="btn secondary" onClick={() => setViewer(null)}>
+                    Fechar
+                  </button>
+                </footer>
+              </section>
+            </div>
+          );
+        })()}
 
       <footer className="rh-library-footer">
         <div>
