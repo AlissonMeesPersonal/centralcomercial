@@ -66,6 +66,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
   const [reviewNote, setReviewNote] = useState("");
   const [rhInvoiceAmount, setRhInvoiceAmount] = useState("");
   const [rhInvoiceNumber, setRhInvoiceNumber] = useState("");
+  const [analysisDetail,setAnalysisDetail]=useState("");
   const [filePreview, setFilePreview] = useState(null);
   const load = useCallback(async () => {
     try {
@@ -220,6 +221,12 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
           body: JSON.stringify({ submissionId: id }),
         });
         const result = await response.json();
+        if (response.ok) {
+          setDraft(d=>({...d,classCount:String(result.classCount??""),invoiceAmount:String(result.invoiceAmount??""),invoiceNumber:result.invoiceNumber||""}));
+          setAnalysisDetail("Dados extraídos do documento: "+(result.extractionMethod==="danfse_pdf_text"?"leitura direta de PDF":"análise automática")+".");
+        } else {
+          setAnalysisDetail("A extração não foi concluída: "+(result.error||"erro na análise")+".");
+        }
         await load();
         if (!response.ok) {
           setError(result.error || "A nota foi salva, mas não pôde ser analisada.");
@@ -259,8 +266,10 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
         body: JSON.stringify({ submissionId: submission.id }),
       });
       const result = await response.json();
-      await load();
       if (!response.ok) throw Error(result.error || "Leitura não concluída.");
+      setDraft(d=>({...d,classCount:String(result.classCount??""),invoiceAmount:String(result.invoiceAmount??""),invoiceNumber:result.invoiceNumber||""}));
+      setAnalysisDetail("Leitura realizada: "+(result.extractionMethod==="danfse_pdf_text"?"PDF DANFSe nacional":"análise automática")+".");
+      await load();
       setMessage(
         result.exact
           ? "Leitura concluída: " +
@@ -274,6 +283,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       );
     } catch (err) {
       setError(err.message || "Falha na leitura automática.");
+      setAnalysisDetail("Não foi possível concluir a leitura: "+(err.message || "erro desconhecido")+". O PDF continua salvo.");
       setMessage("");
     } finally {
       setBusy("");
@@ -537,11 +547,13 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       </>
                     ) : (
                       <>
-                        Envie a nota fiscal para que o sistema identifique o número, o valor total e
-                        calcule as aulas.
+                        {files.some(f=>f.kind==="invoice")
+                          ? "Nota anexada, mas sem dados confirmados. Clique em “Analisar novamente a nota fiscal” e verifique o aviso abaixo."
+                          : "Anexe a nota fiscal para calcular o total de aulas automaticamente."}
                       </>
                     )}
                   </div>
+                  {analysisDetail && <p className="rh-class-analysis-feedback" role="status">{analysisDetail}</p>}
                   {submission && files.some((f) => f.kind === "invoice") && editable && (
                     <button
                       type="button"
