@@ -202,15 +202,7 @@ export async function PATCH(request) {
     const invoiceNumber = String(body.invoiceNumber || "")
       .trim()
       .slice(0, 80);
-    if (body.action === "submit") {
-      if (submission.invoice_extraction_status !== "extracted")
-        return respond(
-          {
-            error:
-              "A nota fiscal precisa ser lida automaticamente antes do envio. Verifique a configuração de leitura ou solicite conferência ao RH.",
-          },
-          422,
-        );
+    if (body.action === "submit" && submission.invoice_extraction_status === "extracted") {
       const teacherRate = await ctx.sql.query(
         "SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",
         [submission.teacher_id, submission.unit_id],
@@ -236,8 +228,6 @@ export async function PATCH(request) {
         );
     }
     if (body.action === "submit") {
-      if (classes <= 0 || amount <= 0)
-        return respond({ error: "Informe a quantidade de aulas e o valor da nota fiscal." }, 422);
       const counts = await ctx.sql.query(
         "SELECT kind,count(*)::int AS amount FROM cc_rh_class_documents WHERE submission_id=$1 GROUP BY kind",
         [submission.id],
@@ -255,13 +245,17 @@ export async function PATCH(request) {
         : submission.status === "changes_requested"
           ? "changes_requested"
           : "draft";
+    // Valores fiscais sempre vêm da extração registrada no servidor.
+    // Se não foi possível ler a nota, a entrega segue para conferência manual,
+    // sem inventar valor ou quantidade de aulas.
+    const verified = submission.invoice_extraction_status === "extracted";
     const rows = await ctx.sql.query(
       "UPDATE cc_rh_class_submissions SET class_count=$2,invoice_amount=$3,invoice_number=$4,notes=$5,status=$6,submitted_by=CASE WHEN $6='submitted' THEN $7 ELSE submitted_by END,submitted_at=CASE WHEN $6='submitted' THEN now() ELSE submitted_at END,updated_at=now() WHERE id=$1 RETURNING *",
       [
         submission.id,
-        classes,
-        Math.round(amount * 100) / 100,
-        invoiceNumber,
+        verified ? Number(submission.class_count) : 0,
+        verified ? Number(submission.invoice_amount) : 0,
+        verified ? submission.invoice_number : "",
         notes,
         newStatus,
         ctx.access.email,
