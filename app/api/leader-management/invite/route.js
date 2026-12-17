@@ -22,11 +22,10 @@ export async function POST(request) {
     const sql = database();
     const supervisor =
       ["developer", "admin"].includes(access.role) ||
-      !!(
-        await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
+      (access.role !== "lider" &&
+        (await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
           access.email,
-        ])
-      ).length && access.role !== "lider";
+        ])).length > 0);
     if (!supervisor)
       return reply({ error: "Somente a responsável de ponto pode convidar líderes." }, 403);
     const body = await request.json();
