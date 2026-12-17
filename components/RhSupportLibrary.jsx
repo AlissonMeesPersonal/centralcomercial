@@ -406,8 +406,8 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
                 <DownloadCloud size={19} /> Importar documentos originais
               </strong>
               <p>
-                Selecione PDFs ou imagens PNG, JPG, JPEG e WebP de uma vez. Cada arquivo será identificado
-                pelo nome e vinculado ao card correspondente.
+                Selecione PDFs ou imagens PNG, JPG, JPEG e WebP de uma vez. Cada arquivo será
+                identificado pelo nome e vinculado ao card correspondente.
               </p>
             </div>
             <button
@@ -424,7 +424,9 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
               <label className="rh-library-batch-upload">
                 <DownloadCloud size={23} />
                 <strong>
-                  {batchBusy ? "Enviando arquivos..." : "Escolher PDFs e imagens (PNG, JPG, JPEG, WebP)"}
+                  {batchBusy
+                    ? "Enviando arquivos..."
+                    : "Escolher PDFs e imagens (PNG, JPG, JPEG, WebP)"}
                 </strong>
                 <small>
                   Arquivos individuais até 4,4 MB. O arquivo “ROTINA” fica disponível somente à
@@ -531,8 +533,14 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
                   <Icon size={22} />
                 </div>
                 <span className="rh-library-file-pill">
-                  {files[item.id] ? (/\.(png|jpe?g|webp)$/i.test(files[item.id].filename) ? "IMAGEM" : "PDF") : item.file.endsWith(".webp") ? "IMAGEM" : "PDF"} · {item.pages}{" "}
-                  {item.pages === 1 ? "pág." : "págs."}
+                  {files[item.id]
+                    ? /\.(png|jpe?g|webp)$/i.test(files[item.id].filename)
+                      ? "IMAGEM"
+                      : "PDF"
+                    : item.file.endsWith(".webp")
+                      ? "IMAGEM"
+                      : "PDF"}{" "}
+                  · {item.pages} {item.pages === 1 ? "pág." : "págs."}
                 </span>
               </div>
               <span className="rh-library-category">{item.category}</span>

@@ -64,7 +64,12 @@ export async function GET(request) {
     );
     if (!rows.length) return json({ error: "Documento ainda não foi adicionado ao portal." }, 404);
     const documentBytes = Buffer.from(rows[0].encoded, "base64");
-    const extensions = { "image/webp": ".webp", "image/png": ".png", "image/jpeg": ".jpg", "application/pdf": ".pdf" };
+    const extensions = {
+      "image/webp": ".webp",
+      "image/png": ".png",
+      "image/jpeg": ".jpg",
+      "application/pdf": ".pdf",
+    };
     const mime = extensions[rows[0].mime_type] ? rows[0].mime_type : "application/pdf";
     const disposition = 'inline; filename="' + id + extensions[mime] + '"';
     return new Response(documentBytes, {
@@ -108,25 +113,27 @@ export async function POST(request) {
       id === "app" &&
       buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
       buffer.subarray(8, 12).toString("ascii") === "WEBP";
-    const isPng = buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-    const isJpeg = buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const isPng =
+      buffer.length >= 8 &&
+      buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const isJpeg =
+      buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
     if (!isPdf && !isWebp && !isPng && !isJpeg)
       return json({ error: "Arquivo inválido. Envie PDF, PNG, JPG, JPEG ou WebP." }, 422);
-    const mimeType = isPdf ? "application/pdf" : isPng ? "image/png" : isJpeg ? "image/jpeg" : "image/webp";
+    const mimeType = isPdf
+      ? "application/pdf"
+      : isPng
+        ? "image/png"
+        : isJpeg
+          ? "image/jpeg"
+          : "image/webp";
     const filename =
       String(file.name || id + ".pdf")
         .replace(/[\\/\x00-\x1f]/g, "")
         .slice(0, 180) || id + ".pdf";
     await ctx.sql.query(
       "INSERT INTO cc_rh_library_files(document_id,filename,mime_type,file_bytes,file_size,updated_by) VALUES($1,$2,$6,decode($3,'base64'),$4,$5) ON CONFLICT(document_id) DO UPDATE SET filename=excluded.filename,mime_type=excluded.mime_type,file_bytes=excluded.file_bytes,file_size=excluded.file_size,updated_by=excluded.updated_by,updated_at=now()",
-      [
-        id,
-        filename,
-        buffer.toString("base64"),
-        buffer.length,
-        ctx.access.email,
-        mimeType,
-      ],
+      [id, filename, buffer.toString("base64"), buffer.length, ctx.access.email, mimeType],
     );
     return json({ ok: true, documentId: id, filename, fileSize: buffer.length });
   } catch (err) {
