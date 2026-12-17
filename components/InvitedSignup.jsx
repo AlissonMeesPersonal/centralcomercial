@@ -156,6 +156,9 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
               {busy ? "Criando conta..." : "Criar conta e receber código"} <ArrowRight size={16} />
             </button>
           </form>
+          <button type="button" className="cc-otp-resend" onClick={() => { setError(""); setStep("verify"); }}>
+            Já recebi o código de verificação
+          </button>
         </>
       ) : (
         <div className="cc-signup-verify">
