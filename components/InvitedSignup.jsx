@@ -5,7 +5,10 @@ import Link from "next/link";
 import { authClient } from "../lib/auth/client";
 import { CheckCircle2, MailCheck, ShieldCheck, ArrowRight } from "lucide-react";
 
-const normalize = (value) => String(value || "").trim().toLowerCase();
+const normalize = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase();
 
 export default function InvitedSignup({ inviteEmail, inviteName }) {
   const [name, setName] = useState(inviteName || "");
@@ -59,7 +62,8 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
         email: normalize(inviteEmail),
         type: "email-verification",
       });
-      if (result?.error) throw new Error(result.error.message || "Não foi possível reenviar o código.");
+      if (result?.error)
+        throw new Error(result.error.message || "Não foi possível reenviar o código.");
       setMessage("Novo código solicitado. Verifique também sua pasta de spam.");
     } catch (err) {
       setError(err?.message || "Não foi possível reenviar o código.");
@@ -93,7 +97,9 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
       const verified = sessionResult?.data?.user?.emailVerified === true;
       if (!session || !verified) {
         setStep("sign-in");
-        setMessage("E-mail confirmado! Entre com o e-mail e senha cadastrados para ativar seu convite.");
+        setMessage(
+          "E-mail confirmado! Entre com o e-mail e senha cadastrados para ativar seu convite.",
+        );
         return;
       }
       const activation = await fetch("/api/team/activate", {
@@ -121,7 +127,9 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
         <CheckCircle2 size={32} aria-hidden="true" />
         <h2>E-mail confirmado!</h2>
         <p role="status">{message}</p>
-        <Link className="btn" href="/auth/sign-in">Entrar e ativar meu acesso <ArrowRight size={16} /></Link>
+        <Link className="btn" href="/auth/sign-in">
+          Entrar e ativar meu acesso <ArrowRight size={16} />
+        </Link>
       </div>
     );
   }
@@ -135,8 +143,15 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
           <form onSubmit={signup}>
             <label>
               Nome completo
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-                autoComplete="name" required minLength={2} maxLength={120} />
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                required
+                minLength={2}
+                maxLength={120}
+              />
             </label>
             <label>
               E-mail do convite
@@ -144,19 +159,38 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
             </label>
             <label>
               Criar senha
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password" required minLength={8} />
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+                required
+                minLength={8}
+              />
             </label>
             <label>
               Confirmar senha
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                autoComplete="new-password" required minLength={8} />
+              <input
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                autoComplete="new-password"
+                required
+                minLength={8}
+              />
             </label>
             <button type="submit" className="btn" disabled={busy}>
               {busy ? "Criando conta..." : "Criar conta e receber código"} <ArrowRight size={16} />
             </button>
           </form>
-          <button type="button" className="cc-otp-resend" onClick={() => { setError(""); setStep("verify"); }}>
+          <button
+            type="button"
+            className="cc-otp-resend"
+            onClick={() => {
+              setError("");
+              setStep("verify");
+            }}
+          >
             Já recebi o código de verificação
           </button>
         </>
@@ -164,13 +198,24 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
         <div className="cc-signup-verify">
           <MailCheck size={34} aria-hidden="true" />
           <h1>Confirme seu e-mail</h1>
-          <p>Digite o código de 6 dígitos enviado para <strong>{inviteEmail}</strong>.</p>
+          <p>
+            Digite o código de 6 dígitos enviado para <strong>{inviteEmail}</strong>.
+          </p>
           <form onSubmit={verify}>
             <label>
               Código de verificação
-              <input type="text" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code"
-                maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="000000" className="cc-otp-input" required />
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                className="cc-otp-input"
+                required
+              />
             </label>
             <button type="submit" className="btn" disabled={busy || otp.length !== 6}>
               <ShieldCheck size={16} /> {busy ? "Validando..." : "Confirmar código"}
@@ -181,9 +226,19 @@ export default function InvitedSignup({ inviteEmail, inviteName }) {
           </button>
         </div>
       )}
-      {error && <div className="cc-invite-auth-error" role="alert">{error}</div>}
-      {message && step !== "sign-in" && <div className="cc-invite-auth-success" role="status">{message}</div>}
-      <p className="cc-auth-already">Já possui conta? <Link href="/auth/sign-in">Entrar</Link></p>
+      {error && (
+        <div className="cc-invite-auth-error" role="alert">
+          {error}
+        </div>
+      )}
+      {message && step !== "sign-in" && (
+        <div className="cc-invite-auth-success" role="status">
+          {message}
+        </div>
+      )}
+      <p className="cc-auth-already">
+        Já possui conta? <Link href="/auth/sign-in">Entrar</Link>
+      </p>
     </div>
   );
 }
