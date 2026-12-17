@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RhSupportLibrary from "./RhSupportLibrary";
+import RhClassDeliveries from "./RhClassDeliveries";
 import {
   UsersRound,
   CalendarCheck,
@@ -32,6 +33,33 @@ export default function LeaderManagement({ accessRole }) {
   const [saving, setSaving] = useState(false);
   const [supervisorEmail, setSupervisorEmail] = useState("");
   const [tab, setTab] = useState("rotina");
+  const [monthlyPending,setMonthlyPending]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    const now=new Date();
+    const pts=new Intl.DateTimeFormat("en-US",{year:"numeric",month:"2-digit",timeZone:"America/Sao_Paulo"}).formatToParts(now);
+    const year=Number(pts.find(x=>x.type==="year")?.value);
+    const month=Number(pts.find(x=>x.type==="month")?.value);
+    const competence=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7);
+    fetch("/api/rh/classes?competence="+competence,{credentials:"same-origin",cache:"no-store"})
+      .then(r=>r.ok?r.json():null)
+      .then(data=>{
+        if(!active||!data)return;
+        const docs=data.documents||[],submissions=data.submissions||[];
+        const pending=(data.units||[]).some(u=>{
+          const roster=(data.teachers||[]).filter(t=>t.unit_id===u.id&&t.active);
+          return !roster.length||roster.some(t=>{
+            const submission=submissions.find(s=>s.unit_id===u.id&&s.teacher_id===t.id);
+            return !submission||!["submitted","approved"].includes(submission.status)||
+              !docs.some(d=>d.submission_id===submission.id&&d.kind==="timesheet")||
+              !docs.some(d=>d.submission_id===submission.id&&d.kind==="invoice");
+          });
+        });
+        setMonthlyPending(pending);
+      }).catch(()=>{});
+    return ()=>{active=false};
+  },[tab]);
+
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteUnits, setInviteUnits] = useState([]);
@@ -216,6 +244,16 @@ export default function LeaderManagement({ accessRole }) {
           {notice}
         </div>
       )}
+      {monthlyPending && (
+        <div className="rh-class-reminder" role="status">
+          <Clock3 size={19}/>
+          <span>
+            <strong>Documentos mensais de aulas coletivas pendentes</strong>
+            <small>Você possui entregas de folhas-ponto e notas fiscais ainda não concluídas. O lembrete continuará aparecendo quando acessar a página até que todas as entregas sejam realizadas.</small>
+          </span>
+          {tab !== "coletivas" && <button type="button" className="btn secondary" onClick={()=>setTab("coletivas")}>Enviar documentos</button>}
+        </div>
+      )}
       {(data?.units || []).some((u) => !checks.has(u.id)) && (
         <div className="leader-weekly-alert" role="status">
           <Clock3 size={19} />
@@ -302,36 +340,7 @@ export default function LeaderManagement({ accessRole }) {
           )}
         </div>
       )}
-      {tab === "coletivas" && (
-        <div className="panel leader-panel">
-          <div className="section-title">
-            <div>
-              <h3>Folhas-ponto e notas fiscais — aulas coletivas</h3>
-              <p>Organização mensal por unidade e professor.</p>
-            </div>
-            <FileText size={20} />
-          </div>
-          <p>
-            As unidades com aulas coletivas serão configuradas pela responsável do ponto, com prazo
-            mensal de entrega. O envio direto de arquivos e a conferência automática de aulas e
-            valores dependem da configuração de armazenamento privado de documentos.
-          </p>
-          <div className="leader-classes-list">
-            {(data?.units || [])
-              .filter((u) => configs.get(u.id)?.classes_enabled)
-              .map((u) => (
-                <div key={u.id}>
-                  <strong>{u.name}</strong>
-                  <span>Entrega mensal: dia {configs.get(u.id).monthly_due_day}</span>
-                  <span className="leader-status pending">Envio de arquivos em preparação</span>
-                </div>
-              ))}
-          </div>
-          {!classesCount && (
-            <div className="empty">Nenhuma unidade de aulas coletivas foi habilitada ainda.</div>
-          )}
-        </div>
-      )}
+      {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
       {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
       {tab === "config" && data?.isSupervisor && (
         <div className="panel leader-panel">
