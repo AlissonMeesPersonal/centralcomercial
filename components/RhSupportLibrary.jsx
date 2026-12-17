@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { BookOpen, Search, ArrowUpRight, ExternalLink, FileText, ClipboardList, CalendarClock, Clock3, ShieldCheck, CheckCircle2, GraduationCap, Info, DownloadCloud, Filter, X, ChevronDown, ListChecks, Smartphone, AlertTriangle, ArrowLeft } from "lucide-react";
 
-const FOLDER = "https://26fitacademia-my.sharepoint.com/:f:/g/personal/veronica_dp_26fit_com_br/IgBdTE_WA0fWT4wYT_t5vd80AaWIVCYBzyFQ2ygxgkJxzyFA".replace("BzyFQ2","BzyFA"); 
+const FOLDER = "https://26fitacademia-my.sharepoint.com/:f:/g/personal/veronica_dp_26fit_com_br/IgBdTE_WA0fWT4wYT_t5vd80AaWIVCYBzyQ2ygxgkJxzyFA"; 
 // Lista de guias elaborada a partir dos documentos oficiais recebidos.
 // Os links externos restritos do Departamento Pessoal NÃO integram o módulo.
 const LIBRARY = [
