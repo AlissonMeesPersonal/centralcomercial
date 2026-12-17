@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import RhSupportLibrary from "./RhSupportLibrary";
 import {
   UsersRound,
   CalendarCheck,
@@ -331,25 +332,7 @@ export default function LeaderManagement({ accessRole }) {
           )}
         </div>
       )}
-      {tab === "documentos" && (
-        <div className="panel leader-panel">
-          <div className="section-title">
-            <div>
-              <h3>📂 Documentos de apoio</h3>
-              <p>Manuais e procedimentos disponibilizados pelo Departamento Pessoal.</p>
-            </div>
-            <FileText size={20} />
-          </div>
-          <a href={MANUALS} target="_blank" rel="noopener noreferrer" className="btn secondary">
-            <ExternalLink size={16} /> Abrir pasta de procedimentos no SharePoint
-          </a>
-          <div className="leader-info">
-            <ShieldCheck size={18} /> Os processos de atestados, férias e desligamentos serão
-            integrados em formulários internos com acesso controlado. Os links administrativos
-            externos não são compartilhados nesta área.
-          </div>
-        </div>
-      )}
+      {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
       {tab === "config" && data?.isSupervisor && (
         <div className="panel leader-panel">
           <div className="section-title">
