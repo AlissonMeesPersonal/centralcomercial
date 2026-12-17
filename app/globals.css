@@ -11717,24 +11717,124 @@ td small {
   }
 }
 
-
 /* Importação conjunta dos originais, somente para a gestão do RH. */
-.rh-library-batch { margin:16px 0 18px; padding:16px 19px; background:#fff; border:1px solid #dfe6ec; border-radius:12px;box-shadow:0 3px 14px rgba(17,35,47,.03); }
-.rh-library-batch-header { display:flex;justify-content:space-between;gap:18px;align-items:center; }
-.rh-library-batch-header strong {display:flex;align-items:center;gap:10px;color:#394a55;font-size:13px;}
-.rh-library-batch-header strong svg {color:#dc843e;}
-.rh-library-batch-header p {margin:7px 0 0;font-size:11px;line-height:1.6;color:#71828b;}
-.rh-library-batch-header .btn {flex:none;display:inline-flex;gap:8px;align-items:center;font-size:11px;}
-.rh-library-batch-content {border-top:1px solid #e8edf0;padding-top:15px;margin-top:16px;}
-.rh-library-batch-upload {position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:22px;text-align:center;border:1.5px dashed #dea976;background:#fff9f2;border-radius:10px;cursor:pointer;}
-.rh-library-batch-upload svg{color:#d78741;}
-.rh-library-batch-upload strong{font-size:12px;color:#5c4837;}
-.rh-library-batch-upload small{font-size:11px;line-height:1.6;color:#8e7b69;}
-.rh-library-batch-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
-.rh-library-batch-upload:focus-within{outline:2px solid #d88b52;outline-offset:3px;}
-.rh-library-batch-results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px;}
-.rh-library-batch-results p {display:flex;align-items:center;gap:7px;padding:9px 11px;margin:0;font-size:11px;border-radius:8px;overflow-wrap:anywhere;background:#eff9f2;color:#3d7755;}
-.rh-library-batch-results p.error {background:#fff2f0;color:#a3453e;}
-.rh-library-batch-results p>span{font-weight:900;font-size:14px;}
-.rh-library-batch-results p small{display:block;font-size:10px;opacity:.85;}
-@media(max-width:690px){.rh-library-batch-header{align-items:stretch;flex-direction:column;}.rh-library-batch-results{grid-template-columns:1fr;}}
+.rh-library-batch {
+  margin: 16px 0 18px;
+  padding: 16px 19px;
+  background: #fff;
+  border: 1px solid #dfe6ec;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(17, 35, 47, 0.03);
+}
+.rh-library-batch-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: center;
+}
+.rh-library-batch-header strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #394a55;
+  font-size: 13px;
+}
+.rh-library-batch-header strong svg {
+  color: #dc843e;
+}
+.rh-library-batch-header p {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #71828b;
+}
+.rh-library-batch-header .btn {
+  flex: none;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+}
+.rh-library-batch-content {
+  border-top: 1px solid #e8edf0;
+  padding-top: 15px;
+  margin-top: 16px;
+}
+.rh-library-batch-upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+  text-align: center;
+  border: 1.5px dashed #dea976;
+  background: #fff9f2;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.rh-library-batch-upload svg {
+  color: #d78741;
+}
+.rh-library-batch-upload strong {
+  font-size: 12px;
+  color: #5c4837;
+}
+.rh-library-batch-upload small {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #8e7b69;
+}
+.rh-library-batch-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.rh-library-batch-upload:focus-within {
+  outline: 2px solid #d88b52;
+  outline-offset: 3px;
+}
+.rh-library-batch-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+.rh-library-batch-results p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  margin: 0;
+  font-size: 11px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  background: #eff9f2;
+  color: #3d7755;
+}
+.rh-library-batch-results p.error {
+  background: #fff2f0;
+  color: #a3453e;
+}
+.rh-library-batch-results p > span {
+  font-weight: 900;
+  font-size: 14px;
+}
+.rh-library-batch-results p small {
+  display: block;
+  font-size: 10px;
+  opacity: 0.85;
+}
+@media (max-width: 690px) {
+  .rh-library-batch-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .rh-library-batch-results {
+    grid-template-columns: 1fr;
+  }
+}
