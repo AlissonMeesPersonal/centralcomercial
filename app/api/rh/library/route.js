@@ -47,13 +47,13 @@ export async function GET(request) {
       [id]
     );
     if (!rows.length) return json({error:"Documento ainda não foi adicionado ao portal."},404);
-    const pdf = Buffer.from(rows[0].encoded,"base64");
-    const disposition = "inline; filename=\"" + (id === "app" ? "ponto-tel-gestao.pdf" : id + ".pdf") + "\"";
-    return new Response(pdf,{
+    const documentBytes = Buffer.from(rows[0].encoded,"base64");
+    const disposition = "inline; filename=\"" + id + (rows[0].mime_type === "image/webp" ? ".webp" : ".pdf") + "\"";
+    return new Response(documentBytes,{
       headers: {
-        "Content-Type":"application/pdf",
+        "Content-Type":rows[0].mime_type === "image/webp" ? "image/webp" : "application/pdf",
         "Content-Disposition":disposition,
-        "Content-Length":String(pdf.length),
+        "Content-Length":String(documentBytes.length),
         "Cache-Control":"private, no-store, max-age=0",
         "X-Content-Type-Options":"nosniff",
         "Content-Security-Policy":"default-src 'none'; sandbox",
@@ -82,12 +82,14 @@ export async function POST(request) {
     if (file.size <= 0 || file.size > MAX_BYTES)
       return json({error:"Envie um PDF de até 2 MB."},413);
     const buffer = Buffer.from(await file.arrayBuffer());
-    if (buffer.subarray(0,5).toString("ascii") !== "%PDF-")
-      return json({error:"O arquivo selecionado não é um PDF."},422);
+    const isPdf = buffer.subarray(0,5).toString("ascii") === "%PDF-";
+    const isWebp = id === "app" && buffer.subarray(0,4).toString("ascii") === "RIFF" && buffer.subarray(8,12).toString("ascii") === "WEBP";
+    if (!isPdf && !isWebp)
+      return json({error:"O arquivo selecionado não é um PDF ou imagem WebP válida."},422);
     const filename = (String(file.name||id+".pdf").replace(/[\\/\x00-\x1f]/g,"").slice(0,180))||id+".pdf";
     await ctx.sql.query(
-      "INSERT INTO cc_rh_library_files(document_id,filename,mime_type,file_bytes,file_size,updated_by) VALUES($1,$2,'application/pdf',decode($3,'base64'),$4,$5) ON CONFLICT(document_id) DO UPDATE SET filename=excluded.filename,mime_type=excluded.mime_type,file_bytes=excluded.file_bytes,file_size=excluded.file_size,updated_by=excluded.updated_by,updated_at=now()",
-      [id,filename,buffer.toString("base64"),buffer.length,ctx.access.email]
+      "INSERT INTO cc_rh_library_files(document_id,filename,mime_type,file_bytes,file_size,updated_by) VALUES($1,$2,$6,decode($3,'base64'),$4,$5) ON CONFLICT(document_id) DO UPDATE SET filename=excluded.filename,mime_type=excluded.mime_type,file_bytes=excluded.file_bytes,file_size=excluded.file_size,updated_by=excluded.updated_by,updated_at=now()",
+      [id,filename,buffer.toString("base64"),buffer.length,ctx.access.email,isWebp ? "image/webp" : "application/pdf"]
     );
     return json({ok:true,documentId:id,filename,fileSize:buffer.length});
   } catch(err) {
