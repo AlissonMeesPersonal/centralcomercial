@@ -566,8 +566,12 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       </>
                     ) : submission?.invoice_extraction_status === "needs_review" ? (
                       <>
-                        <AlertTriangle size={17} /> A nota não resulta em número inteiro de aulas.
-                        Conferência do RH necessária.
+                        <AlertTriangle size={17} />
+                        {Number(submission.invoice_amount)>0 && submission.invoice_number
+                          ? <>Dados sugeridos: nota nº {submission.invoice_number}, {currency(submission.invoice_amount)},{" "}
+                              {Number(submission.class_count)>0 ? submission.class_count+" aula(s). " : "quantidade de aulas não confirmada. "}
+                              A Verônica deverá validar o documento original.</>
+                          : <>Não foi possível identificar os dados da nota com segurança. O documento pode ser enviado para conferência.</>}
                       </>
                     ) : (
                       <>
