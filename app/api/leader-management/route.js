@@ -33,11 +33,10 @@ async function context() {
   const sql = database();
   const supervisor =
     highRoles.has(access.role) ||
-    !!(
-      await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
+    (access.role !== "lider" &&
+      (await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
         access.email,
-      ])
-    ).length && access.role !== "lider";
+      ])).length > 0);
   if (!supervisor && access.role !== "lider")
     return { error: fail("Apenas liderança e gestão de ponto podem acessar este módulo.", 403) };
   return { access, sql, supervisor };
