@@ -294,7 +294,8 @@ export async function PATCH(request) {
     const verified =
       submission.invoice_extraction_status === "extracted" ||
       (submission.invoice_extraction_status === "needs_review" &&
-        Number(submission.invoice_amount) > 0 && Boolean(submission.invoice_number));
+        Number(submission.invoice_amount) > 0 &&
+        Boolean(submission.invoice_number));
     const rows = await ctx.sql.query(
       "UPDATE cc_rh_class_submissions SET class_count=$2,invoice_amount=$3,invoice_number=$4,notes=$5,status=$6,submitted_by=CASE WHEN $6='submitted' THEN $7 ELSE submitted_by END,submitted_at=CASE WHEN $6='submitted' THEN now() ELSE submitted_at END,updated_at=now() WHERE id=$1 RETURNING *",
       [
