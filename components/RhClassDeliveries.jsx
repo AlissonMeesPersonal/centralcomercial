@@ -442,7 +442,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                   </div>
                   <div className="rh-class-calculation-status">
                     {submission?.invoice_extraction_status==="extracted"
-                      ? <><CheckCircle2 size={17}/> Nota lida automaticamente. {currency(submission.invoice_amount)} ÷ {currency(teacher.class_rate)} = <strong>{submission.class_count} aulas</strong>.</>
+                      ? <><CheckCircle2 size={17}/> Nota lida automaticamente. {currency(submission.invoice_amount)} ÷ {currency(submission.class_rate_applied || teacher.class_rate)} = <strong>{submission.class_count} aulas</strong>.</>
                       : submission?.invoice_extraction_status==="needs_review"
                         ? <><AlertTriangle size={17}/> A nota não resulta em número inteiro de aulas. Conferência do RH necessária.</>
                         : <>Envie a nota fiscal para que o sistema identifique o número, o valor total e calcule as aulas.</>}
