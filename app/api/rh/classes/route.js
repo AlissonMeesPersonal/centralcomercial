@@ -15,7 +15,7 @@ const noOrigin = (request) => {
   return !origin || origin === new URL(request.url).origin;
 };
 const fields =
-  "id,unit_id,competence,teacher_id,teacher_name,class_count,invoice_amount,invoice_number,invoice_extraction_status,invoice_extraction_note,notes,status,submitted_by,submitted_at,reviewed_by,reviewed_at,review_note,created_at,updated_at";
+  "id,unit_id,competence,teacher_id,teacher_name,class_count,invoice_amount,invoice_number,class_rate_applied,invoice_extraction_status,invoice_extraction_note,notes,status,submitted_by,submitted_at,reviewed_by,reviewed_at,review_note,created_at,updated_at";
 
 export async function GET(request) {
   try {
@@ -190,7 +190,7 @@ export async function PATCH(request) {
       if (submission.invoice_extraction_status !== "extracted")
         return respond({error:"A nota fiscal precisa ser lida automaticamente antes do envio. Verifique a configuração de leitura ou solicite conferência ao RH."},422);
       const teacherRate=await ctx.sql.query("SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",[submission.teacher_id,submission.unit_id]);
-      const rate=Number(teacherRate[0]?.class_rate||0);
+      const rate=Number(submission.class_rate_applied||teacherRate[0]?.class_rate||0);
       const valueCents=Math.round(amount*100),rateCents=Math.round(rate*100);
       if(!rateCents||valueCents%rateCents!==0||classes!==valueCents/rateCents)
         return respond({error:"A nota não corresponde a um número inteiro de aulas pelo valor cadastrado. Encaminhe ao RH para conferência."},422);
