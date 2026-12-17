@@ -244,6 +244,56 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
   const [uploadError, setUploadError] = useState("");
   const [uploadedMessage, setUploadedMessage] = useState("");
   const [viewerVersion, setViewerVersion] = useState(0);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [batchResults, setBatchResults] = useState([]);
+  const [batchOpen, setBatchOpen] = useState(false);
+  const nameToId = (name) => {
+    const n = normalize(name).replace(/\\s*\\(\\d+\\)(?=\\.)/g,"");
+    if (n.includes("boas_vindas") || n.includes("boas vindas")) return "boas-vindas";
+    if (n.includes("ajustes de horas")) return "ajustes";
+    if (n.includes("cadastro de notas")) return "notas";
+    if (n.includes("regitro de ponto") || n.includes("registro de ponto") || n.includes("registro ponto")) return "registro";
+    if (n.includes("visualizar banco de horas")) return "banco";
+    if (n.includes("norma ponto")) return "norma";
+    if (n.includes("politica auxilio educacao")) return "educacao";
+    if (n.includes("app pontotel gestao")) return "app";
+    if (n.includes("rotina") && !n.includes("url")) return "rotina";
+    return null;
+  };
+  async function bulkUpload(selectedFiles) {
+    if (!selectedFiles?.length || batchBusy) return;
+    setUploadError("");
+    setUploadedMessage("");
+    setBatchResults([]);
+    setBatchBusy(true);
+    const results = [];
+    const seen = new Set();
+    for (const file of Array.from(selectedFiles)) {
+      const id = nameToId(file.name);
+      if (!id || seen.has(id) || file.name.toLowerCase().endsWith(".url")) {
+        results.push({ name: file.name, ok: false, reason: "Nome não reconhecido ou duplicado." });
+        continue;
+      }
+      seen.add(id);
+      try {
+        const body = new FormData();
+        body.append("id", id);
+        body.append("file", file);
+        const response = await fetch("/api/rh/library", { method:"POST", credentials:"same-origin", body });
+        const output = await response.json();
+        if (!response.ok) throw Error(output.error || "Não foi possível importar.");
+        results.push({ name: file.name, ok: true });
+      } catch (error) {
+        results.push({ name: file.name, ok: false, reason: error.message || "Falha ao enviar" });
+      }
+      setBatchResults([...results]);
+    }
+    await refreshFiles();
+    setViewerVersion(n => n + 1);
+    setBatchBusy(false);
+    setUploadedMessage(results.filter(item => item.ok).length + " documento(s) adicionados à biblioteca.");
+  }
+
   async function refreshFiles() {
     try {
       const response = await fetch("/api/rh/library", {
@@ -264,8 +314,8 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
     if (!file) return;
     setUploadError("");
     setUploadedMessage("");
-    if (file.size > 2 * 1024 * 1024) {
-      setUploadError("O documento deve ter até 2 MB.");
+    if (file.size > 4_400_000) {
+      setUploadError("O documento deve ter até 4,4 MB.");
       return;
     }
     setUploading(id);
@@ -336,6 +386,36 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
           <ExternalLink size={17} /> Abrir pasta oficial <ArrowUpRight size={16} />
         </a>
       </header>
+
+      {isSupervisor && (
+        <section className="rh-library-batch">
+          <div className="rh-library-batch-header">
+            <div><strong><DownloadCloud size={19}/> Importar documentos originais</strong>
+              <p>Selecione os PDFs e a imagem do PontoTel de uma vez. Cada arquivo será identificado pelo nome e vinculado ao card correspondente.</p>
+            </div>
+            <button type="button" className="btn secondary" onClick={() => setBatchOpen(v => !v)} aria-expanded={batchOpen}>
+              {batchOpen ? "Recolher" : "Enviar documentos"} <ChevronDown size={16}/>
+            </button>
+          </div>
+          {batchOpen && <div className="rh-library-batch-content">
+            <label className="rh-library-batch-upload">
+              <DownloadCloud size={23}/>
+              <strong>{batchBusy ? "Enviando arquivos..." : "Escolher PDFs e imagem WebP"}</strong>
+              <small>Arquivos individuais até 4,4 MB. O arquivo “ROTINA” fica disponível somente à supervisão do RH.</small>
+              <input type="file" multiple accept=".pdf,.webp,application/pdf,image/webp" disabled={batchBusy} onChange={e => {
+                const selected = e.target.files;
+                if (selected?.length) void bulkUpload(selected);
+                e.target.value = "";
+              }}/>
+            </label>
+            {batchResults.length > 0 && <div className="rh-library-batch-results">
+              {batchResults.map((r,i)=><p key={i} className={r.ok ? "ok" : "error"}><span>{r.ok ? "✓" : "!"}</span>{r.name}{!r.ok && <small>{r.reason}</small>}</p>)}
+            </div>}
+            {uploadedMessage && <div role="status" className="cc-invite-auth-success">{uploadedMessage}</div>}
+            {uploadError && <div role="alert" className="cc-invite-auth-error">{uploadError}</div>}
+          </div>}
+        </section>
+      )}
 
       <div className="rh-library-notice">
         <Info size={18} />
