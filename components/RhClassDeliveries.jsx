@@ -230,7 +230,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
           }));
           setAnalysisDetail(
             "Dados extraídos do documento: " +
-              (result.extractionMethod === "danfse_pdf_text"
+              (["danfse_pdf_text","pdfjs_text"].includes(result.extractionMethod)
                 ? "leitura direta de PDF"
                 : "análise automática") +
               ".",
@@ -288,7 +288,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       }));
       setAnalysisDetail(
         "Leitura realizada: " +
-          (result.extractionMethod === "danfse_pdf_text"
+          (["danfse_pdf_text","pdfjs_text"].includes(result.extractionMethod)
             ? "PDF DANFSe nacional"
             : "análise automática") +
           ".",
