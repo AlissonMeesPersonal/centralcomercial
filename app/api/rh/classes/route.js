@@ -15,7 +15,7 @@ const noOrigin = (request) => {
   return !origin || origin === new URL(request.url).origin;
 };
 const fields =
-  "id,unit_id,competence,teacher_id,teacher_name,class_count,invoice_amount,invoice_number,notes,status,submitted_by,submitted_at,reviewed_by,reviewed_at,review_note,created_at,updated_at";
+  "id,unit_id,competence,teacher_id,teacher_name,class_count,invoice_amount,invoice_number,invoice_extraction_status,invoice_extraction_note,notes,status,submitted_by,submitted_at,reviewed_by,reviewed_at,review_note,created_at,updated_at";
 
 export async function GET(request) {
   try {
@@ -52,7 +52,7 @@ export async function GET(request) {
       });
     const [teachers, submissions, documents] = await Promise.all([
       ctx.sql.query(
-        "SELECT id,unit_id,teacher_name,active FROM cc_rh_class_teachers WHERE unit_id=ANY($1::text[]) ORDER BY teacher_name",
+        "SELECT id,unit_id,teacher_name,active,class_rate FROM cc_rh_class_teachers WHERE unit_id=ANY($1::text[]) ORDER BY teacher_name",
         [ids],
       ),
       ctx.sql.query(
@@ -93,11 +93,23 @@ export async function POST(request) {
         .replace(/\s+/g, " ")
         .slice(0, 160);
       if (name.length < 2) return respond({ error: "Informe o nome do professor." }, 422);
+      const rate = Number(body.classRate);
+      if (!Number.isFinite(rate) || rate <= 0 || rate > 100000 || Math.round(rate * 100) !== rate * 100)
+        return respond({ error: "Informe o valor contratado por aula, com até duas casas decimais." }, 422);
       const rows = await ctx.sql.query(
-        "INSERT INTO cc_rh_class_teachers(unit_id,teacher_name,created_by) VALUES($1,$2,$3) ON CONFLICT(unit_id,teacher_name) DO UPDATE SET active=true RETURNING id,unit_id,teacher_name,active",
-        [unitId, name, ctx.access.email],
+        "INSERT INTO cc_rh_class_teachers(unit_id,teacher_name,class_rate,created_by) VALUES($1,$2,$3,$4) ON CONFLICT(unit_id,teacher_name) DO UPDATE SET active=true,class_rate=excluded.class_rate RETURNING id,unit_id,teacher_name,active,class_rate",
+        [unitId, name,rate,ctx.access.email],
       );
       return respond({ teacher: rows[0] }, 201);
+    }
+    if (body.action === "rate") {
+      if (!isUuid(body.teacherId)) return respond({error:"Professor inválido."},422);
+      const rate=Number(body.classRate);
+      if (!Number.isFinite(rate)||rate<=0||rate>100000||Math.round(rate*100)!==rate*100)
+        return respond({error:"Valor por aula inválido."},422);
+      const rows=await ctx.sql.query("UPDATE cc_rh_class_teachers SET class_rate=$3 WHERE id=$1 AND unit_id=$2 RETURNING id,class_rate",[body.teacherId,unitId,rate]);
+      if(!rows.length)return respond({error:"Professor não pertence à unidade."},404);
+      return respond({teacher:rows[0]});
     }
     if (body.action === "submission") {
       const competence = String(body.competence || "");
@@ -171,6 +183,17 @@ export async function PATCH(request) {
     const notes = String(body.notes || "")
       .trim()
       .slice(0, 1600);
+    if (body.action === "submit") {
+      if (submission.invoice_extraction_status !== "extracted")
+        return respond({error:"A nota fiscal precisa ser lida automaticamente antes do envio. Verifique a configuração de leitura ou solicite conferência ao RH."},422);
+      const teacherRate=await ctx.sql.query("SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",[submission.teacher_id,submission.unit_id]);
+      const rate=Number(teacherRate[0]?.class_rate||0);
+      const valueCents=Math.round(amount*100),rateCents=Math.round(rate*100);
+      if(!rateCents||valueCents%rateCents!==0||classes!==valueCents/rateCents)
+        return respond({error:"A nota não corresponde a um número inteiro de aulas pelo valor cadastrado. Encaminhe ao RH para conferência."},422);
+      if(Math.abs(amount-Number(submission.invoice_amount))>0.001 || invoiceNumber!==submission.invoice_number)
+        return respond({error:"O valor e número extraídos devem ser preservados na entrega."},422);
+    }
     const invoiceNumber = String(body.invoiceNumber || "")
       .trim()
       .slice(0, 80);
