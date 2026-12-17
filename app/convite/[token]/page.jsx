@@ -20,7 +20,7 @@ export default async function InvitePage({ params }) {
         <div className="access-divider" />
         {record ? (
           <>
-            <div className="eyebrow">ACESSO À CENTRAL COMERCIAL</div>
+            <div className="eyebrow">ACESSO À CENTRAL 26FIT</div>
             <h1>Você recebeu um convite</h1>
             <p>
               <strong>{record.name}</strong>, a equipe da 26fit autorizou o e-mail{" "}
