@@ -64,8 +64,8 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
   const [message, setMessage] = useState("");
   const [review, setReview] = useState("");
   const [reviewNote, setReviewNote] = useState("");
-  const [rhInvoiceAmount,setRhInvoiceAmount]=useState("");
-  const [rhInvoiceNumber,setRhInvoiceNumber]=useState("");
+  const [rhInvoiceAmount, setRhInvoiceAmount] = useState("");
+  const [rhInvoiceNumber, setRhInvoiceNumber] = useState("");
   const [filePreview, setFilePreview] = useState(null);
   const load = useCallback(async () => {
     try {
@@ -247,19 +247,37 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     }
   }
   async function reanalyze() {
-    if(!submission?.id)return;
-    setBusy("extract");setError("");setMessage("Analisando número e valor da nota fiscal…");
+    if (!submission?.id) return;
+    setBusy("extract");
+    setError("");
+    setMessage("Analisando número e valor da nota fiscal…");
     try {
-      const response=await fetch("/api/rh/classes/extract",{method:"POST",credentials:"same-origin",
-        headers:{"Content-Type":"application/json"},body:JSON.stringify({submissionId:submission.id})});
-      const result=await response.json();
+      const response = await fetch("/api/rh/classes/extract", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ submissionId: submission.id }),
+      });
+      const result = await response.json();
       await load();
-      if(!response.ok)throw Error(result.error||"Leitura não concluída.");
-      setMessage(result.exact
-        ? "Leitura concluída: "+currency(result.invoiceAmount)+" ÷ "+currency(result.classRate)+" = "+result.classCount+" aulas."
-        : "A nota foi lida, mas o valor exige conferência do RH.");
-    } catch(err){setError(err.message||"Falha na leitura automática.");setMessage("");}
-    finally{setBusy("");}
+      if (!response.ok) throw Error(result.error || "Leitura não concluída.");
+      setMessage(
+        result.exact
+          ? "Leitura concluída: " +
+              currency(result.invoiceAmount) +
+              " ÷ " +
+              currency(result.classRate) +
+              " = " +
+              result.classCount +
+              " aulas."
+          : "A nota foi lida, mas o valor exige conferência do RH.",
+      );
+    } catch (err) {
+      setError(err.message || "Falha na leitura automática.");
+      setMessage("");
+    } finally {
+      setBusy("");
+    }
   }
   async function save(action) {
     let id = submission?.id;
@@ -524,25 +542,74 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       </>
                     )}
                   </div>
-                  {submission && files.some(f=>f.kind==="invoice") && editable && (
-                    <button type="button" className="btn secondary rh-class-reanalyze" disabled={!!busy} onClick={reanalyze}>
-                      <RefreshCw size={16}/> {busy==="extract"?"Analisando nota...":"Analisar novamente a nota fiscal"}
+                  {submission && files.some((f) => f.kind === "invoice") && editable && (
+                    <button
+                      type="button"
+                      className="btn secondary rh-class-reanalyze"
+                      disabled={!!busy}
+                      onClick={reanalyze}
+                    >
+                      <RefreshCw size={16} />{" "}
+                      {busy === "extract"
+                        ? "Analisando nota..."
+                        : "Analisar novamente a nota fiscal"}
                     </button>
                   )}
-                  {supervisor && submission && submission.status==="submitted" && submission.invoice_extraction_status!=="extracted" && (
-                    <div className="rh-class-manual-verification">
-                      <strong>Conferência fiscal pela Verônica</strong>
-                      <p>A leitura automática não foi concluída. Confira a nota anexada e confirme os dados abaixo para calcular as aulas.</p>
-                      <div className="rh-class-fields">
-                        <label className="field"><span>Valor total da nota (R$)</span><input type="number" step="0.01" min="0.01" value={rhInvoiceAmount} onChange={e=>setRhInvoiceAmount(e.target.value)}/></label>
-                        <label className="field"><span>Número da nota fiscal</span><input type="text" maxLength={80} value={rhInvoiceNumber} onChange={e=>setRhInvoiceNumber(e.target.value)}/></label>
+                  {supervisor &&
+                    submission &&
+                    submission.status === "submitted" &&
+                    submission.invoice_extraction_status !== "extracted" && (
+                      <div className="rh-class-manual-verification">
+                        <strong>Conferência fiscal pela Verônica</strong>
+                        <p>
+                          A leitura automática não foi concluída. Confira a nota anexada e confirme
+                          os dados abaixo para calcular as aulas.
+                        </p>
+                        <div className="rh-class-fields">
+                          <label className="field">
+                            <span>Valor total da nota (R$)</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              value={rhInvoiceAmount}
+                              onChange={(e) => setRhInvoiceAmount(e.target.value)}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Número da nota fiscal</span>
+                            <input
+                              type="text"
+                              maxLength={80}
+                              value={rhInvoiceNumber}
+                              onChange={(e) => setRhInvoiceNumber(e.target.value)}
+                            />
+                          </label>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn secondary"
+                          disabled={
+                            !!busy || !rhInvoiceNumber.trim() || !(Number(rhInvoiceAmount) > 0)
+                          }
+                          onClick={() =>
+                            act(
+                              "/api/rh/classes",
+                              "PATCH",
+                              {
+                                action: "confirm_invoice",
+                                submissionId: submission.id,
+                                invoiceNumber: rhInvoiceNumber,
+                                invoiceAmount: Number(rhInvoiceAmount),
+                              },
+                              "Nota conferida e aulas calculadas.",
+                            )
+                          }
+                        >
+                          Confirmar nota e calcular aulas
+                        </button>
                       </div>
-                      <button type="button" className="btn secondary" disabled={!!busy||!rhInvoiceNumber.trim()||!(Number(rhInvoiceAmount)>0)}
-                        onClick={()=>act("/api/rh/classes","PATCH",{action:"confirm_invoice",submissionId:submission.id,invoiceNumber:rhInvoiceNumber,invoiceAmount:Number(rhInvoiceAmount)},"Nota conferida e aulas calculadas.")}>
-                        Confirmar nota e calcular aulas
-                      </button>
-                    </div>
-                  )}
+                    )}
                   {submission?.review_note && (
                     <div className="rh-class-correction">
                       <AlertTriangle size={17} /> Parecer RH: {submission.review_note}

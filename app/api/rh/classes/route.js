@@ -171,8 +171,14 @@ export async function PATCH(request) {
       const reviewNote = String(body.reviewNote || "")
         .trim()
         .slice(0, 1600);
-      if(status==="approved" && submission.invoice_extraction_status!=="extracted") {
-        return respond({error:"O valor e o número da nota ainda precisam ser conferidos pelo RH antes da aprovação."},422);
+      if (status === "approved" && submission.invoice_extraction_status !== "extracted") {
+        return respond(
+          {
+            error:
+              "O valor e o número da nota ainda precisam ser conferidos pelo RH antes da aprovação.",
+          },
+          422,
+        );
       }
       if (status === "changes_requested" && !reviewNote)
         return respond({ error: "Informe o motivo da correção." }, 422);
@@ -182,19 +188,39 @@ export async function PATCH(request) {
       );
       return respond({ ok: true, status });
     }
-    if(body.action==="confirm_invoice") {
-      if(!ctx.supervisor)return respond({error:"Somente o RH pode confirmar uma nota não reconhecida."},403);
-      if(submission.status==="approved")return respond({error:"Entrega já aprovada."},409);
-      const cents=Math.round(Number(body.invoiceAmount)*100);
-      const number=String(body.invoiceNumber||"").trim().slice(0,80);
-      const rate=Number(submission.class_rate_applied||0) || Number((await ctx.sql.query("SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1",[submission.teacher_id]))[0]?.class_rate||0);
-      const rateCents=Math.round(rate*100);
-      if(!Number.isInteger(cents)||cents<=0||cents>100000000||!number||!rateCents)
-        return respond({error:"Informe número e valor total válidos da nota fiscal."},422);
-      if(cents%rateCents!==0||cents/rateCents>500)
-        return respond({error:"O total da nota não corresponde a um número inteiro de aulas. Verifique o valor por aula contratado."},422);
-      await ctx.sql.query("UPDATE cc_rh_class_submissions SET invoice_amount=$2,invoice_number=$3,class_count=$4,class_rate_applied=$5,invoice_extraction_status='extracted',invoice_extraction_note='Dados fiscais conferidos manualmente pelo RH.',updated_at=now() WHERE id=$1",[submission.id,cents/100,number,cents/rateCents,rate]);
-      return respond({ok:true,classCount:cents/rateCents});
+    if (body.action === "confirm_invoice") {
+      if (!ctx.supervisor)
+        return respond({ error: "Somente o RH pode confirmar uma nota não reconhecida." }, 403);
+      if (submission.status === "approved") return respond({ error: "Entrega já aprovada." }, 409);
+      const cents = Math.round(Number(body.invoiceAmount) * 100);
+      const number = String(body.invoiceNumber || "")
+        .trim()
+        .slice(0, 80);
+      const rate =
+        Number(submission.class_rate_applied || 0) ||
+        Number(
+          (
+            await ctx.sql.query("SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1", [
+              submission.teacher_id,
+            ])
+          )[0]?.class_rate || 0,
+        );
+      const rateCents = Math.round(rate * 100);
+      if (!Number.isInteger(cents) || cents <= 0 || cents > 100000000 || !number || !rateCents)
+        return respond({ error: "Informe número e valor total válidos da nota fiscal." }, 422);
+      if (cents % rateCents !== 0 || cents / rateCents > 500)
+        return respond(
+          {
+            error:
+              "O total da nota não corresponde a um número inteiro de aulas. Verifique o valor por aula contratado.",
+          },
+          422,
+        );
+      await ctx.sql.query(
+        "UPDATE cc_rh_class_submissions SET invoice_amount=$2,invoice_number=$3,class_count=$4,class_rate_applied=$5,invoice_extraction_status='extracted',invoice_extraction_note='Dados fiscais conferidos manualmente pelo RH.',updated_at=now() WHERE id=$1",
+        [submission.id, cents / 100, number, cents / rateCents, rate],
+      );
+      return respond({ ok: true, classCount: cents / rateCents });
     }
     if (!["save", "submit"].includes(body.action))
       return respond({ error: "Operação inválida." }, 422);
