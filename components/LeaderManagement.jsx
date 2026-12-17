@@ -96,6 +96,10 @@ export default function LeaderManagement({ accessRole }) {
     </div>
     {error&&<div className="validation" role="alert"><AlertTriangle size={16}/>{error}</div>}
     {notice&&<div className="leader-success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
+    {(data?.units||[]).some(u=>!checks.has(u.id))&&<div className="leader-weekly-alert" role="status">
+      <Clock3 size={19}/><span><strong>Lembrete semanal de conferência do ponto</strong><small>{(data.units||[]).filter(u=>!checks.has(u.id)).length} unidade(s) ainda precisam registrar a conferência desta semana. O alerta permanece até que o ponto seja verificado.</small></span>
+      {tab!=="rotina"&&<button type="button" className="btn secondary" onClick={()=>setTab("rotina")}>Ver pendências</button>}
+    </div>}
     {tab==="rotina"&&<div className="panel leader-panel">
       <div className="section-title"><div><h3>📌 Conferência semanal do ponto</h3><p>Semana iniciada em {data?.week?.split("-").reverse().join("/")} · Cada líder registra a conferência da sua unidade.</p></div><CalendarCheck size={20}/></div>
       <div className="leader-units-list">
