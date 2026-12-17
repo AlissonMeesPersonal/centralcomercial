@@ -35,6 +35,8 @@ export default function LeaderManagement({ accessRole }) {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteUnits, setInviteUnits] = useState([]);
   const [invitationUrl, setInvitationUrl] = useState("");
+  const [editingLeader, setEditingLeader] = useState(null);
+  const [editingLeaderUnits, setEditingLeaderUnits] = useState([]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -552,6 +554,26 @@ export default function LeaderManagement({ accessRole }) {
                     .map((x) => data.units.find((u) => u.id === x.unit_id)?.name || x.unit_id)
                     .join(" • ") || "Sem unidade atribuída"}
                 </small>
+                <button type="button" className="btn secondary" onClick={() => {
+                  setEditingLeader(person.email);
+                  setEditingLeaderUnits((data.leadership || []).filter(x => x.email === person.email && x.unit_id).map(x => x.unit_id));
+                }}>Gerenciar unidades</button>
+                {editingLeader === person.email && <div className="leader-edit-units">
+                  <strong>Unidades liberadas para {person.name}</strong>
+                  <div className="leader-edit-unit-list">
+                    {(data.units || []).map(u => <label key={u.id}>
+                      <input type="checkbox" checked={editingLeaderUnits.includes(u.id)} onChange={e => setEditingLeaderUnits(current => e.target.checked ? [...current,u.id] : current.filter(id => id !== u.id))} />
+                      {u.name || u.id}
+                    </label>)}
+                  </div>
+                  <div className="leader-edit-actions">
+                    <button type="button" className="btn secondary" onClick={() => setEditingLeader(null)}>Cancelar</button>
+                    <button type="button" className="btn" disabled={saving || !editingLeaderUnits.length} onClick={async () => {
+                      await request("PATCH",{action:"assign_leader",email:person.email,unitIds:editingLeaderUnits});
+                      setEditingLeader(null);
+                    }}>Salvar unidades</button>
+                  </div>
+                </div>}
               </div>
             ))}
           </div>
