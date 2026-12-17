@@ -1,0 +1,97 @@
+import { getRhAccess } from "../../../../lib/access";
+import { database } from "../../../../lib/db";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_BYTES = 2 * 1024 * 1024;
+const DOCUMENTS = new Set([
+  "boas-vindas", "registro", "app", "ajustes", "notas", "banco", "norma", "educacao", "rotina"
+]);
+const PRIVATE_DOCS = new Set(["rotina"]);
+const json = (value, status = 200) => Response.json(value, {
+  status,
+  headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
+});
+
+async function guard() {
+  const access = await getRhAccess();
+  if (!access.signedIn || !access.allowed) return { error: json({error:"Acesso ao RH necessário."},403) };
+  const sql = database();
+  const delegated = await sql.query(
+    "SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1",
+    [access.email]
+  );
+  const supervisor = ["admin","developer"].includes(access.role) || delegated.length > 0;
+  if (!supervisor && access.role !== "lider") return { error: json({error:"Acesso não autorizado."},403) };
+  return { access, sql, supervisor };
+}
+
+function permitted(id, supervisor) {
+  return DOCUMENTS.has(id) && (supervisor || !PRIVATE_DOCS.has(id));
+}
+
+export async function GET(request) {
+  try {
+    const ctx = await guard(); if (ctx.error) return ctx.error;
+    const id = new URL(request.url).searchParams.get("id");
+    if (id === null) {
+      const files = await ctx.sql.query(
+        "SELECT document_id,file_size,filename,updated_at FROM cc_rh_library_files"
+      );
+      return json({files:files.filter(f=>permitted(f.document_id,ctx.supervisor)),canUpload:ctx.supervisor});
+    }
+    if (!permitted(id,ctx.supervisor)) return json({error:"Documento não autorizado."},403);
+    const rows = await ctx.sql.query(
+      "SELECT filename, file_size, mime_type, encode(file_bytes,'base64') AS encoded FROM cc_rh_library_files WHERE document_id=$1",
+      [id]
+    );
+    if (!rows.length) return json({error:"Documento ainda não foi adicionado ao portal."},404);
+    const pdf = Buffer.from(rows[0].encoded,"base64");
+    const disposition = "inline; filename=\"" + (id === "app" ? "ponto-tel-gestao.pdf" : id + ".pdf") + "\"";
+    return new Response(pdf,{
+      headers: {
+        "Content-Type":"application/pdf",
+        "Content-Disposition":disposition,
+        "Content-Length":String(pdf.length),
+        "Cache-Control":"private, no-store, max-age=0",
+        "X-Content-Type-Options":"nosniff",
+        "Content-Security-Policy":"default-src 'none'; sandbox",
+        "Vary":"Cookie",
+      }
+    });
+  } catch(err) {
+    console.error("RH library GET:",err?.code||"error");
+    return json({error:"Não foi possível abrir o documento."},503);
+  }
+}
+
+export async function POST(request) {
+  try {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) return json({error:"Origem não autorizada."},403);
+    const ctx = await guard(); if (ctx.error) return ctx.error;
+    if (!ctx.supervisor) return json({error:"Somente responsáveis do RH podem carregar os manuais."},403);
+    if (Number(request.headers.get("content-length")||0) > MAX_BYTES + 50000)
+      return json({error:"O arquivo excede 2 MB."},413);
+    const data = await request.formData();
+    const id = String(data.get("id")||"");
+    const file = data.get("file");
+    if (!DOCUMENTS.has(id) || !file || typeof file.arrayBuffer !== "function")
+      return json({error:"Selecione o documento e um PDF válido."},422);
+    if (file.size <= 0 || file.size > MAX_BYTES)
+      return json({error:"Envie um PDF de até 2 MB."},413);
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (buffer.subarray(0,5).toString("ascii") !== "%PDF-")
+      return json({error:"O arquivo selecionado não é um PDF."},422);
+    const filename = (String(file.name||id+".pdf").replace(/[\\/\x00-\x1f]/g,"").slice(0,180))||id+".pdf";
+    await ctx.sql.query(
+      "INSERT INTO cc_rh_library_files(document_id,filename,mime_type,file_bytes,file_size,updated_by) VALUES($1,$2,'application/pdf',decode($3,'base64'),$4,$5) ON CONFLICT(document_id) DO UPDATE SET filename=excluded.filename,mime_type=excluded.mime_type,file_bytes=excluded.file_bytes,file_size=excluded.file_size,updated_by=excluded.updated_by,updated_at=now()",
+      [id,filename,buffer.toString("base64"),buffer.length,ctx.access.email]
+    );
+    return json({ok:true,documentId:id,filename,fileSize:buffer.length});
+  } catch(err) {
+    console.error("RH library upload:",err?.code||"error");
+    return json({error:"Não foi possível armazenar o arquivo. Tente novamente."},503);
+  }
+}
