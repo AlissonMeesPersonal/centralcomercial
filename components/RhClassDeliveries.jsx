@@ -199,41 +199,60 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     const timeout = setTimeout(() => controller.abort(), 45000);
     try {
       const response = await fetch("/api/rh/classes/extract", {
-        method:"POST",
-        credentials:"same-origin",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({submissionId}),
-        signal:controller.signal,
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ submissionId }),
+        signal: controller.signal,
       });
-      const raw=await response.text();
+      const raw = await response.text();
       let result;
-      try { result=JSON.parse(raw); }
-      catch {
-        throw new Error(response.status >= 500
-          ? "O serviço de leitura não respondeu corretamente. O documento foi salvo e pode ser enviado para conferência."
-          : "Resposta inesperada do servidor. Tente novamente ou encaminhe ao RH.");
+      try {
+        result = JSON.parse(raw);
+      } catch {
+        throw new Error(
+          response.status >= 500
+            ? "O serviço de leitura não respondeu corretamente. O documento foi salvo e pode ser enviado para conferência."
+            : "Resposta inesperada do servidor. Tente novamente ou encaminhe ao RH.",
+        );
       }
-      if(!response.ok)throw new Error(result.error||"Leitura não concluída.");
-      setDraft(d=>({...d,
-        classCount:String(result.classCount??""),
-        invoiceAmount:String(result.invoiceAmount??""),
-        invoiceNumber:result.invoiceNumber||""
+      if (!response.ok) throw new Error(result.error || "Leitura não concluída.");
+      setDraft((d) => ({
+        ...d,
+        classCount: String(result.classCount ?? ""),
+        invoiceAmount: String(result.invoiceAmount ?? ""),
+        invoiceNumber: result.invoiceNumber || "",
       }));
-      setAnalysisDetail("Leitura realizada com "+(result.extractionMethod==="tesseract_ocr"?"OCR gratuito": "leitura de PDF")+".");
+      setAnalysisDetail(
+        "Leitura realizada com " +
+          (result.extractionMethod === "tesseract_ocr" ? "OCR gratuito" : "leitura de PDF") +
+          ".",
+      );
       await load();
-      setMessage(result.exact
-        ? "Nota identificada: "+currency(result.invoiceAmount)+" ÷ "+currency(result.classRate)+" = "+result.classCount+" aula(s)."
-        : "Nota identificada, mas o número de aulas precisa de conferência da Verônica.");
+      setMessage(
+        result.exact
+          ? "Nota identificada: " +
+              currency(result.invoiceAmount) +
+              " ÷ " +
+              currency(result.classRate) +
+              " = " +
+              result.classCount +
+              " aula(s)."
+          : "Nota identificada, mas o número de aulas precisa de conferência da Verônica.",
+      );
       return result;
-    } catch(e) {
-      const message=e.name==="AbortError"
-        ? "A leitura excedeu o tempo de resposta. O documento continua salvo; envie para a Verônica conferir."
-        : e.message||"Erro na leitura do documento.";
+    } catch (e) {
+      const message =
+        e.name === "AbortError"
+          ? "A leitura excedeu o tempo de resposta. O documento continua salvo; envie para a Verônica conferir."
+          : e.message || "Erro na leitura do documento.";
       setError(message);
-      setAnalysisDetail("A leitura não foi concluída: "+message);
+      setAnalysisDetail("A leitura não foi concluída: " + message);
       setMessage("");
       return null;
-    } finally {clearTimeout(timeout);}
+    } finally {
+      clearTimeout(timeout);
+    }
   }
   async function upload(kind, event) {
     const file = event.target.files?.[0];
