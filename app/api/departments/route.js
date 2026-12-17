@@ -7,13 +7,13 @@ const send=(data,status=200)=>Response.json(data,{status,headers});
 const privileged=(access)=>["developer","admin"].includes(access.role);
 async function admin() {
  const access=await getPlatformAccess();
- if(!access.allowed||!privileged(access))return {error:send({error:"Somente a administração geral pode alterar departamentos."},403)};
+ if(!access.allowed||!access.departments?.commercial||!privileged(access))return {error:send({error:"Somente a administração geral pode alterar departamentos."},403)};
  return {access,sql:database()};
 }
 export async function GET(){
  try {
   const {access,sql,error}=await admin();if(error)return error;
-  const users=await sql.query("SELECT m.email,m.name,m.role,m.status,COALESCE(d.commercial,true) commercial,COALESCE(d.rh,false) rh,EXISTS(SELECT 1 FROM cc_leader_supervisors s WHERE lower(s.email)=lower(m.email)) rh_supervisor FROM cc_team_members m LEFT JOIN cc_department_access d ON lower(d.email)=lower(m.email) ORDER BY m.name");
+  const users=await sql.query("SELECT m.email,m.name,m.role,m.status,COALESCE(d.commercial,true) commercial,COALESCE(d.rh,m.role='admin') rh,EXISTS(SELECT 1 FROM cc_leader_supervisors s WHERE lower(s.email)=lower(m.email)) rh_supervisor FROM cc_team_members m LEFT JOIN cc_department_access d ON lower(d.email)=lower(m.email) ORDER BY m.name");
   return send({users});
  }catch{return send({error:"Não foi possível carregar as permissões."},503)}
 }
