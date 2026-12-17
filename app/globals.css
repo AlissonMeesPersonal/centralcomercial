@@ -10185,3 +10185,25 @@ td small {
 @media(max-width:950px){.leader-overview {grid-template-columns:repeat(2,minmax(0,1fr));}.leader-units-list{grid-template-columns:1fr;}}
 @media(max-width:520px){.leader-overview{grid-template-columns:1fr 1fr;}.leader-overview>div{padding:13px;}.leader-tabs button{flex:1;}.leader-config-fields{grid-template-columns:1fr;}.leader-panel{padding:15px!important;}.leader-unit-item{align-items:flex-start;flex-direction:column;}}
 @media(prefers-reduced-motion:reduce){.leader-tabs button{transition:none;}}
+
+
+.leader-weekly-alert {display:flex;gap:12px;align-items:center;background:#fff7ee;color:#8c531e;border:1px solid #f0d7bd;padding:15px 18px;border-radius:11px;margin-bottom:14px;}
+.leader-weekly-alert > svg {flex:none;}
+.leader-weekly-alert > span {flex:1;}
+.leader-weekly-alert strong,.leader-weekly-alert small {display:block;}
+.leader-weekly-alert strong {font-size:13px;}
+.leader-weekly-alert small {font-size:11px;line-height:1.5;margin-top:5px;}
+.leader-invite-form {display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:24px;}
+.leader-invite-form .leader-invite-units {grid-column:1/-1;border:1px solid #e5ebef;padding:13px;border-radius:9px;max-height:210px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.leader-invite-units legend {font-size:11px;color:#77848e;font-weight:700;padding:0 6px;}
+.leader-invite-units label {display:flex;align-items:center;gap:8px;font-size:11px;color:#43515d;cursor:pointer;}
+.leader-invite-form > button {grid-column:1/-1;justify-self:start;}
+.leader-invite-units input {accent-color:#e78e4a;}
+.leader-info input[readonly] {width:100%;border:1px solid #e1e5ea;padding:9px;border-radius:8px;margin-top:6px;color:#33424d;font-size:11px;}
+.leader-roster {display:grid;gap:9px;margin-top:14px;}
+.leader-roster > div {padding:13px;border:1px solid #e6eaee;border-radius:9px;background:#fafbfd;}
+.leader-roster strong,.leader-roster span,.leader-roster small {display:block;margin-bottom:5px;overflow-wrap:anywhere;}
+.leader-roster strong {font-size:12px;color:#33404b;}
+.leader-roster span {font-size:11px;color:#77838d;}
+.leader-roster small {font-size:10px;color:#87929a;}
+@media(max-width:640px){.leader-invite-form {grid-template-columns:1fr;}.leader-invite-form .leader-invite-units{grid-template-columns:1fr;}}
