@@ -96,7 +96,7 @@ export async function GET() {
             "SELECT m.name,m.email,m.status,a.unit_id FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true LEFT JOIN cc_team_unit_assignments a ON lower(a.email)=lower(m.email) WHERE m.role='lider' ORDER BY m.name",
           )
         : [],
-      (highRoles.has(ctx.access.role) && ctx.access.departments?.commercial)
+      highRoles.has(ctx.access.role) && ctx.access.departments?.commercial
         ? sql.query("SELECT email,created_at FROM cc_leader_supervisors ORDER BY email")
         : [],
     ]);
@@ -151,7 +151,11 @@ export async function PATCH(request) {
     if (ctx.error) return ctx.error;
     const body = await request.json();
     if (body.action === "appoint") {
-      if (!highRoles.has(ctx.access.role) || !ctx.access.departments?.commercial || !validEmail(body.email))
+      if (
+        !highRoles.has(ctx.access.role) ||
+        !ctx.access.departments?.commercial ||
+        !validEmail(body.email)
+      )
         return fail("Somente administradores podem nomear a responsável.", 403);
       const email = body.email.trim().toLowerCase();
       if (body.enabled === false) {
@@ -177,8 +181,11 @@ export async function PATCH(request) {
       return send({ ok: true });
     }
     if (body.action === "assign_leader") {
-      if (!ctx.supervisor) return fail("Somente a responsável do RH pode gerenciar as unidades dos líderes.", 403);
-      const email = String(body.email || "").trim().toLowerCase();
+      if (!ctx.supervisor)
+        return fail("Somente a responsável do RH pode gerenciar as unidades dos líderes.", 403);
+      const email = String(body.email || "")
+        .trim()
+        .toLowerCase();
       const ids = Array.isArray(body.unitIds) ? [...new Set(body.unitIds)] : [];
       if (!validEmail(email) || !ids.length || ids.length > 100 || !ids.every(validId))
         return fail("Informe um líder e ao menos uma unidade válida.", 422);
@@ -191,15 +198,16 @@ export async function PATCH(request) {
         "SELECT id FROM cc_unit_seed WHERE id=ANY($1::text[]) UNION SELECT id FROM cc_unit_records WHERE id=ANY($1::text[])",
         [ids],
       );
-      if (known.length !== ids.length) return fail("Uma ou mais unidades não foram encontradas.", 422);
+      if (known.length !== ids.length)
+        return fail("Uma ou mais unidades não foram encontradas.", 422);
       // Primeiro acrescenta novas atribuições; depois retira as antigas.
       await ctx.sql.query(
         "INSERT INTO cc_team_unit_assignments(email,unit_id,assigned_by) SELECT $1, x, $2 FROM unnest($3::text[]) AS x ON CONFLICT(email,unit_id) DO NOTHING",
-        [email,ctx.access.email,ids],
+        [email, ctx.access.email, ids],
       );
       await ctx.sql.query(
         "DELETE FROM cc_team_unit_assignments WHERE lower(email)=$1 AND NOT (unit_id=ANY($2::text[]))",
-        [email,ids],
+        [email, ids],
       );
       return send({ ok: true });
     }

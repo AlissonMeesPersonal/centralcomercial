@@ -1570,7 +1570,11 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
             <X size={18} />
           </button>
         </div>
-        {["developer", "admin"].includes(accessRole) && <a className="cc-department-switch" href="/departamentos">← Departamentos</a>}
+        {["developer", "admin"].includes(accessRole) && (
+          <a className="cc-department-switch" href="/departamentos">
+            ← Departamentos
+          </a>
+        )}
         <div className="sidebar-caption">ESPAÇO DE TRABALHO</div>
         <nav>
           {NAV.filter(
