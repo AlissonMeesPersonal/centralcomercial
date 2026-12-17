@@ -96,7 +96,7 @@ export async function GET() {
             "SELECT m.name,m.email,m.status,a.unit_id FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true LEFT JOIN cc_team_unit_assignments a ON lower(a.email)=lower(m.email) WHERE m.role='lider' ORDER BY m.name",
           )
         : [],
-      highRoles.has(ctx.access.role)
+      (highRoles.has(ctx.access.role) && ctx.access.departments?.commercial)
         ? sql.query("SELECT email,created_at FROM cc_leader_supervisors ORDER BY email")
         : [],
     ]);
@@ -107,7 +107,7 @@ export async function GET() {
       leadership,
       supervisors,
       isSupervisor: supervisor,
-      canAppoint: highRoles.has(ctx.access.role),
+      canAppoint: highRoles.has(ctx.access.role) && !!ctx.access.departments?.commercial,
       today,
       week,
       storageReady: false,
@@ -151,7 +151,7 @@ export async function PATCH(request) {
     if (ctx.error) return ctx.error;
     const body = await request.json();
     if (body.action === "appoint") {
-      if (!highRoles.has(ctx.access.role) || !validEmail(body.email))
+      if (!highRoles.has(ctx.access.role) || !ctx.access.departments?.commercial || !validEmail(body.email))
         return fail("Somente administradores podem nomear a responsável.", 403);
       const email = body.email.trim().toLowerCase();
       if (body.enabled === false) {
