@@ -69,6 +69,12 @@ export async function POST(request) {
       "WITH old AS (UPDATE cc_team_invitations SET revoked_at=now() WHERE lower(email)=$1 AND accepted_at IS NULL AND revoked_at IS NULL RETURNING token_hash) INSERT INTO cc_team_invitations(token_hash,email,name,role,invited_by,expires_at,unit_ids) VALUES($2,$1,$3,'lider',$4,now()+interval '7 days',$5::text[])",
       [email, tokenHash, name, access.email, unitIds],
     );
+    // Convites originados no RH recebem acesso exclusivamente ao RH.
+    // O líder só enxerga as unidades vinculadas ao convite.
+    await sql.query(
+      "INSERT INTO cc_department_access(email,commercial,rh,updated_by) VALUES($1,false,true,$2) ON CONFLICT(email) DO UPDATE SET commercial=false,rh=true,updated_by=excluded.updated_by,updated_at=now()",
+      [email, access.email],
+    );
     await sql.query(
       "INSERT INTO cc_team_audit(actor_email,target_email,action,new_value) VALUES($1,$2,'invite',$3::jsonb)",
       [
