@@ -33,32 +33,51 @@ export default function LeaderManagement({ accessRole }) {
   const [saving, setSaving] = useState(false);
   const [supervisorEmail, setSupervisorEmail] = useState("");
   const [tab, setTab] = useState("rotina");
-  const [monthlyPending,setMonthlyPending]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    const now=new Date();
-    const pts=new Intl.DateTimeFormat("en-US",{year:"numeric",month:"2-digit",timeZone:"America/Sao_Paulo"}).formatToParts(now);
-    const year=Number(pts.find(x=>x.type==="year")?.value);
-    const month=Number(pts.find(x=>x.type==="month")?.value);
-    const competence=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,7);
-    fetch("/api/rh/classes?competence="+competence,{credentials:"same-origin",cache:"no-store"})
-      .then(r=>r.ok?r.json():null)
-      .then(data=>{
-        if(!active||!data)return;
-        const docs=data.documents||[],submissions=data.submissions||[];
-        const pending=(data.units||[]).some(u=>{
-          const roster=(data.teachers||[]).filter(t=>t.unit_id===u.id&&t.active);
-          return !roster.length||roster.some(t=>{
-            const submission=submissions.find(s=>s.unit_id===u.id&&s.teacher_id===t.id);
-            return !submission||!["submitted","approved"].includes(submission.status)||
-              !docs.some(d=>d.submission_id===submission.id&&d.kind==="timesheet")||
-              !docs.some(d=>d.submission_id===submission.id&&d.kind==="invoice");
-          });
+  const [monthlyPending, setMonthlyPending] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const now = new Date();
+    const pts = new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "2-digit",
+      timeZone: "America/Sao_Paulo",
+    }).formatToParts(now);
+    const year = Number(pts.find((x) => x.type === "year")?.value);
+    const month = Number(pts.find((x) => x.type === "month")?.value);
+    const competence = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+    fetch("/api/rh/classes?competence=" + competence, {
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const docs = data.documents || [],
+          submissions = data.submissions || [];
+        const pending = (data.units || []).some((u) => {
+          const roster = (data.teachers || []).filter((t) => t.unit_id === u.id && t.active);
+          return (
+            !roster.length ||
+            roster.some((t) => {
+              const submission = submissions.find(
+                (s) => s.unit_id === u.id && s.teacher_id === t.id,
+              );
+              return (
+                !submission ||
+                !["submitted", "approved"].includes(submission.status) ||
+                !docs.some((d) => d.submission_id === submission.id && d.kind === "timesheet") ||
+                !docs.some((d) => d.submission_id === submission.id && d.kind === "invoice")
+              );
+            })
+          );
         });
         setMonthlyPending(pending);
-      }).catch(()=>{});
-    return ()=>{active=false};
-  },[tab]);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [tab]);
 
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
@@ -246,12 +265,20 @@ export default function LeaderManagement({ accessRole }) {
       )}
       {monthlyPending && (
         <div className="rh-class-reminder" role="status">
-          <Clock3 size={19}/>
+          <Clock3 size={19} />
           <span>
             <strong>Documentos mensais de aulas coletivas pendentes</strong>
-            <small>Você possui entregas de folhas-ponto e notas fiscais ainda não concluídas. O lembrete continuará aparecendo quando acessar a página até que todas as entregas sejam realizadas.</small>
+            <small>
+              Você possui entregas de folhas-ponto e notas fiscais ainda não concluídas. O lembrete
+              continuará aparecendo quando acessar a página até que todas as entregas sejam
+              realizadas.
+            </small>
           </span>
-          {tab !== "coletivas" && <button type="button" className="btn secondary" onClick={()=>setTab("coletivas")}>Enviar documentos</button>}
+          {tab !== "coletivas" && (
+            <button type="button" className="btn secondary" onClick={() => setTab("coletivas")}>
+              Enviar documentos
+            </button>
+          )}
         </div>
       )}
       {(data?.units || []).some((u) => !checks.has(u.id)) && (
