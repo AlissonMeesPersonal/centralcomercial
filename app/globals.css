@@ -12507,3 +12507,12 @@ td small {
     max-width: none;
   }
 }
+
+
+/* Validação automática de NFS-e e revisão excepcional do RH */
+.rh-class-reanalyze{display:inline-flex;align-items:center;gap:8px;margin:0 0 13px;}
+.rh-class-manual-verification{margin:14px 0;padding:16px;border-radius:10px;background:#fff8ee;border:1px solid #ecd7ba;}
+.rh-class-manual-verification>strong{display:block;color:#8c5b29;font-size:13px;margin-bottom:7px;}
+.rh-class-manual-verification>p{font-size:11px;color:#7a6a58;line-height:1.55;}
+.rh-class-manual-verification .rh-class-fields{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(max-width:650px){.rh-class-manual-verification .rh-class-fields{grid-template-columns:1fr;}}
