@@ -183,6 +183,9 @@ export async function PATCH(request) {
     const notes = String(body.notes || "")
       .trim()
       .slice(0, 1600);
+    const invoiceNumber = String(body.invoiceNumber || "")
+      .trim()
+      .slice(0, 80);
     if (body.action === "submit") {
       if (submission.invoice_extraction_status !== "extracted")
         return respond({error:"A nota fiscal precisa ser lida automaticamente antes do envio. Verifique a configuração de leitura ou solicite conferência ao RH."},422);
@@ -194,9 +197,6 @@ export async function PATCH(request) {
       if(Math.abs(amount-Number(submission.invoice_amount))>0.001 || invoiceNumber!==submission.invoice_number)
         return respond({error:"O valor e número extraídos devem ser preservados na entrega."},422);
     }
-    const invoiceNumber = String(body.invoiceNumber || "")
-      .trim()
-      .slice(0, 80);
     if (body.action === "submit") {
       if (classes <= 0 || amount <= 0)
         return respond({ error: "Informe a quantidade de aulas e o valor da nota fiscal." }, 422);
