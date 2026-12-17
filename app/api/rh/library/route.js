@@ -64,11 +64,12 @@ export async function GET(request) {
     );
     if (!rows.length) return json({ error: "Documento ainda não foi adicionado ao portal." }, 404);
     const documentBytes = Buffer.from(rows[0].encoded, "base64");
-    const disposition =
-      'inline; filename="' + id + (rows[0].mime_type === "image/webp" ? ".webp" : ".pdf") + '"';
+    const extensions = { "image/webp": ".webp", "image/png": ".png", "image/jpeg": ".jpg", "application/pdf": ".pdf" };
+    const mime = extensions[rows[0].mime_type] ? rows[0].mime_type : "application/pdf";
+    const disposition = 'inline; filename="' + id + extensions[mime] + '"';
     return new Response(documentBytes, {
       headers: {
-        "Content-Type": rows[0].mime_type === "image/webp" ? "image/webp" : "application/pdf",
+        "Content-Type": mime,
         "Content-Disposition": disposition,
         "Content-Length": String(documentBytes.length),
         "Cache-Control": "private, no-store, max-age=0",
@@ -98,17 +99,20 @@ export async function POST(request) {
     const id = String(data.get("id") || "");
     const file = data.get("file");
     if (!DOCUMENTS.has(id) || !file || typeof file.arrayBuffer !== "function")
-      return json({ error: "Selecione o documento e um PDF válido." }, 422);
+      return json({ error: "Selecione um arquivo PDF, PNG, JPEG, JPG ou WebP válido." }, 422);
     if (file.size <= 0 || file.size > MAX_BYTES)
-      return json({ error: "Envie um PDF de até 4,4 MB." }, 413);
+      return json({ error: "Envie um PDF ou imagem de até 4,4 MB." }, 413);
     const buffer = Buffer.from(await file.arrayBuffer());
     const isPdf = buffer.subarray(0, 5).toString("ascii") === "%PDF-";
     const isWebp =
       id === "app" &&
       buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
       buffer.subarray(8, 12).toString("ascii") === "WEBP";
-    if (!isPdf && !isWebp)
-      return json({ error: "O arquivo selecionado não é um PDF ou imagem WebP válida." }, 422);
+    const isPng = buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+    const isJpeg = buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    if (!isPdf && !isWebp && !isPng && !isJpeg)
+      return json({ error: "Arquivo inválido. Envie PDF, PNG, JPG, JPEG ou WebP." }, 422);
+    const mimeType = isPdf ? "application/pdf" : isPng ? "image/png" : isJpeg ? "image/jpeg" : "image/webp";
     const filename =
       String(file.name || id + ".pdf")
         .replace(/[\\/\x00-\x1f]/g, "")
@@ -121,7 +125,7 @@ export async function POST(request) {
         buffer.toString("base64"),
         buffer.length,
         ctx.access.email,
-        isWebp ? "image/webp" : "application/pdf",
+        mimeType,
       ],
     );
     return json({ ok: true, documentId: id, filename, fileSize: buffer.length });
