@@ -11952,3 +11952,81 @@ td small {
     font-size: 19px;
   }
 }
+
+
+/* RH — prestação mensal de aulas coletivas, envio dos documentos e conferência */
+.rh-classes { min-width:0; color:#2e3943; }
+.rh-classes-head { display:flex;justify-content:space-between;align-items:end;gap:20px;margin:15px 0 20px;flex-wrap:wrap; }
+.rh-classes-head h2 {font-size:23px;color:#25323c;letter-spacing:-.4px;margin:7px 0;}
+.rh-classes-head p {font-size:12px;color:#788692;}
+.rh-classes-head .field {width:220px;max-width:100%;}
+.rh-class-loading {display:flex;gap:10px;align-items:center;padding:25px;}
+.rh-class-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px;}
+.rh-class-metrics>div {background:#fff;border:1px solid #e5ebf0;border-radius:11px;padding:16px;display:flex;flex-direction:column;gap:9px;}
+.rh-class-metrics strong {font-size:24px;letter-spacing:-.4px;color:#26333c;overflow-wrap:anywhere;}
+.rh-class-metrics span {font-size:11px;color:#798792;}
+.rh-class-reminder {display:flex;align-items:flex-start;gap:13px;margin:14px 0;padding:16px;border-radius:11px;border:1px solid #f2c999;background:#fff7ed;color:#a76020;}
+.rh-class-reminder>svg {flex:none;margin-top:1px;}
+.rh-class-reminder>span,.rh-class-reminder>div {flex:1;}
+.rh-class-reminder strong {font-size:13px;display:block;margin-bottom:5px;}
+.rh-class-reminder small,.rh-class-reminder p {color:#805935;font-size:11px;line-height:1.6;margin:0;display:block;}
+.rh-class-reminder .btn {flex:none;align-self:center;}
+.rh-class-layout {display:grid;grid-template-columns:minmax(220px,310px) minmax(0,1fr);gap:16px;align-items:start;}
+.rh-class-units,.rh-class-body {padding:19px!important;border:1px solid #e5ebef;border-radius:13px;}
+.rh-class-units h3 {font-size:14px;margin:0 0 14px;}
+.rh-class-unit {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;margin-bottom:7px;text-align:left;border:1px solid #e7eaee;border-radius:9px;background:#fff;cursor:pointer;width:100%;}
+.rh-class-unit.active {border-color:#e8a26b;background:#fffaf5;}
+.rh-class-unit strong {display:block;font-size:12px;color:#36424c;}
+.rh-class-unit small {display:block;margin-top:5px;font-size:10px;color:#8c9ba4;}
+.rh-class-unit em {font-size:9px;font-style:normal;font-weight:850;border-radius:100px;padding:6px 8px;background:#fff0dd;color:#9c652a;white-space:nowrap;}
+.rh-class-unit em.done {background:#e5f5ed;color:#27774b;}
+.rh-class-unit em.late {background:#fff0ef;color:#b54f46;}
+.rh-class-title {border-bottom:1px solid #e8ecf0;margin-bottom:14px;padding-bottom:12px;}
+.rh-class-title h3 {font-size:18px;margin:0 0 6px;color:#293640;}
+.rh-class-title p {font-size:11px;color:#71808e;margin:0;}
+.rh-class-add-teacher {display:flex;gap:10px;align-items:end;margin-bottom:15px;}
+.rh-class-add-teacher .field {flex:1;min-width:0;}
+.rh-class-add-teacher .btn {flex:none;}
+.rh-class-teacher-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:17px;}
+.rh-class-teacher {border:1px solid #e7ebef;background:#f9fafb;border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px;cursor:pointer;}
+.rh-class-teacher.active {border-color:#e4a16c;background:#fff9f1;}
+.rh-class-teacher strong {display:block;font-size:12px;color:#364552;}
+.rh-class-teacher small {display:block;color:#87949e;font-size:10px;margin-top:5px;}
+.rh-class-teacher-marker {display:grid;place-items:center;border-radius:50%;width:27px;height:27px;flex:none;}
+.rh-class-teacher-marker.ok {background:#e6f7ec;color:#228052;}
+.rh-class-teacher-marker.wait {background:#fff3e4;color:#bf7b37;}
+.rh-class-editor {border:1px solid #e3e9ee;padding:19px;border-radius:11px;background:#fff;}
+.rh-class-editor-heading {display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:17px;}
+.rh-class-editor-heading h4 {font-size:16px;color:#28343e;margin:0;}
+.rh-class-badge {padding:6px 10px;border-radius:30px;font-size:10px;font-weight:800;background:#fff2e3;color:#95632f;white-space:nowrap;}
+.rh-class-badge.approved {background:#e6f8ec;color:#318358;}
+.rh-class-badge.submitted {background:#e7f0fc;color:#4379af;}
+.rh-class-badge.changes_requested {background:#fff1ee;color:#bb524a;}
+.rh-class-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0;}
+.rh-class-editor .field input,.rh-class-editor .field textarea {color:#2d3a44;}
+.rh-class-editor>.field textarea{min-height:75px;}
+.rh-class-correction {display:flex;gap:9px;align-items:start;border:1px solid #f0d2c3;background:#fff2ed;color:#aa5035;padding:11px;border-radius:8px;margin-bottom:12px;font-size:12px;}
+.rh-class-uploads {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0;}
+.rh-class-upload-card {border:1px solid #e1e8ed;background:#fbfcfd;padding:14px;border-radius:10px;min-width:0;}
+.rh-class-upload-card>div:first-child {display:flex;align-items:center;gap:8px;margin-bottom:12px;color:#5d6b76;}
+.rh-class-upload-card strong {font-size:12px;color:#3b4a55;}
+.rh-class-upload-card svg {color:#e58a41;}
+.rh-class-attached {display:flex;align-items:center;gap:8px;background:#eff5f9;padding:7px 9px;border-radius:7px;margin:6px 0;}
+.rh-class-attached button {border:0;background:transparent;cursor:pointer;color:#467198;font-size:11px;overflow-wrap:anywhere;text-align:left;}
+.rh-class-attached button:last-child {margin-left:auto;flex:none;color:#b45c49;}
+.rh-class-file-select {border:1px dashed #e2b48f;display:flex;gap:8px;align-items:center;justify-content:center;border-radius:8px;padding:12px 10px;margin-top:12px;cursor:pointer;background:#fff9f3;color:#a6632d;font-size:11px;font-weight:800;position:relative;}
+.rh-class-file-select input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;}
+.rh-class-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px;}
+.rh-class-review {display:flex;align-items:end;gap:8px;flex-wrap:wrap;border-top:1px solid #e6eaed;padding-top:15px;margin-top:8px;flex-basis:100%;}
+.rh-class-review .field {flex:1;min-width:210px;}
+.rh-class-hint,.rh-class-privacy {font-size:11px;color:#85919a;line-height:1.7;}
+.rh-class-privacy {display:flex;align-items:center;gap:7px;margin:15px 0 0;}
+.rh-class-preview-backdrop {position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px;background:rgba(16,28,37,.73);}
+.rh-class-preview-modal {width:min(1080px,100%);height:min(92vh,1000px);display:flex;flex-direction:column;background:#f0f2f4;border-radius:13px;overflow:hidden;}
+.rh-class-preview-modal header {display:flex;align-items:center;justify-content:space-between;gap:15px;background:#263038;color:white;padding:15px 18px;}
+.rh-class-preview-modal header strong{font-size:13px;}
+.rh-class-preview-modal header button{color:white;border:0;background:#43515a;padding:7px;border-radius:8px;cursor:pointer;}
+.rh-class-preview-modal iframe {width:100%;height:100%;border:0;flex:1;}
+.rh-class-preview-modal img {max-width:100%;max-height:calc(92vh - 60px);object-fit:contain;align-self:center;margin:auto;}
+@media(max-width:1100px){.rh-class-layout{grid-template-columns:1fr;}.rh-class-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:670px){.rh-class-fields,.rh-class-teacher-grid,.rh-class-uploads{grid-template-columns:1fr;}.rh-class-add-teacher{flex-direction:column;align-items:stretch;}.rh-classes-head .field{width:100%;}.rh-class-reminder{flex-wrap:wrap;}.rh-class-preview-backdrop{padding:0;}.rh-class-preview-modal{border-radius:0;height:100dvh;}.rh-class-metrics>div{padding:12px;}.rh-class-metrics strong{font-size:19px;}}
