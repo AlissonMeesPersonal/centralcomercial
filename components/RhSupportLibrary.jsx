@@ -548,11 +548,7 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
                 }}
               >
                 <FileText size={16} />
-                {files[item.id]
-                  ? "Abrir documento"
-                  : isSupervisor
-                    ? "Adicionar documento"
-                    : "Documento indisponível"}
+                {files[item.id] ? "Visualizar PDF" : "Consultar orientações"}
                 <ArrowUpRight size={15} />
               </button>
               <div className="rh-library-card-bottom">
@@ -703,13 +699,27 @@ export default function RhSupportLibrary({ isSupervisor = false }) {
                   </div>
                 ) : (
                   <div className="rh-library-document-empty">
-                    <FileText size={34} />
-                    <strong>Documento ainda não disponível no portal</strong>
-                    <p>
-                      {isSupervisor
-                        ? "Carregue o PDF original abaixo para disponibilizá-lo aos líderes sem sair do sistema."
-                        : "A responsável do RH ainda não adicionou este material. Consulte as orientações resumidas ou solicite o arquivo ao RH."}
-                    </p>
+                    <div className="rh-library-fallback-content">
+                      <div className="rh-library-fallback-heading">
+                        <span>GUIA DE CONSULTA • {doc.category}</span>
+                        <h3>{doc.title}</h3>
+                        <p>{doc.description}</p>
+                      </div>
+                      <h4>Principais orientações</h4>
+                      <ol>
+                        {doc.highlights.map((point, index) => (
+                          <li key={index}><span>{index + 1}</span><p>{point}</p></li>
+                        ))}
+                      </ol>
+                      <h4>Assuntos abordados</h4>
+                      <div className="rh-library-topics">{doc.topics.map(topic => <span key={topic}>{topic}</span>)}</div>
+                      <div className="rh-library-fallback-note">
+                        <Info size={17} />
+                        <p><strong>Este é um resumo para consulta.</strong> O PDF original ainda não foi importado no portal. {isSupervisor
+                          ? "Para que todos visualizem o documento completo, utilize Carregar documento abaixo ou Importar documentos originais no início desta página."
+                          : "Solicite à responsável do RH a publicação do arquivo original."}</p>
+                      </div>
+                    </div>
                   </div>
                 )}
                 {uploadError && (
