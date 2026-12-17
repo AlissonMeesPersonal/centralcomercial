@@ -569,6 +569,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                           type="button"
                           disabled={
                             !!busy ||
+                            submission?.invoice_extraction_status !== "extracted" ||
                             !files.some((f) => f.kind === "timesheet") ||
                             !files.some((f) => f.kind === "invoice")
                           }
