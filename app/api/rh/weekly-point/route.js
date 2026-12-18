@@ -43,15 +43,17 @@ export async function GET(){
    ctx.sql.query("SELECT unit_id,week_start::text AS week_start,checklist,review_date::text AS review_date,notes,status,reviewed_by,reviewed_at,updated_at FROM cc_rh_weekly_point_reviews WHERE unit_id=ANY($1::text[]) AND week_start=$2::date",[ids,week]),
    ctx.sql.query("SELECT unit_id,week_start::text AS week_start,review_date::text AS review_date,status,reviewed_by,reviewed_at FROM cc_rh_weekly_point_reviews WHERE unit_id=ANY($1::text[]) AND week_start>=$2::date-INTERVAL '77 days' AND status='completed' ORDER BY week_start DESC LIMIT 500",[ids,week]),
    ctx.sql.query("SELECT unit_id,weekly_review_weekday FROM cc_leader_unit_config WHERE unit_id=ANY($1::text[])",[ids]),
-   ctx.supervisor?ctx.sql.query(`SELECT lower(r.reviewed_by) AS email,COALESCE(MAX(m.name),lower(r.reviewed_by)) AS name,
+   ctx.sql.query(`SELECT lower(r.reviewed_by) AS email,COALESCE(MAX(m.name),lower(r.reviewed_by)) AS name,
      COUNT(*)::int AS completed,
      COUNT(*) FILTER (WHERE (r.reviewed_at AT TIME ZONE 'America/Sao_Paulo')::date <= (r.week_start + (COALESCE(c.weekly_review_weekday,5)-1)))::int AS on_time,
      MAX(r.reviewed_at) AS last_review
     FROM cc_rh_weekly_point_reviews r
     LEFT JOIN cc_leader_unit_config c ON c.unit_id=r.unit_id
-    LEFT JOIN cc_team_members m ON lower(m.email)=lower(r.reviewed_by)
+    JOIN cc_team_members m ON lower(m.email)=lower(r.reviewed_by)
+      AND m.role='lider' AND m.status='active'
+    JOIN cc_department_access da ON lower(da.email)=lower(m.email) AND da.rh=true
     WHERE r.status='completed' AND r.week_start>=$1::date-INTERVAL '77 days'
-    GROUP BY lower(r.reviewed_by) ORDER BY on_time DESC,completed DESC,name LIMIT 40`,[week]):Promise.resolve([])
+    GROUP BY lower(r.reviewed_by) ORDER BY on_time DESC,completed DESC,name LIMIT 40`,[week])
   ]);
   const confMap=new Map(configs.map(c=>[c.unit_id,Number(c.weekly_review_weekday)||5]));
   const deadlines=units.map(u=>({unitId:u.id,due:addDays(week,Math.max(1,Math.min(7,confMap.get(u.id)||5))-1)}));
