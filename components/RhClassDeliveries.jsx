@@ -238,8 +238,27 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
             ),
           ),
         ]);
+        // Melhora leitura dos pequenos textos do DANFSe em capturas JPG/PNG.
+        // Processamento inteiramente local no navegador, sem enviar imagem a serviços externos.
+        let ocrImage = input;
+        try {
+          const bitmap = await createImageBitmap(input);
+          const scale = Math.min(2.5, 2600 / Math.max(1,bitmap.width));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(bitmap.width * Math.max(1,scale));
+          canvas.height = Math.round(bitmap.height * Math.max(1,scale));
+          const context = canvas.getContext("2d", {willReadFrequently:false});
+          if(context){
+            context.filter = "grayscale(1) contrast(1.65)";
+            context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+            ocrImage = canvas;
+          }
+          bitmap.close();
+        } catch {
+          ocrImage = input;
+        }
         const result = await Promise.race([
-          worker.recognize(input),
+          worker.recognize(ocrImage),
           new Promise((_, reject) =>
             setTimeout(
               () =>
