@@ -5,6 +5,7 @@ import RhClassDeliveries from "./RhClassDeliveries";
 import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
+import RhWeeklyPoint from "./RhWeeklyPoint";
 import {
   UsersRound,
   CalendarCheck,
@@ -375,146 +376,7 @@ export default function LeaderManagement({ accessRole }) {
             <RefreshCw size={16} /> Atualizar
           </button>
         </div>
-        {tab === "rotina" && (
-          <div className="leader-overview">
-            <div>
-              <Building2 size={20} />
-              <span>Unidades no painel</span>
-              <strong>{data?.units.length || 0}</strong>
-            </div>
-            <div>
-              <CheckCircle2 size={20} />
-              <span>Ponto conferido nesta semana</span>
-              <strong>{checkedCount}</strong>
-            </div>
-            <div>
-              <Clock3 size={20} />
-              <span>Conferências pendentes</span>
-              <strong>{Math.max(0, (data?.units.length || 0) - checkedCount)}</strong>
-            </div>
-            <div>
-              <UsersRound size={20} />
-              <span>Unidades com aulas coletivas</span>
-              <strong>{classesCount}</strong>
-            </div>
-          </div>
-        )}
-        {error && (
-          <div className="validation" role="alert">
-            <AlertTriangle size={16} />
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="leader-success" role="status">
-            <CheckCircle2 size={16} />
-            {notice}
-          </div>
-        )}
-        {monthlyPending && tab === "coletivas" && (
-          <div className="rh-class-reminder" role="status">
-            <Clock3 size={19} />
-            <span>
-              <strong>Documentos mensais de aulas coletivas pendentes</strong>
-              <small>
-                Você possui entregas de folhas-ponto e notas fiscais ainda não concluídas. O
-                lembrete continuará aparecendo quando acessar a página até que todas as entregas
-                sejam realizadas.
-              </small>
-            </span>
-            {tab !== "coletivas" && (
-              <button type="button" className="btn secondary" onClick={() => setTab("coletivas")}>
-                Enviar documentos
-              </button>
-            )}
-          </div>
-        )}
-        {tab === "rotina" && (data?.units || []).some((u) => !checks.has(u.id)) && (
-          <div className="leader-weekly-alert" role="status">
-            <Clock3 size={19} />
-            <span>
-              <strong>Lembrete semanal de conferência do ponto</strong>
-              <small>
-                {(data.units || []).filter((u) => !checks.has(u.id)).length} unidade(s) ainda
-                precisam registrar a conferência desta semana. O alerta permanece até que o ponto
-                seja verificado.
-              </small>
-            </span>
-            {tab !== "rotina" && (
-              <button type="button" className="btn secondary" onClick={() => setTab("rotina")}>
-                Ver pendências
-              </button>
-            )}
-          </div>
-        )}
-        {tab === "rotina" && (
-          <div className="panel leader-panel">
-            <div className="section-title">
-              <div>
-                <h3>📌 Conferência semanal do ponto</h3>
-                <p>
-                  Semana iniciada em {data?.week?.split("-").reverse().join("/")} · Cada líder
-                  registra a conferência da sua unidade.
-                </p>
-              </div>
-              <CalendarCheck size={20} />
-            </div>
-            <div className="leader-units-list">
-              {(data?.units || []).map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  className={"leader-unit-item " + (u.id === selected ? "active" : "")}
-                  onClick={() => setSelected(u.id)}
-                >
-                  <span>
-                    <strong>{u.name || u.id}</strong>
-                    <small>{leaderByUnit.get(u.id)?.join(", ") || "Unidade atribuída"}</small>
-                  </span>
-                  <span className={"leader-status " + (checks.has(u.id) ? "done" : "pending")}>
-                    {checks.has(u.id) ? "Conferido" : "Pendente"}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {current && (
-              <div className="leader-check-card">
-                <h3>{current.name}</h3>
-                <p>
-                  Verifique os registros de entrada e saída, intervalos, faltas, justificativas e
-                  divergências antes de confirmar.
-                </p>
-                {checks.has(selected) ? (
-                  <div className="leader-checked">
-                    <CheckCircle2 size={18} /> Conferido por {checks.get(selected).reviewed_by} em{" "}
-                    {fmt(checks.get(selected).reviewed_at)}
-                  </div>
-                ) : (
-                  <>
-                    <label className="field">
-                      <span>Observações sobre a conferência (opcional)</span>
-                      <textarea
-                        value={notes}
-                        maxLength={1200}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Pendências ou pontos de atenção encontrados..."
-                      />
-                    </label>
-                    <button
-                      className="btn"
-                      disabled={saving}
-                      onClick={() =>
-                        request("POST", { action: "weekly_check", unitId: selected, notes })
-                      }
-                    >
-                      <CheckCircle2 size={16} /> Marcar ponto como conferido
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+        {tab === "rotina" && <RhWeeklyPoint supervisor={!!data?.isSupervisor} />}
         {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
         {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
