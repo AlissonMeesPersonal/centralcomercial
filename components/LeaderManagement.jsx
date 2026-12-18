@@ -506,7 +506,7 @@ export default function LeaderManagement({ accessRole }) {
         )}
         {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
-      {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
+        {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
         {tab === "config" && data?.isSupervisor && (
           <div className="panel leader-panel">
             <div className="section-title">
