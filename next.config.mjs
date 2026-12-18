@@ -47,6 +47,16 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: "/api/rh/atestados/files",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none';",
+          },
+        ],
+      },
     ];
   },
 };
