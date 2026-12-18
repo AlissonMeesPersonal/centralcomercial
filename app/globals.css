@@ -12822,3 +12822,57 @@ td small {
     transition: none;
   }
 }
+
+
+/* Gestão de RH — atestados e recepção privada */
+.rh-medical {min-width:0;}
+.rh-medical-intro {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 20px;}
+.rh-medical-intro h2 {color:#26313a;font-size:24px;margin:7px 0;}
+.rh-medical-intro p {font-size:12px;color:#7b8892;margin:0;}
+.rh-medical-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:17px;}
+.rh-medical-stats>div {display:flex;align-items:center;gap:12px;background:white;padding:17px;border:1px solid #e3e8ed;border-radius:12px;min-width:0;}
+.rh-medical-stats svg {color:#dd893d;}
+.rh-medical-stats span {flex:1;color:#77838c;font-size:11px;font-weight:700;}
+.rh-medical-stats strong {color:#26313a;font-size:23px;}
+.rh-medical-grid {display:grid;grid-template-columns:minmax(310px,.85fr) minmax(0,1.15fr);gap:17px;align-items:start;}
+.rh-medical-form,.rh-medical-list {padding:22px!important;border:1px solid #e4e9ec!important;border-radius:13px!important;min-width:0;}
+.rh-medical-form {display:flex;flex-direction:column;gap:14px;}
+.rh-medical-panel-title {display:flex;align-items:center;gap:12px;border-bottom:1px solid #ebeff2;padding-bottom:16px;margin-bottom:3px;}
+.rh-medical-panel-title>svg {flex:none;color:#df8e43;}
+.rh-medical-panel-title h3 {font-size:16px;margin:0 0 5px;}
+.rh-medical-panel-title p {font-size:11px;color:#80909b;margin:0;}
+.rh-medical .field span {font-size:11px;color:#566575;font-weight:700;}
+.rh-medical .field input,.rh-medical .field select,.rh-medical .field textarea {width:100%;margin-top:7px;color:#26323e;}
+.rh-medical .field textarea {resize:vertical;min-height:75px;}
+.rh-medical-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.rh-medical-dates .field:last-child {grid-column:1/-1;}
+.rh-medical-upload {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:19px 14px;background:#fffaf5;border:1px dashed #eac29b;border-radius:10px;color:#af7139;cursor:pointer;position:relative;}
+.rh-medical-upload strong {font-size:12px;overflow-wrap:anywhere;max-width:100%;}
+.rh-medical-upload small {font-size:10px;color:#a08b7a;}
+.rh-medical-upload input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;}
+.rh-medical-privacy {display:flex;align-items:flex-start;gap:9px;color:#7b858c;font-size:10px;line-height:1.6;margin:0;}
+.rh-medical-privacy svg {flex:none;color:#6c927e;}
+.rh-medical-send {justify-content:center;display:flex;gap:8px;align-items:center;}
+.rh-medical-filters {display:grid;grid-template-columns:1fr;gap:9px;margin:16px 0;}
+.rh-medical-filters select,.rh-medical-search {width:100%;min-height:42px;border:1px solid #e1e6eb;border-radius:9px;background:#fff;font-size:12px;color:#46545f;padding:10px;}
+.rh-medical-search {display:flex;align-items:center;gap:9px;}
+.rh-medical-search input {width:100%;background:none;border:none;outline:none;min-width:0;font-size:12px;}
+.rh-medical-records {display:flex;flex-direction:column;gap:10px;max-height:900px;overflow-y:auto;padding-right:2px;}
+.rh-medical-record {border:1px solid #e6ebee;border-radius:11px;padding:15px;background:#fcfdfd;}
+.rh-medical-record-head {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.rh-medical-record-head strong {display:block;font-size:13px;color:#2d3943;}
+.rh-medical-record-head small {display:block;margin-top:5px;color:#89949d;font-size:10px;}
+.rh-medical-badge {border-radius:30px;padding:6px 9px;font-size:10px;font-weight:750;background:#fdf1df;color:#96692f;white-space:nowrap;}
+.rh-medical-badge.approved {background:#e7f5ed;color:#34805a;}
+.rh-medical-badge.changes_requested {background:#fff1ed;color:#b95345;}
+.rh-medical-record-meta {display:flex;gap:8px 17px;flex-wrap:wrap;font-size:10px;color:#7c8993;margin:15px 0;}
+.rh-medical-record-meta b {font-weight:700;color:#4a5864;}
+.rh-medical-record-actions {display:flex;gap:9px;flex-wrap:wrap;}
+.rh-medical-record-actions .btn {display:flex;gap:7px;align-items:center;font-size:11px;}
+.rh-medical-review-box {margin-top:13px;border-top:1px solid #e9ecef;padding-top:13px;}
+.rh-medical-review-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.rh-medical-review-note {display:flex;gap:8px;background:#fff7ed;border-radius:8px;padding:10px;color:#946037;font-size:11px;line-height:1.5;}
+.rh-medical-review-note svg {flex:none;}
+.rh-medical-empty {padding:30px 12px;text-align:center;font-size:12px;color:#8896a0;}
+@media(max-width:1140px){.rh-medical-grid{grid-template-columns:1fr;}.rh-medical-records{max-height:none;}}
+@media(max-width:650px){.rh-medical-stats{grid-template-columns:1fr;}.rh-medical-dates{grid-template-columns:1fr;}.rh-medical-dates .field:last-child{grid-column:auto;}.rh-medical-form,.rh-medical-list{padding:15px!important;}.rh-medical-intro h2{font-size:21px;}.rh-medical-record-head{flex-wrap:wrap;}}
