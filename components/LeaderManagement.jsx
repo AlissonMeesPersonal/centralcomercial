@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import RhSupportLibrary from "./RhSupportLibrary";
 import RhClassDeliveries from "./RhClassDeliveries";
 import RhMedicalCertificates from "./RhMedicalCertificates";
+import RhExternalRequestForm from "./RhExternalRequestForm";
 import {
   UsersRound,
   CalendarCheck,
@@ -157,6 +158,12 @@ export default function LeaderManagement({ accessRole }) {
       label: "Atestados",
       description: "Envio e conferência pelo RH",
       icon: FileHeart,
+    },
+    {
+      id: "solicitacao-rh",
+      label: "Solicitação ao RH",
+      description: "Formulário oficial",
+      icon: FileText,
     },
     {
       id: "documentos",
@@ -506,6 +513,7 @@ export default function LeaderManagement({ accessRole }) {
         )}
         {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
+        {tab === "solicitacao-rh" && <RhExternalRequestForm />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
         {tab === "config" && data?.isSupervisor && (
           <div className="panel leader-panel">
