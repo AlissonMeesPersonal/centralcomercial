@@ -261,13 +261,14 @@ export default function LeaderManagement({ accessRole }) {
       <div className="heading-row leader-heading">
         <div>
           <div className="eyebrow">26FIT • GESTÃO DE PONTO</div>
-          <h1>Gestão de Líderes</h1>
-          <p>Conferência semanal, aulas coletivas e rotinas das unidades.</p>
+          <h1>{navigation.find(item=>item.id===tab)?.label||"Gestão de RH"}</h1>
+          <p>{navigation.find(item=>item.id===tab)?.description||"Departamento pessoal da 26fit"}</p>
         </div>
         <button className="btn secondary" onClick={refresh}>
           <RefreshCw size={16} /> Atualizar
         </button>
       </div>
+      {tab === "rotina" && (
       <div className="leader-overview">
         <div>
           <Building2 size={20} />
@@ -290,6 +291,7 @@ export default function LeaderManagement({ accessRole }) {
           <strong>{classesCount}</strong>
         </div>
       </div>
+      )}
       {error && (
         <div className="validation" role="alert">
           <AlertTriangle size={16} />
@@ -302,7 +304,7 @@ export default function LeaderManagement({ accessRole }) {
           {notice}
         </div>
       )}
-      {monthlyPending && (
+      {monthlyPending && tab === "coletivas" && (
         <div className="rh-class-reminder" role="status">
           <Clock3 size={19} />
           <span>
@@ -320,7 +322,7 @@ export default function LeaderManagement({ accessRole }) {
           )}
         </div>
       )}
-      {(data?.units || []).some((u) => !checks.has(u.id)) && (
+      {tab === "rotina" && (data?.units || []).some((u) => !checks.has(u.id)) && (
         <div className="leader-weekly-alert" role="status">
           <Clock3 size={19} />
           <span>
