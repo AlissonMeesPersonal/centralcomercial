@@ -309,7 +309,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       }));
       setAnalysisDetail(
         "Leitura concluída com " +
-          (["tesseract_ocr","tesseract_layout"].includes(result.extractionMethod)
+          (["tesseract_ocr", "tesseract_layout"].includes(result.extractionMethod)
             ? "OCR gratuito no navegador"
             : "extração de texto do PDF") +
           (result.requiresReview ? ". Resultado sujeito à confirmação da Verônica." : "."),

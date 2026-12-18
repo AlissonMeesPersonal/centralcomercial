@@ -56,20 +56,40 @@ export async function POST(request) {
     let extracted;
     try {
       if (fromBrowser) {
-        const plain = extractNationalInvoiceText(String(body.ocrText || "").slice(0, 30000),"tesseract_ocr");
+        const plain = extractNationalInvoiceText(
+          String(body.ocrText || "").slice(0, 30000),
+          "tesseract_ocr",
+        );
         const layout = extractInvoiceFromTsv(String(body.ocrTsv || "").slice(0, 600000));
         // Divergências entre os dois leitores são bloqueadas para revisão.
-        if (plain.value && layout.value &&
+        if (
+          plain.value &&
+          layout.value &&
           (plain.value.invoice_number !== layout.value.invoice_number ||
-            Math.round(plain.value.total_amount * 100) !== Math.round(layout.value.total_amount * 100))) {
-          extracted = {value:null,reason:"A leitura do texto e das posições da imagem divergiu. Solicite conferência do RH.",kind:"ocr"};
+            Math.round(plain.value.total_amount * 100) !==
+              Math.round(layout.value.total_amount * 100))
+        ) {
+          extracted = {
+            value: null,
+            reason:
+              "A leitura do texto e das posições da imagem divergiu. Solicite conferência do RH.",
+            kind: "ocr",
+          };
         } else {
-          extracted = {...(layout.value ? layout : plain.value ? plain : {
-            value:null,reason:layout.reason || plain.reason || "Leitura inconclusiva.",
-          }),kind:"ocr"};
+          extracted = {
+            ...(layout.value
+              ? layout
+              : plain.value
+                ? plain
+                : {
+                    value: null,
+                    reason: layout.reason || plain.reason || "Leitura inconclusiva.",
+                  }),
+            kind: "ocr",
+          };
         }
       } else {
-        extracted = await readInvoiceLocally(Buffer.from(doc.content, "base64"),doc.mime_type);
+        extracted = await readInvoiceLocally(Buffer.from(doc.content, "base64"), doc.mime_type);
       }
     } catch (error) {
       console.error("RH invoice reader:", error?.name || "error", error?.code || "");
