@@ -258,7 +258,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
           ocrImage = input;
         }
         const result = await Promise.race([
-          worker.recognize(ocrImage),
+          worker.recognize(ocrImage, {}, { tsv: true }),
           new Promise((_, reject) =>
             setTimeout(
               () =>
@@ -279,6 +279,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
           action: "browser_ocr",
           documentId: file.id,
           ocrText: text.slice(0, 30000),
+          ocrTsv: String(result.data?.tsv || "").slice(0, 600000),
         };
       }
       const response = await fetch("/api/rh/classes/extract", {
@@ -308,7 +309,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       }));
       setAnalysisDetail(
         "Leitura concluída com " +
-          (result.extractionMethod === "tesseract_ocr"
+          (["tesseract_ocr","tesseract_layout"].includes(result.extractionMethod)
             ? "OCR gratuito no navegador"
             : "extração de texto do PDF") +
           (result.requiresReview ? ". Resultado sujeito à confirmação da Verônica." : "."),
