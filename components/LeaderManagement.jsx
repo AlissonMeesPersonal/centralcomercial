@@ -359,6 +359,9 @@ export default function LeaderManagement({ accessRole }) {
           </button>
           <span>{navigation.find((x) => x.id === tab)?.label || "Gestão de RH"}</span>
         </div>
+        <div className="rh-vacation-alert-row">
+          <RhVacationNotifications onOpenVacation={() => selectTab("ferias")} />
+        </div>
         <div className="heading-row leader-heading">
           <div>
             <div className="eyebrow">26FIT • GESTÃO DE PONTO</div>
