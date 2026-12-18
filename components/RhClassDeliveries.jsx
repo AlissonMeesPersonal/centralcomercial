@@ -456,7 +456,8 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                     </button>
                   </div>
                   <div className="rh-class-calculation-status">
-                    <FileText size={17} /> Informe a quantidade de aulas, o valor e o número da nota fiscal. A Verônica fará a conferência final.
+                    <FileText size={17} /> Informe a quantidade de aulas, o valor e o número da nota
+                    fiscal. A Verônica fará a conferência final.
                   </div>
                   {submission?.review_note && (
                     <div className="rh-class-correction">
@@ -580,8 +581,8 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                           type="button"
                           disabled={
                             !!busy ||
-                            !(Number(draft.classCount)>0) ||
-                            !(Number(draft.invoiceAmount)>0) ||
+                            !(Number(draft.classCount) > 0) ||
+                            !(Number(draft.invoiceAmount) > 0) ||
                             !draft.invoiceNumber.trim() ||
                             !files.some((f) => f.kind === "timesheet") ||
                             !files.some((f) => f.kind === "invoice")
@@ -627,7 +628,8 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       )}
                   </div>
                   <p className="rh-class-privacy">
-                    <ShieldCheck size={15} /> Os dados fiscais e a quantidade de aulas são informados pelo líder e conferidos pela Verônica antes da aprovação.
+                    <ShieldCheck size={15} /> Os dados fiscais e a quantidade de aulas são
+                    informados pelo líder e conferidos pela Verônica antes da aprovação.
                   </p>
                 </div>
               )}

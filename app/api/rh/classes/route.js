@@ -171,10 +171,16 @@ export async function PATCH(request) {
       const reviewNote = String(body.reviewNote || "")
         .trim()
         .slice(0, 1600);
-      if (status === "approved" &&
-          (!submission.invoice_number || Number(submission.invoice_amount) <= 0 ||
-            Number(submission.class_count) <= 0)) {
-        return respond({ error: "Confira os dados da nota fiscal e as aulas antes de aprovar." },422);
+      if (
+        status === "approved" &&
+        (!submission.invoice_number ||
+          Number(submission.invoice_amount) <= 0 ||
+          Number(submission.class_count) <= 0)
+      ) {
+        return respond(
+          { error: "Confira os dados da nota fiscal e as aulas antes de aprovar." },
+          422,
+        );
       }
       if (status === "changes_requested" && !reviewNote)
         return respond({ error: "Informe o motivo da correção." }, 422);
@@ -241,8 +247,11 @@ export async function PATCH(request) {
     const invoiceNumber = String(body.invoiceNumber || "")
       .trim()
       .slice(0, 80);
-    if(body.action === "submit" && (classes<=0 || amount<=0 || !invoiceNumber))
-      return respond({error:"Informe a quantidade de aulas, o valor e o número da nota fiscal."},422);
+    if (body.action === "submit" && (classes <= 0 || amount <= 0 || !invoiceNumber))
+      return respond(
+        { error: "Informe a quantidade de aulas, o valor e o número da nota fiscal." },
+        422,
+      );
     if (body.action === "submit") {
       const counts = await ctx.sql.query(
         "SELECT kind,count(*)::int AS amount FROM cc_rh_class_documents WHERE submission_id=$1 GROUP BY kind",
@@ -266,7 +275,7 @@ export async function PATCH(request) {
       [
         submission.id,
         classes,
-        Math.round(amount*100)/100,
+        Math.round(amount * 100) / 100,
         invoiceNumber,
         notes,
         newStatus,
