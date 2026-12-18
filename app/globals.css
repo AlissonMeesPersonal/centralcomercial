@@ -13147,3 +13147,21 @@ td small {
     flex-wrap: wrap;
   }
 }
+
+
+/* Formulário oficial do RH incorporado ao painel */
+.rh-external-request {min-width:0;}
+.rh-external-request-heading {display:flex;align-items:center;gap:15px;flex-wrap:wrap;background:#fff;border:1px solid #e5e9ed;border-radius:15px;padding:19px 22px;margin:0 0 15px;}
+.rh-external-request-icon {width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:#fff1e5;color:#d77d3a;flex:none;}
+.rh-external-request-heading>div:nth-child(2){flex:1;min-width:230px;}
+.rh-external-request-heading h2 {font-size:22px;margin:5px 0 6px;color:#26313a;}
+.rh-external-request-heading p {color:#78848c;font-size:12px;margin:0;}
+.rh-external-request-heading .btn {display:inline-flex;align-items:center;gap:8px;text-decoration:none;}
+.rh-external-request-notice {display:flex;align-items:flex-start;gap:11px;background:#eff5f6;border:1px solid #dae5e8;border-radius:11px;color:#596873;padding:14px 17px;margin-bottom:15px;}
+.rh-external-request-notice svg {flex:none;color:#658a95;margin-top:1px;}
+.rh-external-request-notice p {margin:0;font-size:11px;line-height:1.65;}
+.rh-external-request-frame {min-height:720px;border:1px solid #e4e9eb;border-radius:14px;background:white;overflow:hidden;}
+.rh-external-request-frame iframe {display:block;width:100%;height:min(1150px,calc(100dvh + 320px));min-height:720px;border:0;}
+.rh-external-request-foot {display:flex;align-items:center;gap:8px;color:#7c8b95;font-size:11px;line-height:1.5;margin:13px 2px 0;}
+.rh-external-request-foot svg {flex:none;}
+@media(max-width:700px){.rh-external-request-heading{padding:16px;}.rh-external-request-heading .btn{width:100%;justify-content:center;}.rh-external-request-frame iframe{min-height:750px;}}
