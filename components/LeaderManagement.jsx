@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RhSupportLibrary from "./RhSupportLibrary";
 import RhClassDeliveries from "./RhClassDeliveries";
+import RhMedicalCertificates from "./RhMedicalCertificates";
 import {
   UsersRound,
   CalendarCheck,
@@ -20,6 +21,7 @@ import {
   ChevronRight,
   BookOpen,
   ClipboardCheck,
+  FileHeart,
 } from "lucide-react";
 
 const MANUALS =
@@ -149,6 +151,12 @@ export default function LeaderManagement({ accessRole }) {
       label: "Aulas coletivas",
       description: "Folhas-ponto e notas fiscais",
       icon: CalendarCheck,
+    },
+    {
+      id: "atestados",
+      label: "Atestados",
+      description: "Envio e conferência pelo RH",
+      icon: FileHeart,
     },
     {
       id: "documentos",
@@ -497,7 +505,8 @@ export default function LeaderManagement({ accessRole }) {
           </div>
         )}
         {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
-        {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
+        {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
+      {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
         {tab === "config" && data?.isSupervisor && (
           <div className="panel leader-panel">
             <div className="section-title">
