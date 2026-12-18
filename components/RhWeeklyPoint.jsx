@@ -124,7 +124,7 @@ export default function RhWeeklyPoint({onPendingChange,supervisor=false}){
     </>}
    </section>
   </div>
-  {supervisor&&<section className="panel rh-weekly-ranking">
+  {<section className="panel rh-weekly-ranking">
     <div className="rh-weekly-ranking-head"><Trophy size={22}/><div><h3>Ranking de conferência dos líderes</h3>
      <p>Últimas 12 semanas • prioriza conferências concluídas dentro do prazo.</p></div></div>
     <div className="rh-weekly-ranking-list">{(data?.ranking||[]).map((leader,index)=><div className="rh-weekly-ranked" key={leader.email}>
