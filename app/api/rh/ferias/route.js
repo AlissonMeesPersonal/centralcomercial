@@ -38,7 +38,7 @@ async function sendEmail({to,event,unit,employee,start,end,reason}){
 async function notify(ctx,request,event) {
  let recipients=[];
  if(event==="submitted") {
-  const people=await ctx.sql.query("SELECT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(s.email)=lower(m.email) WHERE m.status='active' AND m.role<>'lider'");
+  const people=await ctx.sql.query("SELECT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(s.email)=lower(m.email) WHERE m.status='active' AND m.role<>'lider' UNION SELECT email FROM cc_hidden_developers");
   recipients=[...new Set(people.map(x=>x.email.toLowerCase()))];
  } else {
   recipients=[request.submitted_by.toLowerCase()];
