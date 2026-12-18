@@ -171,14 +171,10 @@ export async function PATCH(request) {
       const reviewNote = String(body.reviewNote || "")
         .trim()
         .slice(0, 1600);
-      if (status === "approved" && submission.invoice_extraction_status !== "extracted") {
-        return respond(
-          {
-            error:
-              "O valor e o número da nota ainda precisam ser conferidos pelo RH antes da aprovação.",
-          },
-          422,
-        );
+      if (status === "approved" &&
+          (!submission.invoice_number || Number(submission.invoice_amount) <= 0 ||
+            Number(submission.class_count) <= 0)) {
+        return respond({ error: "Confira os dados da nota fiscal e as aulas antes de aprovar." },422);
       }
       if (status === "changes_requested" && !reviewNote)
         return respond({ error: "Informe o motivo da correção." }, 422);
@@ -245,31 +241,8 @@ export async function PATCH(request) {
     const invoiceNumber = String(body.invoiceNumber || "")
       .trim()
       .slice(0, 80);
-    if (body.action === "submit" && submission.invoice_extraction_status === "extracted") {
-      const teacherRate = await ctx.sql.query(
-        "SELECT class_rate FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",
-        [submission.teacher_id, submission.unit_id],
-      );
-      const rate = Number(submission.class_rate_applied || teacherRate[0]?.class_rate || 0);
-      const valueCents = Math.round(amount * 100),
-        rateCents = Math.round(rate * 100);
-      if (!rateCents || valueCents % rateCents !== 0 || classes !== valueCents / rateCents)
-        return respond(
-          {
-            error:
-              "A nota não corresponde a um número inteiro de aulas pelo valor cadastrado. Encaminhe ao RH para conferência.",
-          },
-          422,
-        );
-      if (
-        Math.abs(amount - Number(submission.invoice_amount)) > 0.001 ||
-        invoiceNumber !== submission.invoice_number
-      )
-        return respond(
-          { error: "O valor e número extraídos devem ser preservados na entrega." },
-          422,
-        );
-    }
+    if(body.action === "submit" && (classes<=0 || amount<=0 || !invoiceNumber))
+      return respond({error:"Informe a quantidade de aulas, o valor e o número da nota fiscal."},422);
     if (body.action === "submit") {
       const counts = await ctx.sql.query(
         "SELECT kind,count(*)::int AS amount FROM cc_rh_class_documents WHERE submission_id=$1 GROUP BY kind",
@@ -288,21 +261,13 @@ export async function PATCH(request) {
         : submission.status === "changes_requested"
           ? "changes_requested"
           : "draft";
-    // Valores fiscais sempre vêm da extração registrada no servidor.
-    // Se não foi possível ler a nota, a entrega segue para conferência manual,
-    // sem inventar valor ou quantidade de aulas.
-    const verified =
-      submission.invoice_extraction_status === "extracted" ||
-      (submission.invoice_extraction_status === "needs_review" &&
-        Number(submission.invoice_amount) > 0 &&
-        Boolean(submission.invoice_number));
     const rows = await ctx.sql.query(
-      "UPDATE cc_rh_class_submissions SET class_count=$2,invoice_amount=$3,invoice_number=$4,notes=$5,status=$6,submitted_by=CASE WHEN $6='submitted' THEN $7 ELSE submitted_by END,submitted_at=CASE WHEN $6='submitted' THEN now() ELSE submitted_at END,updated_at=now() WHERE id=$1 RETURNING *",
+      "UPDATE cc_rh_class_submissions SET class_count=$2,invoice_amount=$3,invoice_number=$4,notes=$5,status=$6,submitted_by=CASE WHEN $6='submitted' THEN $7 ELSE submitted_by END,submitted_at=CASE WHEN $6='submitted' THEN now() ELSE submitted_at END,invoice_extraction_status='manual_entry',invoice_extraction_note='Dados informados pelo líder; aguardando conferência do RH.',updated_at=now() WHERE id=$1 RETURNING *",
       [
         submission.id,
-        verified ? Number(submission.class_count) : 0,
-        verified ? Number(submission.invoice_amount) : 0,
-        verified ? submission.invoice_number : "",
+        classes,
+        Math.round(amount*100)/100,
+        invoiceNumber,
         notes,
         newStatus,
         ctx.access.email,
