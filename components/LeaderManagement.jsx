@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import RhSupportLibrary from "./RhSupportLibrary";
 import RhClassDeliveries from "./RhClassDeliveries";
 import RhMedicalCertificates from "./RhMedicalCertificates";
-import RhExternalRequestForm from "./RhExternalRequestForm";
+import RhVacationRequests from "./RhVacationRequests";
+import RhVacationNotifications from "./RhVacationNotifications";
 import {
   UsersRound,
   CalendarCheck,
@@ -160,9 +161,9 @@ export default function LeaderManagement({ accessRole }) {
       icon: FileHeart,
     },
     {
-      id: "solicitacao-rh",
-      label: "Solicitação ao RH",
-      description: "Formulário oficial",
+      id: "ferias",
+      label: "Solicitação de férias",
+      description: "Pedidos e aprovações",
       icon: FileText,
     },
     {
@@ -513,7 +514,7 @@ export default function LeaderManagement({ accessRole }) {
         )}
         {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
-        {tab === "solicitacao-rh" && <RhExternalRequestForm />}
+        {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
         {tab === "config" && data?.isSupervisor && (
           <div className="panel leader-panel">
