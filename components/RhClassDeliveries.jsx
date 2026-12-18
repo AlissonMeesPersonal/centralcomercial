@@ -205,7 +205,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
         [...files]
           .filter((item) => item.kind === "invoice")
           .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
-      if (file && /\\.(png|jpe?g|webp)$/i.test(file.filename)) {
+      if (file && /\.(png|jpe?g|webp)$/i.test(file.filename)) {
         setAnalysisDetail("Lendo a imagem neste computador, sem enviar para uma API paga...");
         let input = localFile;
         if (!input) {
