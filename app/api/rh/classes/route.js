@@ -110,6 +110,24 @@ export async function POST(request) {
       );
       return respond({ teacher: rows[0] }, 201);
     }
+    if (body.action === "teacher_status") {
+      if (!isUuid(body.teacherId) || typeof body.active !== "boolean")
+        return respond({ error: "Professor ou situação inválida." }, 422);
+      const rows = await ctx.sql.query(
+        "UPDATE cc_rh_class_teachers SET active=$3 WHERE id=$1 AND unit_id=$2 AND active IS DISTINCT FROM $3 RETURNING id,unit_id,teacher_name,active,class_rate",
+        [body.teacherId, unitId, body.active],
+      );
+      if (!rows.length) {
+        const exists = await ctx.sql.query(
+          "SELECT id,active FROM cc_rh_class_teachers WHERE id=$1 AND unit_id=$2",
+          [body.teacherId, unitId],
+        );
+        if (!exists.length) return respond({ error: "Professor não pertence à unidade." }, 404);
+        return respond({ teacher: exists[0], unchanged: true });
+      }
+      // A inativação não apaga o cadastro, valores ou entregas de competências anteriores.
+      return respond({ teacher: rows[0], ok: true });
+    }
     if (body.action === "rate") {
       if (!isUuid(body.teacherId)) return respond({ error: "Professor inválido." }, 422);
       const rate = Number(body.classRate);
