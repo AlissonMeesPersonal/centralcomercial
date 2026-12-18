@@ -194,153 +194,6 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     );
     return result?.submissionId;
   }
-  async function analyzeDocument(submissionId, invoiceDocument = null, localFile = null) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45000);
-    let worker = null;
-    try {
-      let body = { submissionId };
-      const file =
-        invoiceDocument ||
-        [...files]
-          .filter((item) => item.kind === "invoice")
-          .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
-      if (file && /\.(png|jpe?g|webp)$/i.test(file.filename)) {
-        setAnalysisDetail("Lendo a imagem neste computador, sem enviar para uma API paga...");
-        let input = localFile;
-        if (!input) {
-          const response = await fetch("/api/rh/classes/files?id=" + encodeURIComponent(file.id), {
-            credentials: "same-origin",
-            cache: "no-store",
-            signal: controller.signal,
-          });
-          if (!response.ok)
-            throw new Error("Não foi possível abrir a imagem anexada para análise.");
-          input = await response.blob();
-        }
-        const { createWorker } = await import("tesseract.js");
-        // Executa WebWorker no navegador; não inicia o worker Node incompatível do Vercel.
-        worker = await Promise.race([
-          createWorker("por", 1, {
-            workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
-            langPath: "https://tessdata.projectnaptha.com/4.0.0",
-            corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0",
-          }),
-          new Promise((_, reject) =>
-            setTimeout(
-              () =>
-                reject(
-                  new Error(
-                    "Não foi possível iniciar o OCR gratuito no navegador. Verifique a conexão ou envie para conferência.",
-                  ),
-                ),
-              30000,
-            ),
-          ),
-        ]);
-        // Melhora leitura dos pequenos textos do DANFSe em capturas JPG/PNG.
-        // Processamento inteiramente local no navegador, sem enviar imagem a serviços externos.
-        let ocrImage = input;
-        try {
-          const bitmap = await createImageBitmap(input);
-          const scale = Math.min(2.5, 2600 / Math.max(1, bitmap.width));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(bitmap.width * Math.max(1, scale));
-          canvas.height = Math.round(bitmap.height * Math.max(1, scale));
-          const context = canvas.getContext("2d", { willReadFrequently: false });
-          if (context) {
-            context.filter = "grayscale(1) contrast(1.65)";
-            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            ocrImage = canvas;
-          }
-          bitmap.close();
-        } catch {
-          ocrImage = input;
-        }
-        const result = await Promise.race([
-          worker.recognize(ocrImage, {}, { tsv: true }),
-          new Promise((_, reject) =>
-            setTimeout(
-              () =>
-                reject(
-                  new Error("A análise da imagem excedeu o tempo limite. Envie para conferência."),
-                ),
-              35000,
-            ),
-          ),
-        ]);
-        const text = String(result.data?.text || "");
-        if (text.trim().length < 30)
-          throw new Error(
-            "Não foi possível reconhecer texto suficiente na imagem. Envie para a Verônica conferir.",
-          );
-        body = {
-          submissionId,
-          action: "browser_ocr",
-          documentId: file.id,
-          ocrText: text.slice(0, 30000),
-          ocrTsv: String(result.data?.tsv || "").slice(0, 600000),
-        };
-      }
-      const response = await fetch("/api/rh/classes/extract", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-      const raw = await response.text();
-      let result;
-      try {
-        result = JSON.parse(raw);
-      } catch {
-        throw new Error(
-          response.status >= 500
-            ? "O serviço de leitura não respondeu corretamente. O arquivo continua salvo."
-            : "Resposta inesperada do servidor. Envie para conferência do RH.",
-        );
-      }
-      if (!response.ok) throw new Error(result.error || "Leitura não concluída.");
-      setDraft((d) => ({
-        ...d,
-        classCount: String(result.classCount ?? ""),
-        invoiceAmount: String(result.invoiceAmount ?? ""),
-        invoiceNumber: result.invoiceNumber || "",
-      }));
-      setAnalysisDetail(
-        "Leitura concluída com " +
-          (["tesseract_ocr", "tesseract_layout"].includes(result.extractionMethod)
-            ? "OCR gratuito no navegador"
-            : "extração de texto do PDF") +
-          (result.requiresReview ? ". Resultado sujeito à confirmação da Verônica." : "."),
-      );
-      await load();
-      setMessage(
-        result.exact
-          ? "Nota identificada: " +
-              currency(result.invoiceAmount) +
-              " ÷ " +
-              currency(result.classRate) +
-              " = " +
-              result.classCount +
-              " aula(s)."
-          : "Nota identificada, mas a quantidade de aulas precisa de conferência do RH.",
-      );
-      return result;
-    } catch (e) {
-      const message =
-        e.name === "AbortError"
-          ? "A análise excedeu o tempo de resposta. O documento está salvo para conferência."
-          : e.message || "Erro na leitura do documento.";
-      setError(message);
-      setAnalysisDetail("A leitura não foi concluída: " + message);
-      setMessage("");
-      return null;
-    } finally {
-      clearTimeout(timeout);
-      if (worker) void worker.terminate().catch(() => {});
-    }
-  }
   async function upload(kind, event) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -357,26 +210,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     form.append("kind", kind);
     form.append("file", file);
     const uploaded = await act("/api/rh/classes/files", "POST", form, "Documento anexado.");
-    if (uploaded && kind === "invoice") {
-      setBusy("extract");
-      setMessage("Lendo a nota fiscal para identificar número e valor…");
-      try {
-        await analyzeDocument(id, uploaded.document, file);
-      } finally {
-        setBusy("");
-      }
-    }
-  }
-  async function reanalyze() {
-    if (!submission?.id) return;
-    setBusy("extract");
-    setError("");
-    setMessage("Analisando número e valor da nota fiscal…");
-    try {
-      await analyzeDocument(submission.id);
-    } finally {
-      setBusy("");
-    }
+    if (uploaded) setMessage("Documento anexado. Informe as aulas e os dados da nota fiscal.");
   }
   async function save(action) {
     let id = submission?.id;
@@ -622,113 +456,8 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                     </button>
                   </div>
                   <div className="rh-class-calculation-status">
-                    {submission?.invoice_extraction_status === "extracted" ? (
-                      <>
-                        <CheckCircle2 size={17} /> Nota lida automaticamente.{" "}
-                        {currency(submission.invoice_amount)} ÷{" "}
-                        {currency(submission.class_rate_applied || teacher.class_rate)} ={" "}
-                        <strong>{submission.class_count} aulas</strong>.
-                      </>
-                    ) : submission?.invoice_extraction_status === "needs_review" ? (
-                      <>
-                        <AlertTriangle size={17} />
-                        {Number(submission.invoice_amount) > 0 && submission.invoice_number ? (
-                          <>
-                            Dados sugeridos: nota nº {submission.invoice_number},{" "}
-                            {currency(submission.invoice_amount)},{" "}
-                            {Number(submission.class_count) > 0
-                              ? submission.class_count + " aula(s). "
-                              : "quantidade de aulas não confirmada. "}
-                            A Verônica deverá validar o documento original.
-                          </>
-                        ) : (
-                          <>
-                            Não foi possível identificar os dados da nota com segurança. O documento
-                            pode ser enviado para conferência.
-                          </>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        {files.some((f) => f.kind === "invoice")
-                          ? "Nota anexada, mas sem dados confirmados. Clique em “Analisar novamente a nota fiscal” e verifique o aviso abaixo."
-                          : "Anexe a nota fiscal para calcular o total de aulas automaticamente."}
-                      </>
-                    )}
+                    <FileText size={17} /> Informe a quantidade de aulas, o valor e o número da nota fiscal. A Verônica fará a conferência final.
                   </div>
-                  {analysisDetail && (
-                    <p className="rh-class-analysis-feedback" role="status">
-                      {analysisDetail}
-                    </p>
-                  )}
-                  {submission && files.some((f) => f.kind === "invoice") && editable && (
-                    <button
-                      type="button"
-                      className="btn secondary rh-class-reanalyze"
-                      disabled={!!busy}
-                      onClick={reanalyze}
-                    >
-                      <RefreshCw size={16} />{" "}
-                      {busy === "extract"
-                        ? "Analisando nota..."
-                        : "Analisar novamente a nota fiscal"}
-                    </button>
-                  )}
-                  {supervisor &&
-                    submission &&
-                    submission.status === "submitted" &&
-                    submission.invoice_extraction_status !== "extracted" && (
-                      <div className="rh-class-manual-verification">
-                        <strong>Conferência fiscal pela Verônica</strong>
-                        <p>
-                          A leitura automática não foi concluída. Confira a nota anexada e confirme
-                          os dados abaixo para calcular as aulas.
-                        </p>
-                        <div className="rh-class-fields">
-                          <label className="field">
-                            <span>Valor total da nota (R$)</span>
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0.01"
-                              value={rhInvoiceAmount}
-                              onChange={(e) => setRhInvoiceAmount(e.target.value)}
-                            />
-                          </label>
-                          <label className="field">
-                            <span>Número da nota fiscal</span>
-                            <input
-                              type="text"
-                              maxLength={80}
-                              value={rhInvoiceNumber}
-                              onChange={(e) => setRhInvoiceNumber(e.target.value)}
-                            />
-                          </label>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn secondary"
-                          disabled={
-                            !!busy || !rhInvoiceNumber.trim() || !(Number(rhInvoiceAmount) > 0)
-                          }
-                          onClick={() =>
-                            act(
-                              "/api/rh/classes",
-                              "PATCH",
-                              {
-                                action: "confirm_invoice",
-                                submissionId: submission.id,
-                                invoiceNumber: rhInvoiceNumber,
-                                invoiceAmount: Number(rhInvoiceAmount),
-                              },
-                              "Nota conferida e aulas calculadas.",
-                            )
-                          }
-                        >
-                          Confirmar nota e calcular aulas
-                        </button>
-                      </div>
-                    )}
                   {submission?.review_note && (
                     <div className="rh-class-correction">
                       <AlertTriangle size={17} /> Parecer RH: {submission.review_note}
@@ -736,35 +465,35 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                   )}
                   <div className="rh-class-fields">
                     <label className="field">
-                      <span>Aulas calculadas automaticamente</span>
+                      <span>Quantidade de aulas realizadas *</span>
                       <input
                         type="number"
-                        min="0"
+                        min="1"
                         max="500"
                         step="1"
-                        disabled
+                        disabled={!editable}
                         value={draft.classCount}
                         onChange={(e) => setDraft((d) => ({ ...d, classCount: e.target.value }))}
                         placeholder="Ex.: 12"
                       />
                     </label>
                     <label className="field">
-                      <span>Valor extraído da nota (R$)</span>
+                      <span>Valor total da nota fiscal (R$) *</span>
                       <input
                         type="number"
-                        min="0"
+                        min="0.01"
                         max="1000000"
                         step="0.01"
-                        disabled
+                        disabled={!editable}
                         value={draft.invoiceAmount}
                         onChange={(e) => setDraft((d) => ({ ...d, invoiceAmount: e.target.value }))}
-                        placeholder="Ex.: 864,00"
+                        placeholder="Ex.: 864.00"
                       />
                     </label>
                     <label className="field">
-                      <span>Número extraído da nota fiscal</span>
+                      <span>Número da nota fiscal *</span>
                       <input
-                        disabled
+                        disabled={!editable}
                         maxLength={80}
                         value={draft.invoiceNumber}
                         onChange={(e) => setDraft((d) => ({ ...d, invoiceNumber: e.target.value }))}
@@ -851,6 +580,9 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                           type="button"
                           disabled={
                             !!busy ||
+                            !(Number(draft.classCount)>0) ||
+                            !(Number(draft.invoiceAmount)>0) ||
+                            !draft.invoiceNumber.trim() ||
                             !files.some((f) => f.kind === "timesheet") ||
                             !files.some((f) => f.kind === "invoice")
                           }
@@ -895,8 +627,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                       )}
                   </div>
                   <p className="rh-class-privacy">
-                    <ShieldCheck size={15} /> A leitura da nota é automatizada, mas os dados e a
-                    correspondência com a folha-ponto dependem da conferência do RH.
+                    <ShieldCheck size={15} /> Os dados fiscais e a quantidade de aulas são informados pelo líder e conferidos pela Verônica antes da aprovação.
                   </p>
                 </div>
               )}
