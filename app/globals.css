@@ -13252,3 +13252,85 @@ td small {
     min-height: 750px;
   }
 }
+
+
+/* Solicitação de férias / aprovação RH */
+.rh-vacations{min-width:0;}
+.rh-vacation-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:18px;}
+.rh-vacation-heading h2{font-size:24px;margin:7px 0;color:#29343c;}
+.rh-vacation-heading p{font-size:12px;color:#74838d;margin:0;}
+.rh-vacation-heading .btn{display:flex;align-items:center;gap:8px;}
+.rh-vacation-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 18px;}
+.rh-vacation-metrics>div{display:flex;gap:12px;align-items:center;min-width:0;padding:18px;border:1px solid #e4e8ec;background:white;border-radius:12px;}
+.rh-vacation-metrics svg{color:#cf8144;flex:none;}
+.rh-vacation-metrics span{font-size:11px;color:#74808b;flex:1;}
+.rh-vacation-metrics strong{font-size:22px;color:#28353d;}
+.rh-vacation-grid{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);gap:17px;align-items:start;}
+.rh-vacation-form,.rh-vacation-list{min-width:0;padding:22px!important;border:1px solid #e5eaee!important;border-radius:14px!important;}
+.rh-vacation-form{display:flex;flex-direction:column;gap:14px;}
+.rh-vacation-cardtitle{display:flex;align-items:center;gap:12px;padding-bottom:16px;margin-bottom:4px;border-bottom:1px solid #e8ecef;}
+.rh-vacation-cardtitle svg{flex:none;color:#df8745;}
+.rh-vacation-cardtitle h3{font-size:15px;margin:0 0 4px;}
+.rh-vacation-cardtitle p{font-size:11px;color:#81909a;margin:0;}
+.rh-vacation-form .field>span{font-size:11px;font-weight:700;color:#61717d;}
+.rh-vacation-form .field input,.rh-vacation-form .field select,.rh-vacation-form .field textarea{width:100%;margin-top:7px;color:#293943;}
+.rh-vacation-form .field textarea{resize:vertical;min-height:76px;}
+.rh-vacation-dategrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.rh-vacation-days{display:flex;align-items:center;gap:9px;border:1px solid #e6eddf;background:#f3f7ed;color:#64804b;padding:11px 12px;border-radius:9px;font-size:12px;font-weight:700;}
+.rh-vacation-days svg{flex:none;}
+.rh-vacation-privacy{display:flex;align-items:flex-start;gap:8px;color:#818d96;font-size:10px;line-height:1.6;margin:0;}
+.rh-vacation-privacy svg{color:#65937c;flex:none;}
+.rh-vacation-send{display:flex;justify-content:center;align-items:center;gap:9px;}
+.rh-vacation-filters{display:flex;gap:9px;flex-wrap:wrap;margin:17px 0;}
+.rh-vacation-filters label{display:flex;align-items:center;gap:7px;border:1px solid #e0e6ea;border-radius:9px;padding:10px;flex:1;min-width:160px;}
+.rh-vacation-filters input{border:0;background:transparent;outline:0;min-width:0;width:100%;font-size:12px;}
+.rh-vacation-filters select{border:1px solid #e0e6ea;border-radius:9px;background:white;color:#53636e;font-size:12px;padding:10px;}
+.rh-vacation-empty{font-size:12px;color:#83919b;text-align:center;padding:25px;}
+.rh-vacation-records{display:flex;flex-direction:column;gap:11px;max-height:1000px;overflow-y:auto;}
+.rh-vacation-record{background:#fff;border:1px solid #e6eaed;border-radius:11px;padding:16px;}
+.rh-vacation-record-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.rh-vacation-record-top strong{display:block;font-size:13px;color:#2d3a43;}
+.rh-vacation-record-top small{display:block;margin-top:5px;font-size:10px;color:#85929c;}
+.rh-vacation-state{border-radius:20px;padding:6px 9px;font-size:10px;font-weight:700;color:#976c37;background:#fff3e1;white-space:nowrap;}
+.rh-vacation-state.approved{background:#e8f5eb;color:#40845c;}
+.rh-vacation-state.rejected{background:#fff0ed;color:#b85245;}
+.rh-vacation-record-dates{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#f7f9fa;border-radius:8px;padding:11px;margin-top:14px;color:#607382;font-size:11px;}
+.rh-vacation-record-dates svg{color:#e38a42;}
+.rh-vacation-record-dates strong{color:#384a55;}
+.rh-vacation-record-meta{display:flex;flex-wrap:wrap;gap:8px 17px;color:#8a949b;font-size:10px;margin:12px 0;}
+.rh-vacation-notes{font-size:11px;color:#64727d;line-height:1.6;margin:0 0 10px;}
+.rh-vacation-decision{display:flex;flex-direction:column;gap:7px;padding:12px;background:#eef8f1;border-radius:8px;color:#4c7c58;font-size:11px;line-height:1.5;}
+.rh-vacation-decision.rejected{background:#fff3ef;color:#a6584b;}
+.rh-vacation-decision strong{font-size:12px;}
+.rh-vacation-decision small{font-size:10px;}
+.rh-vacation-approval{margin-top:15px;border-top:1px solid #e9ecef;padding-top:13px;}
+.rh-vacation-approval>.btn{font-size:11px;}
+.rh-vacation-approval .field textarea{margin-top:6px;width:100%;resize:vertical;}
+.rh-vacation-approval-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.rh-vacation-approval-buttons .btn{display:flex;gap:6px;align-items:center;}
+.rh-vacation-alert-row{display:flex;justify-content:flex-end;margin-bottom:10px;}
+.rh-vacation-bell-area{position:relative;z-index:20;}
+.rh-vacation-bell{display:flex;align-items:center;gap:9px;border:1px solid #e1e6e9;border-radius:10px;background:#fff;padding:10px 14px;color:#485b68;cursor:pointer;font-weight:700;font-size:12px;}
+.rh-vacation-bell strong{display:grid;place-items:center;min-width:20px;height:20px;border-radius:30px;background:#e78044;color:#fff;padding:0 4px;font-size:10px;}
+.rh-vacation-popover{position:absolute;right:0;top:calc(100% + 8px);width:min(390px,calc(100vw - 24px));max-height:450px;overflow:hidden;display:flex;flex-direction:column;background:#fff;border:1px solid #e0e7eb;border-radius:13px;box-shadow:0 15px 45px #19293424;z-index:70;}
+.rh-vacation-popover header{display:flex;justify-content:space-between;align-items:center;padding:15px;border-bottom:1px solid #eef1f2;}
+.rh-vacation-popover header strong{font-size:13px;}
+.rh-vacation-popover header button{border:0;background:none;cursor:pointer;color:#556875;}
+.rh-vacation-popover>div{overflow:auto;}
+.rh-vacation-notification{width:100%;display:flex;align-items:flex-start;gap:11px;text-align:left;background:#fff;border:0;border-bottom:1px solid #eff2f5;padding:14px;cursor:pointer;color:#596875;}
+.rh-vacation-notification.unread{background:#fff8ef;}
+.rh-vacation-notification>svg{color:#d67d42;flex:none;}
+.rh-vacation-notification span{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.rh-vacation-notification strong{font-size:11px;color:#354650;}
+.rh-vacation-notification small,.rh-vacation-notification em{font-size:10px;color:#77838d;overflow-wrap:anywhere;font-style:normal;}
+.rh-vacation-notification-empty{padding:17px;color:#7e8b94;font-size:12px;}
+.rh-vacation-clear{border:0;background:#f8f9fa;padding:12px;color:#587080;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:11px;}
+.rh-vacation-toast{position:fixed;bottom:26px;right:26px;max-width:min(390px,calc(100vw - 30px));z-index:110;display:flex;align-items:flex-start;gap:13px;padding:16px;background:#fff;border:1px solid #f0d5b8;border-left:4px solid #e58c46;border-radius:13px;box-shadow:0 15px 40px #1c2c3640;color:#405160;}
+.rh-vacation-toast>svg{flex:none;color:#dc8241;}
+.rh-vacation-toast>div{display:flex;flex-direction:column;gap:6px;}
+.rh-vacation-toast strong{font-size:12px;}
+.rh-vacation-toast small{font-size:11px;}
+.rh-vacation-toast>div button{border:0;background:none;text-align:left;color:#c66f31;padding:2px 0;font-weight:750;cursor:pointer;font-size:11px;}
+.rh-vacation-toast-x{border:0;background:none;color:#7c8890;cursor:pointer;margin-left:auto;}
+@media(max-width:1130px){.rh-vacation-grid{grid-template-columns:1fr;}.rh-vacation-records{max-height:none;}}
+@media(max-width:650px){.rh-vacation-metrics{grid-template-columns:1fr;}.rh-vacation-dategrid{grid-template-columns:1fr;}.rh-vacation-form,.rh-vacation-list{padding:15px!important;}.rh-vacation-heading h2{font-size:21px;}.rh-vacation-toast{right:12px;bottom:12px;}}
