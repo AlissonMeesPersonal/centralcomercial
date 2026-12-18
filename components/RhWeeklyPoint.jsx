@@ -37,7 +37,7 @@ export default function RhWeeklyPoint({onPendingChange,supervisor=false}){
   onPendingChange?.(pending.length);
   if(!initializedWeek.current||initializedWeek.current!==result.week){
     initializedWeek.current=result.week;
-    if(pending.length)setDialog(true);
+    if(pending.length&&!result.supervisor)setDialog(true);
   }else if(pending.length===0){setDialog(false);}
   return result;
  },[onPendingChange]);
