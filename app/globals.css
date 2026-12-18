@@ -14181,3 +14181,21 @@ td small {
     flex-wrap: wrap;
   }
 }
+
+
+/* RH – gestão do cadastro de professores de aulas coletivas */
+.rh-class-teacher-management{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:9px 13px;padding:11px 0 15px;}
+.rh-class-teacher-management .btn{display:inline-flex;align-items:center;gap:8px;font-size:11px;}
+.rh-class-teacher-management small{font-size:10px;line-height:1.5;color:#8896a1;}
+.rh-class-deactivate{color:#a7514b!important;border-color:#ead3d0!important;background:#fff8f7!important;}
+.rh-class-deactivate:hover{background:#fff0ed!important;}
+.rh-class-inactive-section{margin-top:12px;border:1px solid #e7eaed;border-radius:11px;background:#f8fafb;overflow:hidden;}
+.rh-class-inactive-toggle{display:flex;align-items:center;gap:9px;width:100%;padding:12px 14px;border:0;background:transparent;text-align:left;color:#667682;font-size:12px;font-weight:750;cursor:pointer;}
+.rh-class-inactive-toggle>span{margin-left:auto;font-size:10px;color:#8a929c;font-weight:600;}
+.rh-class-inactive-list{display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;}
+.rh-class-inactive-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;background:#fff;border:1px solid #e7ebee;border-radius:9px;}
+.rh-class-inactive-item>span{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.rh-class-inactive-item strong{font-size:12px;color:#46545e;}
+.rh-class-inactive-item small{font-size:10px;color:#89969e;}
+.rh-class-inactive-item .btn{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:11px;}
+@media(max-width:560px){.rh-class-inactive-item{flex-wrap:wrap;}.rh-class-teacher-management{justify-content:flex-start;}}
