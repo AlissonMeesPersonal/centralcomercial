@@ -15,6 +15,11 @@ import {
   ShieldCheck,
   Settings2,
   Building2,
+  Menu,
+  X,
+  ChevronRight,
+  BookOpen,
+  ClipboardCheck,
 } from "lucide-react";
 
 const MANUALS =
@@ -33,6 +38,7 @@ export default function LeaderManagement({ accessRole }) {
   const [saving, setSaving] = useState(false);
   const [supervisorEmail, setSupervisorEmail] = useState("");
   const [tab, setTab] = useState("rotina");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [monthlyPending, setMonthlyPending] = useState(false);
   useEffect(() => {
     let active = true;
@@ -131,6 +137,19 @@ export default function LeaderManagement({ accessRole }) {
   useEffect(() => {
     setConfigEdit({ ...config });
   }, [selected, data?.config]);
+  const navigation = [
+    {id:"rotina",label:"Rotina de ponto",description:"Conferências semanais",icon:ClipboardCheck},
+    {id:"coletivas",label:"Aulas coletivas",description:"Folhas-ponto e notas fiscais",icon:CalendarCheck},
+    {id:"documentos",label:"Documentos de apoio",description:"Manuais e orientações",icon:BookOpen},
+    ...(data?.isSupervisor ? [
+      {id:"config",label:"Gestão de unidades",description:"Configurações e prazos",icon:Building2},
+      {id:"usuarios",label:"Acessos dos líderes",description:"Convites e permissões",icon:UsersRound},
+    ] : []),
+  ];
+  const selectTab=(id)=>{setTab(id);setMobileNavOpen(false);};
+  useEffect(()=>{
+    if(data && !data.isSupervisor && ["config","usuarios"].includes(tab))setTab("rotina");
+  },[data?.isSupervisor,tab]);
   const checkedCount = (data?.units || []).filter((u) => checks.has(u.id)).length;
   const classesCount = (data?.units || []).filter((u) => configs.get(u.id)?.classes_enabled).length;
   const request = async (method, body) => {
@@ -194,7 +213,51 @@ export default function LeaderManagement({ accessRole }) {
       </div>
     );
   return (
-    <section className="leader-management">
+    <section className="leader-management rh-leader-layout">
+      {mobileNavOpen && <button type="button" className="rh-nav-overlay" aria-label="Fechar menu de navegação" onClick={()=>setMobileNavOpen(false)} />}
+      <aside className={"rh-side-menu"+(mobileNavOpen?" is-open":"")} aria-label="Menu lateral do RH">
+        <div className="rh-side-header">
+          <div className="rh-side-mark">26</div>
+          <div><strong>26fit</strong><small>Gestão de RH</small></div>
+          <button type="button" className="rh-side-close" aria-label="Fechar menu" onClick={()=>setMobileNavOpen(false)}><X size={19}/></button>
+        </div>
+        <div className="rh-side-section-label">ÁREA DE TRABALHO</div>
+        <nav className="rh-side-links" aria-label="Áreas do departamento pessoal">
+          {navigation.filter(item=>!["config","usuarios"].includes(item.id)).map(({id,label,description,icon:Icon})=>(
+            <button type="button" key={id} aria-current={tab===id?"page":undefined}
+              className={"rh-side-link"+(tab===id?" active":"")} onClick={()=>selectTab(id)}>
+              <Icon size={19} strokeWidth={1.8}/>
+              <span><strong>{label}</strong><small>{description}</small></span>
+              {id==="coletivas"&&monthlyPending&&<i className="rh-side-pending" aria-label="Pendências" />}
+              {tab===id&&<ChevronRight className="rh-side-chevron" size={15}/>}
+            </button>
+          ))}
+        </nav>
+        {data?.isSupervisor && <>
+          <div className="rh-side-section-label rh-side-admin-label">ADMINISTRAÇÃO DO RH</div>
+          <nav className="rh-side-links" aria-label="Administração do RH">
+            {navigation.filter(item=>["config","usuarios"].includes(item.id)).map(({id,label,description,icon:Icon})=>(
+              <button type="button" key={id} aria-current={tab===id?"page":undefined}
+                className={"rh-side-link"+(tab===id?" active":"")} onClick={()=>selectTab(id)}>
+                <Icon size={19} strokeWidth={1.8}/>
+                <span><strong>{label}</strong><small>{description}</small></span>
+                {tab===id&&<ChevronRight className="rh-side-chevron" size={15}/>}
+              </button>
+            ))}
+          </nav>
+        </>}
+        <div className="rh-side-footer">
+          <ShieldCheck size={18}/>
+          <div><strong>{data?.isSupervisor?"Supervisão RH":"Acesso de liderança"}</strong><small>{data?.isSupervisor?"Gestão autorizada":"Somente unidades vinculadas"}</small></div>
+        </div>
+      </aside>
+      <div className="rh-leader-content">
+        <div className="rh-mobile-nav-row">
+          <button type="button" className="rh-mobile-nav-toggle" onClick={()=>setMobileNavOpen(true)} aria-label="Abrir menu lateral" aria-expanded={mobileNavOpen}>
+            <Menu size={20}/> Menu
+          </button>
+          <span>{navigation.find(x=>x.id===tab)?.label||"Gestão de RH"}</span>
+        </div>
       <div className="heading-row leader-heading">
         <div>
           <div className="eyebrow">26FIT • GESTÃO DE PONTO</div>
@@ -226,30 +289,6 @@ export default function LeaderManagement({ accessRole }) {
           <span>Unidades com aulas coletivas</span>
           <strong>{classesCount}</strong>
         </div>
-      </div>
-      <div className="leader-tabs" role="tablist" aria-label="Áreas da gestão de líderes">
-        {[
-          ["rotina", "Rotina de ponto"],
-          ["coletivas", "Aulas coletivas"],
-          ["documentos", "Documentos de apoio"],
-          ...(data?.isSupervisor
-            ? [
-                ["config", "Gestão de unidades"],
-                ["usuarios", "Acessos dos líderes"],
-              ]
-            : []),
-        ].map(([id, label]) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? "active" : ""}
-            key={id}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
       </div>
       {error && (
         <div className="validation" role="alert">
@@ -639,6 +678,7 @@ export default function LeaderManagement({ accessRole }) {
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }
