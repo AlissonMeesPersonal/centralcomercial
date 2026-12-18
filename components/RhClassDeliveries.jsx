@@ -9,6 +9,8 @@ import {
   FileText,
   LoaderCircle,
   Plus,
+  UserMinus,
+  UserCheck,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -52,6 +54,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
   const [teacherId, setTeacherId] = useState("");
   const [newTeacher, setNewTeacher] = useState("");
   const [newRate, setNewRate] = useState("");
+  const [showInactive, setShowInactive] = useState(false);
   const [editRate, setEditRate] = useState("");
   const [draft, setDraft] = useState({
     classCount: "",
@@ -95,6 +98,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
     documents = data?.documents || [];
   const unit = units.find((x) => x.id === unitId);
   const teacherList = teachers.filter((t) => t.unit_id === unitId && t.active);
+  const inactiveTeachers = teachers.filter((t) => t.unit_id === unitId && !t.active);
   const teacher = teacherList.find((t) => t.id === teacherId);
   useEffect(() => {
     setEditRate(teacher?.class_rate ? String(teacher.class_rate) : "");
@@ -183,6 +187,21 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
       setNewTeacher("");
       setNewRate("");
       setTeacherId(result.teacher.id);
+    }
+  }
+  async function setTeacherActive(item, active) {
+    if (!active && !window.confirm(
+      "Inativar " + item.teacher_name + "? O professor deixará de aparecer nas entregas futuras, mas os documentos já enviados serão preservados."
+    )) return;
+    const result = await act(
+      "/api/rh/classes",
+      "POST",
+      { action: "teacher_status", unitId, teacherId: item.id, active },
+      active ? "Professor reativado nesta unidade." : "Professor inativado. O histórico foi preservado.",
+    );
+    if (result?.teacher) {
+      if (!active && teacherId === item.id) setTeacherId("");
+      if (active) setTeacherId(item.id);
     }
   }
   async function createSubmission() {
@@ -413,6 +432,34 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                   );
                 })}
               </div>
+              {inactiveTeachers.length > 0 && (
+                <div className="rh-class-inactive-section">
+                  <button type="button" className="rh-class-inactive-toggle"
+                    onClick={() => setShowInactive((value) => !value)}
+                    aria-expanded={showInactive}>
+                    <UserMinus size={16} />
+                    Professores inativos ({inactiveTeachers.length})
+                    <span>{showInactive ? "Ocultar" : "Mostrar"}</span>
+                  </button>
+                  {showInactive && (
+                    <div className="rh-class-inactive-list">
+                      {inactiveTeachers.map((item) => (
+                        <div className="rh-class-inactive-item" key={item.id}>
+                          <span>
+                            <strong>{item.teacher_name}</strong>
+                            <small>Inativo · {currency(item.class_rate)} por aula</small>
+                          </span>
+                          <button type="button" className="btn secondary"
+                            disabled={!!busy}
+                            onClick={() => setTeacherActive(item, true)}>
+                            <UserCheck size={15} /> Reativar
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               {!teacherList.length && (
                 <p className="rh-class-hint">
                   Cadastre os professores que ministram aulas coletivas nesta unidade. A
@@ -426,6 +473,13 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange 
                     <span className={"rh-class-badge " + (submission?.status || "draft")}>
                       {submission ? labels[submission.status] : "Nova entrega"}
                     </span>
+                  </div>
+                  <div className="rh-class-teacher-management">
+                    <button type="button" className="btn secondary rh-class-deactivate"
+                      disabled={!!busy} onClick={() => setTeacherActive(teacher, false)}>
+                      <UserMinus size={16} /> Inativar professor
+                    </button>
+                    <small>Não exclui as folhas-ponto, notas fiscais ou entregas anteriores.</small>
                   </div>
                   <div className="rh-class-rate-profile">
                     <label className="field">
