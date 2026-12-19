@@ -15097,3 +15097,22 @@ td small {
     margin-left: 30px;
   }
 }
+
+
+/* Transferência de responsabilidade entre líderes do RH */
+.leader-transfer-panel{border:1px solid #e4e9ec;border-radius:14px;background:#fffaf6;margin:4px 0 26px;padding:22px}
+.leader-transfer-title{display:flex;align-items:flex-start;gap:13px;margin-bottom:18px}
+.leader-transfer-title>svg{color:#e38943;flex:none;margin-top:2px}
+.leader-transfer-title h3{font-size:16px;color:#303e49;margin:0 0 6px}
+.leader-transfer-title p{font-size:11px;color:#7c8b95;line-height:1.6;margin:0}
+.leader-transfer-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.leader-transfer-fields .field{min-width:0}
+.leader-transfer-fields .field span{display:block;color:#667784;font-weight:750;font-size:11px;margin-bottom:8px}
+.leader-transfer-fields .field select{width:100%;min-width:0;color:#344550;background:#fff;border:1px solid #dde5e8;border-radius:9px;min-height:44px;padding:9px;font-size:12px}
+.leader-transfer-fields .field select:disabled{opacity:.6}
+.leader-transfer-bottom{border-top:1px solid #ecded2;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:17px;padding-top:17px}
+.leader-transfer-bottom span{color:#7b8994;flex:1;font-size:11px;line-height:1.6}
+.leader-transfer-bottom span strong{color:#415563}
+.leader-transfer-bottom .btn{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+@media(max-width:1050px){.leader-transfer-fields{grid-template-columns:1fr 1fr}.leader-transfer-fields .field:first-child{grid-column:1/-1}}
+@media(max-width:640px){.leader-transfer-panel{padding:15px}.leader-transfer-fields{grid-template-columns:1fr}.leader-transfer-fields .field:first-child{grid-column:auto}.leader-transfer-bottom .btn{width:100%;justify-content:center}}
