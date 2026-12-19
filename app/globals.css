@@ -14282,3 +14282,32 @@ td small {
     justify-content: flex-start;
   }
 }
+
+
+/* Fix RH sidebar: keeps the dark navigation full-height while scrolling.
+   Prevents the light background from appearing beneath the sidebar. */
+@media (min-width: 761px) {
+  .rh-leader-layout {
+    background: linear-gradient(to right, #191c20 0, #191c20 256px, #f6f7f8 256px, #f6f7f8 100%);
+  }
+  .rh-side-menu {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .rh-leader-layout {
+    background: linear-gradient(to right, #191c20 0, #191c20 229px, #f6f7f8 229px, #f6f7f8 100%);
+  }
+}
+@media (max-width: 760px) {
+  .rh-leader-layout { background: #f6f7f8; }
+  .rh-side-menu { height: 100dvh; min-height: 0; max-height: 100dvh; }
+}
