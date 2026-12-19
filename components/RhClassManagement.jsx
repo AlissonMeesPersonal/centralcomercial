@@ -16,6 +16,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import RhClassDeliveries from "./RhClassDeliveries";
+import RhCalendarPicker from "./RhCalendarPicker";
 const currentCompetence = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
@@ -163,18 +164,8 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
           <h2>Gestão de Aulas Coletivas</h2>
           <p>Competências mensais, documentos dos professores e fechamento oficial por unidade.</p>
         </div>
-        <label className="field">
-          <span>Competência</span>
-          <input
-            type="month"
-            max={currentCompetence()}
-            value={competence}
-            onChange={(e) => {
-              setCompetence(e.target.value);
-              setMessage("");
-            }}
-          />
-        </label>
+        <RhCalendarPicker label="Competência das aulas" mode="month" value={competence}
+          max={currentCompetence()} onChange={value=>{setCompetence(value);setMessage("");}}/>
       </header>
       <nav className="rh-closing-tabs" aria-label="Seções de aulas coletivas">
         {tabs.map(([id, title, Icon]) => (
