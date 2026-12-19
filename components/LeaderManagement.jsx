@@ -26,6 +26,7 @@ import {
   BookOpen,
   ClipboardCheck,
   FileHeart,
+  ArrowLeftRight,
 } from "lucide-react";
 
 const MANUALS =
@@ -97,6 +98,9 @@ export default function LeaderManagement({ accessRole }) {
   const [invitationUrl, setInvitationUrl] = useState("");
   const [editingLeader, setEditingLeader] = useState(null);
   const [editingLeaderUnits, setEditingLeaderUnits] = useState([]);
+  const [transferUnit, setTransferUnit] = useState("");
+  const [transferFrom, setTransferFrom] = useState("");
+  const [transferTo, setTransferTo] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -133,6 +137,16 @@ export default function LeaderManagement({ accessRole }) {
     }
     return m;
   }, [data]);
+  const activeLeaders = useMemo(
+    () => [...new Map((data?.leadership || []).filter(x => x.status === "active")
+      .map(x => [x.email.toLowerCase(),{email:x.email.toLowerCase(),name:x.name}])).values()]
+      .sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")),
+    [data?.leadership],
+  );
+  const selectedTransferUnit = (data?.units || []).find(u=>u.id===transferUnit);
+  const leadersAtUnit = activeLeaders.filter(leader=>
+    (data?.leadership || []).some(link=>link.unit_id===transferUnit &&
+      link.email.toLowerCase()===leader.email));
   const current = data?.units.find((x) => x.id === selected);
   const config = configs.get(selected) || {
     classes_enabled: false,
@@ -517,6 +531,47 @@ export default function LeaderManagement({ accessRole }) {
               </div>
               <UsersRound size={20} />
             </div>
+            <section className="leader-transfer-panel">
+              <div className="leader-transfer-title">
+                <ArrowLeftRight size={21} />
+                <div><h3>Trocar líder de uma unidade</h3>
+                  <p>Transfira o acesso da unidade para outro líder sem apagar documentos ou históricos anteriores.</p></div>
+              </div>
+              <div className="leader-transfer-fields">
+                <label className="field"><span>Unidade *</span>
+                  <select value={transferUnit} onChange={e=>{
+                    setTransferUnit(e.target.value);setTransferFrom("");setTransferTo("");
+                  }}>
+                    <option value="">Selecione a unidade</option>
+                    {(data.units || []).map(u=><option key={u.id} value={u.id}>{u.name || u.id}</option>)}
+                  </select>
+                </label>
+                <label className="field"><span>Líder atual *</span>
+                  <select value={transferFrom} disabled={!transferUnit} onChange={e=>setTransferFrom(e.target.value)}>
+                    <option value="">Selecione o responsável atual</option>
+                    {leadersAtUnit.map(leader=><option key={leader.email} value={leader.email}>{leader.name} ({leader.email})</option>)}
+                  </select>
+                </label>
+                <label className="field"><span>Novo líder *</span>
+                  <select value={transferTo} disabled={!transferFrom} onChange={e=>setTransferTo(e.target.value)}>
+                    <option value="">Selecione o novo responsável</option>
+                    {activeLeaders.filter(leader=>leader.email!==transferFrom).map(leader=>
+                      <option key={leader.email} value={leader.email}>{leader.name} ({leader.email})</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="leader-transfer-bottom">
+                <span>O líder anterior perderá o acesso <strong>somente a esta unidade</strong>. Outros acessos permanecerão ativos.</span>
+                <button type="button" className="btn" disabled={saving||!transferUnit||!transferFrom||!transferTo}
+                  onClick={async()=>{
+                    if(!window.confirm("Confirmar troca de líder da unidade "+(selectedTransferUnit?.name||"selecionada")+"? O responsável anterior perderá acesso à unidade."))return;
+                    const response=await request("PATCH",{action:"transfer_leader",unitId:transferUnit,fromEmail:transferFrom,toEmail:transferTo});
+                    if(response?.ok){setTransferFrom("");setTransferTo("");}
+                  }}>
+                  <ArrowLeftRight size={16}/> Confirmar troca
+                </button>
+              </div>
+            </section>
             <form onSubmit={inviteLeader} className="leader-invite-form">
               <label className="field">
                 <span>Nome do líder</span>
