@@ -540,8 +540,12 @@ export default function LeaderManagement({ accessRole }) {
                 />
               </label>
               <div className="rh-invite-unit-wrapper">
-                <RhUnitSelector units={data.units || []} value={inviteUnits}
-                  onChange={setInviteUnits} disabled={saving} />
+                <RhUnitSelector
+                  units={data.units || []}
+                  value={inviteUnits}
+                  onChange={setInviteUnits}
+                  disabled={saving}
+                />
               </div>
               <button
                 className="btn"
@@ -600,8 +604,12 @@ export default function LeaderManagement({ accessRole }) {
                   {editingLeader === person.email && (
                     <div className="leader-edit-units">
                       <strong>Unidades liberadas para {person.name}</strong>
-                      <RhUnitSelector units={data.units || []} value={editingLeaderUnits}
-                        onChange={setEditingLeaderUnits} disabled={saving}/>
+                      <RhUnitSelector
+                        units={data.units || []}
+                        value={editingLeaderUnits}
+                        onChange={setEditingLeaderUnits}
+                        disabled={saving}
+                      />
                       <div className="leader-edit-actions">
                         <button
                           type="button"
