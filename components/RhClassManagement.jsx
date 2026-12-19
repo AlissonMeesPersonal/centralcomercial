@@ -164,8 +164,16 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
           <h2>Gestão de Aulas Coletivas</h2>
           <p>Competências mensais, documentos dos professores e fechamento oficial por unidade.</p>
         </div>
-        <RhCalendarPicker label="Competência das aulas" mode="month" value={competence}
-          max={currentCompetence()} onChange={value=>{setCompetence(value);setMessage("");}}/>
+        <RhCalendarPicker
+          label="Competência das aulas"
+          mode="month"
+          value={competence}
+          max={currentCompetence()}
+          onChange={(value) => {
+            setCompetence(value);
+            setMessage("");
+          }}
+        />
       </header>
       <nav className="rh-closing-tabs" aria-label="Seções de aulas coletivas">
         {tabs.map(([id, title, Icon]) => (
@@ -467,9 +475,14 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                     aulas. A supervisão define os prazos e encerra o período após aprovar todas as
                     unidades.
                   </p>
-                  <RhCalendarPicker label="Prazo de envio dos líderes" mode="date"
-                    min={String(data.period.opens_on).slice(0,10)}
-                    value={deadline} disabled={closed} onChange={setDeadline}/>
+                  <RhCalendarPicker
+                    label="Prazo de envio dos líderes"
+                    mode="date"
+                    min={String(data.period.opens_on).slice(0, 10)}
+                    value={deadline}
+                    disabled={closed}
+                    onChange={setDeadline}
+                  />
                   <button
                     className="btn secondary"
                     disabled={busy || closed || !deadline}

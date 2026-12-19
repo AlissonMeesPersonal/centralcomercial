@@ -14699,30 +14699,171 @@ td small {
   }
 }
 
-
 /* RH — calendário visual nas competências e nos prazos */
-.rh-calendar-field{position:relative;display:flex;flex-direction:column;gap:8px;min-width:225px;max-width:100%;z-index:24}
-.rh-calendar-label{font-size:11px;font-weight:800;color:#647381;letter-spacing:.2px}
-.rh-calendar-trigger{display:flex;align-items:center;gap:10px;width:100%;min-height:45px;border:1px solid #dce4e8;border-radius:10px;background:white;color:#344450;text-align:left;padding:11px 13px;cursor:pointer;font-size:12px;font-weight:700;transition:border-color .2s,box-shadow .2s}
-.rh-calendar-trigger>svg:first-child{color:#e18845;flex:none}
-.rh-calendar-trigger span{flex:1}
-.rh-calendar-trigger-end{color:#9aabb4;transform:rotate(90deg)}
-.rh-calendar-trigger:hover,.rh-calendar-trigger.active{border-color:#e6a16b;box-shadow:0 0 0 3px #edab7333}
-.rh-calendar-trigger:disabled{opacity:.6;cursor:not-allowed}
-.rh-calendar-popover{position:absolute;right:0;top:calc(100% + 8px);width:min(330px,calc(100vw - 32px));background:white;border:1px solid #e1e8eb;border-radius:14px;box-shadow:0 20px 55px #1725332c;padding:16px;z-index:90}
-.rh-calendar-top{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:15px}
-.rh-calendar-top strong{font-size:13px;color:#2d3b44;text-transform:capitalize}
-.rh-calendar-top button{display:grid;place-items:center;width:32px;height:32px;background:#f6f8fa;border:1px solid #edf0f3;border-radius:9px;color:#657681;cursor:pointer}
-.rh-calendar-top button:hover{background:#fff1e7;color:#ca7536}
-.rh-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.rh-calendar-weekday{text-align:center;font-size:10px;font-weight:750;color:#9ba6ae;padding-bottom:7px}
-.rh-calendar-days button,.rh-calendar-months button{border:0;border-radius:8px;background:transparent;color:#536370;font-weight:700;font-size:11px;cursor:pointer;min-height:33px}
-.rh-calendar-days button:hover:not(:disabled),.rh-calendar-months button:hover:not(:disabled){background:#fff0e3;color:#b96b35}
-.rh-calendar-days button.selected,.rh-calendar-months button.selected{background:#e78947!important;color:white!important;box-shadow:0 4px 12px #e7894738}
-.rh-calendar-days button:disabled,.rh-calendar-months button:disabled{opacity:.27;cursor:not-allowed}
-.rh-calendar-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.rh-calendar-months button{min-height:46px;background:#f7f9fa;font-size:12px}
-.rh-calendar-foot{border-top:1px solid #edf0f2;margin-top:15px;padding-top:11px;color:#8a98a2;text-align:center;font-size:10px}
-.rh-closing-heading .rh-calendar-field{min-width:245px}
-.rh-closing-settings .rh-calendar-field{margin:20px 0;max-width:310px}
-@media(max-width:620px){.rh-closing-heading .rh-calendar-field{width:100%;min-width:0}.rh-calendar-popover{left:0;right:auto}}
+.rh-calendar-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 225px;
+  max-width: 100%;
+  z-index: 24;
+}
+.rh-calendar-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #647381;
+  letter-spacing: 0.2px;
+}
+.rh-calendar-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 45px;
+  border: 1px solid #dce4e8;
+  border-radius: 10px;
+  background: white;
+  color: #344450;
+  text-align: left;
+  padding: 11px 13px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.rh-calendar-trigger > svg:first-child {
+  color: #e18845;
+  flex: none;
+}
+.rh-calendar-trigger span {
+  flex: 1;
+}
+.rh-calendar-trigger-end {
+  color: #9aabb4;
+  transform: rotate(90deg);
+}
+.rh-calendar-trigger:hover,
+.rh-calendar-trigger.active {
+  border-color: #e6a16b;
+  box-shadow: 0 0 0 3px #edab7333;
+}
+.rh-calendar-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.rh-calendar-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(330px, calc(100vw - 32px));
+  background: white;
+  border: 1px solid #e1e8eb;
+  border-radius: 14px;
+  box-shadow: 0 20px 55px #1725332c;
+  padding: 16px;
+  z-index: 90;
+}
+.rh-calendar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 15px;
+}
+.rh-calendar-top strong {
+  font-size: 13px;
+  color: #2d3b44;
+  text-transform: capitalize;
+}
+.rh-calendar-top button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: #f6f8fa;
+  border: 1px solid #edf0f3;
+  border-radius: 9px;
+  color: #657681;
+  cursor: pointer;
+}
+.rh-calendar-top button:hover {
+  background: #fff1e7;
+  color: #ca7536;
+}
+.rh-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.rh-calendar-weekday {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 750;
+  color: #9ba6ae;
+  padding-bottom: 7px;
+}
+.rh-calendar-days button,
+.rh-calendar-months button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #536370;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  min-height: 33px;
+}
+.rh-calendar-days button:hover:not(:disabled),
+.rh-calendar-months button:hover:not(:disabled) {
+  background: #fff0e3;
+  color: #b96b35;
+}
+.rh-calendar-days button.selected,
+.rh-calendar-months button.selected {
+  background: #e78947 !important;
+  color: white !important;
+  box-shadow: 0 4px 12px #e7894738;
+}
+.rh-calendar-days button:disabled,
+.rh-calendar-months button:disabled {
+  opacity: 0.27;
+  cursor: not-allowed;
+}
+.rh-calendar-months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.rh-calendar-months button {
+  min-height: 46px;
+  background: #f7f9fa;
+  font-size: 12px;
+}
+.rh-calendar-foot {
+  border-top: 1px solid #edf0f2;
+  margin-top: 15px;
+  padding-top: 11px;
+  color: #8a98a2;
+  text-align: center;
+  font-size: 10px;
+}
+.rh-closing-heading .rh-calendar-field {
+  min-width: 245px;
+}
+.rh-closing-settings .rh-calendar-field {
+  margin: 20px 0;
+  max-width: 310px;
+}
+@media (max-width: 620px) {
+  .rh-closing-heading .rh-calendar-field {
+    width: 100%;
+    min-width: 0;
+  }
+  .rh-calendar-popover {
+    left: 0;
+    right: auto;
+  }
+}
