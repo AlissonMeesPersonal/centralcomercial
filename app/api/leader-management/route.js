@@ -188,11 +188,21 @@ export async function PATCH(request) {
       return send({ ok: true });
     }
     if (body.action === "transfer_leader") {
-      if (!ctx.supervisor) return fail("Somente a supervisão do RH pode trocar o líder de uma unidade.", 403);
+      if (!ctx.supervisor)
+        return fail("Somente a supervisão do RH pode trocar o líder de uma unidade.", 403);
       const unitId = String(body.unitId || "");
-      const fromEmail = String(body.fromEmail || "").trim().toLowerCase();
-      const toEmail = String(body.toEmail || "").trim().toLowerCase();
-      if (!validId(unitId) || !validEmail(fromEmail) || !validEmail(toEmail) || fromEmail === toEmail)
+      const fromEmail = String(body.fromEmail || "")
+        .trim()
+        .toLowerCase();
+      const toEmail = String(body.toEmail || "")
+        .trim()
+        .toLowerCase();
+      if (
+        !validId(unitId) ||
+        !validEmail(fromEmail) ||
+        !validEmail(toEmail) ||
+        fromEmail === toEmail
+      )
         return fail("Selecione uma unidade, o líder atual e um novo líder diferente.", 422);
       if (!(await unitAllowed(ctx.sql, ctx, unitId))) return fail("Unidade não autorizada.", 403);
       const [source, destination] = await Promise.all([
@@ -225,8 +235,11 @@ export async function PATCH(request) {
         [toEmail, unitId, ctx.access.email, fromEmail],
       );
       if (!transfer[0]?.removed_count)
-        return fail("O vínculo do líder anterior mudou. Atualize os dados antes de tentar novamente.", 409);
-      return send({ok:true,unitId,fromEmail,toEmail});
+        return fail(
+          "O vínculo do líder anterior mudou. Atualize os dados antes de tentar novamente.",
+          409,
+        );
+      return send({ ok: true, unitId, fromEmail, toEmail });
     }
     if (body.action === "assign_leader") {
       if (!ctx.supervisor)
