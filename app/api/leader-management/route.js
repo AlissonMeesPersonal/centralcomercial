@@ -187,6 +187,47 @@ export async function PATCH(request) {
       }
       return send({ ok: true });
     }
+    if (body.action === "transfer_leader") {
+      if (!ctx.supervisor) return fail("Somente a supervisão do RH pode trocar o líder de uma unidade.", 403);
+      const unitId = String(body.unitId || "");
+      const fromEmail = String(body.fromEmail || "").trim().toLowerCase();
+      const toEmail = String(body.toEmail || "").trim().toLowerCase();
+      if (!validId(unitId) || !validEmail(fromEmail) || !validEmail(toEmail) || fromEmail === toEmail)
+        return fail("Selecione uma unidade, o líder atual e um novo líder diferente.", 422);
+      if (!(await unitAllowed(ctx.sql, ctx, unitId))) return fail("Unidade não autorizada.", 403);
+      const [source, destination] = await Promise.all([
+        ctx.sql.query(
+          "SELECT 1 FROM cc_team_unit_assignments a JOIN cc_team_members m ON lower(m.email)=lower(a.email) WHERE a.unit_id=$1 AND lower(a.email)=$2 AND m.role='lider' LIMIT 1",
+          [unitId, fromEmail],
+        ),
+        ctx.sql.query(
+          "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status='active' LIMIT 1",
+          [toEmail],
+        ),
+      ]);
+      if (!source.length) return fail("O líder atual não está mais vinculado a essa unidade.", 409);
+      if (!destination.length) return fail("O novo líder precisa possuir acesso ativo ao RH.", 422);
+      // Operação atômica: primeiro garante o novo acesso e depois retira somente
+      // a atribuição dessa unidade do líder anterior. Outros vínculos permanecem.
+      const transfer = await ctx.sql.query(
+        `WITH added AS (
+           INSERT INTO cc_team_unit_assignments(email,unit_id,assigned_by)
+           VALUES($1,$2,$3)
+           ON CONFLICT(email,unit_id) DO UPDATE SET assigned_by=EXCLUDED.assigned_by
+           RETURNING unit_id
+         ), removed AS (
+           DELETE FROM cc_team_unit_assignments
+           WHERE lower(email)=$4 AND unit_id=$2
+             AND EXISTS (SELECT 1 FROM added)
+           RETURNING email
+         )
+         SELECT (SELECT count(*)::int FROM removed) AS removed_count`,
+        [toEmail, unitId, ctx.access.email, fromEmail],
+      );
+      if (!transfer[0]?.removed_count)
+        return fail("O vínculo do líder anterior mudou. Atualize os dados antes de tentar novamente.", 409);
+      return send({ok:true,unitId,fromEmail,toEmail});
+    }
     if (body.action === "assign_leader") {
       if (!ctx.supervisor)
         return fail("Somente a responsável do RH pode gerenciar as unidades dos líderes.", 403);
