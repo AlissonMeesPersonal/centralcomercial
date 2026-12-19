@@ -47,8 +47,9 @@ function deadline(competence, day) {
   return date;
 }
 
-export default function RhClassDeliveries({ supervisor = false, onPendingChange }) {
-  const [competence, setCompetence] = useState(previousMonth);
+export default function RhClassDeliveries({ supervisor = false, onPendingChange, selectedCompetence }) {
+  const [competence, setCompetence] = useState(selectedCompetence || previousMonth());
+  useEffect(() => {if(selectedCompetence)setCompetence(selectedCompetence);},[selectedCompetence]);
   const [data, setData] = useState(null);
   const [unitId, setUnitId] = useState("");
   const [teacherId, setTeacherId] = useState("");
