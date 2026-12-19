@@ -148,6 +148,6 @@ export default function RhClassManagement({supervisor=false,onPendingChange}){
        <button className="btn" disabled={busy||closed||approved!==units.length||!units.length} onClick={()=>window.confirm("Encerrar definitivamente esta competência?")&&action({action:"close_period"})}><Archive size={16}/> Encerrar competência da rede</button>
      </div>}
     </>}
-   }</>}
+   </>}
  </section>;
 }
