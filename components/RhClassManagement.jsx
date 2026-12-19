@@ -78,7 +78,7 @@ export default function RhClassManagement({supervisor=false,onPendingChange}){
    </nav>
    {error&&<div className="validation" role="alert"><AlertTriangle size={17}/>{error}</div>}
    {message&&<div className="leader-success" role="status"><CheckCircle2 size={17}/>{message}</div>}
-   {view==="teachers"&&<RhClassDeliveries supervisor={supervisor} onPendingChange={()=>{}} />}
+   {view==="teachers"&&<RhClassDeliveries supervisor={supervisor} selectedCompetence={competence} onPendingChange={()=>{}} />}
    {view!=="teachers"&&<>
     {!data?<div className="panel rh-closing-empty">Carregando fechamento...</div>:
     !data.period?<div className="panel rh-closing-empty"><CalendarDays size={25}/><h3>Competência ainda não aberta</h3><p>A abertura é automática no dia 1º do mês seguinte ao período das aulas.</p></div>:
