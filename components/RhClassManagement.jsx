@@ -467,15 +467,9 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                     aulas. A supervisão define os prazos e encerra o período após aprovar todas as
                     unidades.
                   </p>
-                  <label className="field">
-                    <span>Prazo de envio dos líderes</span>
-                    <input
-                      type="date"
-                      min={String(data.period.opens_on).slice(0, 10)}
-                      value={deadline}
-                      onChange={(e) => setDeadline(e.target.value)}
-                    />
-                  </label>
+                  <RhCalendarPicker label="Prazo de envio dos líderes" mode="date"
+                    min={String(data.period.opens_on).slice(0,10)}
+                    value={deadline} disabled={closed} onChange={setDeadline}/>
                   <button
                     className="btn secondary"
                     disabled={busy || closed || !deadline}
