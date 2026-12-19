@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RhSupportLibrary from "./RhSupportLibrary";
-import RhClassDeliveries from "./RhClassDeliveries";
+import RhClassManagement from "./RhClassManagement";
 import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
@@ -377,7 +377,7 @@ export default function LeaderManagement({ accessRole }) {
           </button>
         </div>
         {tab === "rotina" && <RhWeeklyPoint supervisor={!!data?.isSupervisor} />}
-        {tab === "coletivas" && <RhClassDeliveries supervisor={!!data?.isSupervisor} />}
+        {tab === "coletivas" && <RhClassManagement supervisor={!!data?.isSupervisor} onPendingChange={setMonthlyPending} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
         {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
