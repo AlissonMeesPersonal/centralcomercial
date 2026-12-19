@@ -28,21 +28,36 @@ export async function GET(request) {
   const competence = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
   try {
     const sql = database();
-    const opensOn=new Date(Date.UTC(year,month-1,1)).toISOString().slice(0,10);
-    const dueOn=new Date(Date.UTC(year,month-1,5)).toISOString().slice(0,10);
+    const opensOn = new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10);
+    const dueOn = new Date(Date.UTC(year, month - 1, 5)).toISOString().slice(0, 10);
     // Idempotente: a competência mensal é criada sem depender de login.
-    await sql.query("INSERT INTO cc_rh_class_periods(competence,opens_on,due_on) VALUES($1,$2::date,$3::date) ON CONFLICT DO NOTHING",[competence,opensOn,dueOn]);
-    await sql.query("INSERT INTO cc_rh_class_monthly_units(competence,unit_id) SELECT $1,c.unit_id FROM cc_leader_unit_config c JOIN cc_rh_class_periods p ON p.competence=$1 AND p.status='open' WHERE c.classes_enabled=true ON CONFLICT DO NOTHING",[competence]);
-    await sql.query(`INSERT INTO cc_rh_class_monthly_roster(competence,unit_id,teacher_id,teacher_name,class_rate)
+    await sql.query(
+      "INSERT INTO cc_rh_class_periods(competence,opens_on,due_on) VALUES($1,$2::date,$3::date) ON CONFLICT DO NOTHING",
+      [competence, opensOn, dueOn],
+    );
+    await sql.query(
+      "INSERT INTO cc_rh_class_monthly_units(competence,unit_id) SELECT $1,c.unit_id FROM cc_leader_unit_config c JOIN cc_rh_class_periods p ON p.competence=$1 AND p.status='open' WHERE c.classes_enabled=true ON CONFLICT DO NOTHING",
+      [competence],
+    );
+    await sql.query(
+      `INSERT INTO cc_rh_class_monthly_roster(competence,unit_id,teacher_id,teacher_name,class_rate)
        SELECT $1,t.unit_id,t.id,t.teacher_name,t.class_rate FROM cc_rh_class_teachers t
        JOIN cc_rh_class_monthly_units u ON u.unit_id=t.unit_id AND u.competence=$1
        WHERE t.active=true AND NOT EXISTS (
          SELECT 1 FROM cc_rh_class_monthly_roster existing WHERE existing.competence=$1 AND existing.unit_id=t.unit_id
-       ) ON CONFLICT DO NOTHING`,[competence]);
-    if(!sender||!apiKey)return response({periodCreated:true,email:"not_configured"});
+       ) ON CONFLICT DO NOTHING`,
+      [competence],
+    );
+    if (!sender || !apiKey) return response({ periodCreated: true, email: "not_configured" });
     const [units, teachers, submissions, documents, recipients] = await Promise.all([
-      sql.query("SELECT u.unit_id AS id,COALESCE(t.name,u.unit_id) AS name,EXTRACT(DAY FROM p.due_on)::int AS monthly_due_day,u.status FROM cc_rh_class_monthly_units u JOIN cc_rh_class_periods p ON p.competence=u.competence LEFT JOIN (SELECT id,payload->>'name' name FROM cc_unit_seed UNION SELECT id,payload->>'name' name FROM cc_unit_records) t ON t.id=u.unit_id WHERE u.competence=$1",[competence]),
-      sql.query("SELECT teacher_id AS id,unit_id,teacher_name,no_classes FROM cc_rh_class_monthly_roster WHERE competence=$1",[competence]),
+      sql.query(
+        "SELECT u.unit_id AS id,COALESCE(t.name,u.unit_id) AS name,EXTRACT(DAY FROM p.due_on)::int AS monthly_due_day,u.status FROM cc_rh_class_monthly_units u JOIN cc_rh_class_periods p ON p.competence=u.competence LEFT JOIN (SELECT id,payload->>'name' name FROM cc_unit_seed UNION SELECT id,payload->>'name' name FROM cc_unit_records) t ON t.id=u.unit_id WHERE u.competence=$1",
+        [competence],
+      ),
+      sql.query(
+        "SELECT teacher_id AS id,unit_id,teacher_name,no_classes FROM cc_rh_class_monthly_roster WHERE competence=$1",
+        [competence],
+      ),
       sql.query(
         "SELECT id,unit_id,teacher_id,status FROM cc_rh_class_submissions WHERE competence=$1",
         [competence],
@@ -57,10 +72,10 @@ export async function GET(request) {
     ]);
     const pending = [];
     for (const unit of units) {
-      if(unit.status==="approved")continue;
+      if (unit.status === "approved") continue;
       const roster = teachers.filter((t) => t.unit_id === unit.id);
       const missing = roster.filter((t) => {
-        if(t.no_classes)return false;
+        if (t.no_classes) return false;
         const s = submissions.find((v) => v.unit_id === unit.id && v.teacher_id === t.id);
         return (
           !s ||

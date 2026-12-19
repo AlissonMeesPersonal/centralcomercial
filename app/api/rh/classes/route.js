@@ -15,14 +15,20 @@ const noOrigin = (request) => {
   return !origin || origin === new URL(request.url).origin;
 };
 async function closingState(ctx, competence, unitId) {
- const [period,unit]=await Promise.all([
-   ctx.sql.query("SELECT status FROM cc_rh_class_periods WHERE competence=$1",[competence]),
-   ctx.sql.query("SELECT status FROM cc_rh_class_monthly_units WHERE competence=$1 AND unit_id=$2",[competence,unitId])
- ]);
- return {period:period[0]?.status||null,unit:unit[0]?.status||null};
+  const [period, unit] = await Promise.all([
+    ctx.sql.query("SELECT status FROM cc_rh_class_periods WHERE competence=$1", [competence]),
+    ctx.sql.query(
+      "SELECT status FROM cc_rh_class_monthly_units WHERE competence=$1 AND unit_id=$2",
+      [competence, unitId],
+    ),
+  ]);
+  return { period: period[0]?.status || null, unit: unit[0]?.status || null };
 }
 function editableClosing(closing) {
- return closing.period!=="closed" && (!closing.unit||["pending","correction"].includes(closing.unit));
+  return (
+    closing.period !== "closed" &&
+    (!closing.unit || ["pending", "correction"].includes(closing.unit))
+  );
 }
 const fields =
   "id,unit_id,competence,teacher_id,teacher_name,class_count,invoice_amount,invoice_number,class_rate_applied,invoice_extraction_status,invoice_extraction_note,notes,status,submitted_by,submitted_at,reviewed_by,reviewed_at,review_note,created_at,updated_at";
@@ -121,9 +127,12 @@ export async function POST(request) {
       // O cadastro vale para os próximos meses. Se o fechamento atual ainda
       // aceita entregas, acrescentar o professor ao retrato desta competência.
       if (validCompetence(body.competence)) {
-        const state=await closingState(ctx,body.competence,unitId);
-        if(state.period==="open" && ["pending","correction"].includes(state.unit)){
-          await ctx.sql.query("INSERT INTO cc_rh_class_monthly_roster(competence,unit_id,teacher_id,teacher_name,class_rate) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",[body.competence,unitId,rows[0].id,rows[0].teacher_name,rows[0].class_rate]);
+        const state = await closingState(ctx, body.competence, unitId);
+        if (state.period === "open" && ["pending", "correction"].includes(state.unit)) {
+          await ctx.sql.query(
+            "INSERT INTO cc_rh_class_monthly_roster(competence,unit_id,teacher_id,teacher_name,class_rate) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+            [body.competence, unitId, rows[0].id, rows[0].teacher_name, rows[0].class_rate],
+          );
         }
       }
       return respond({ teacher: rows[0] }, 201);
@@ -166,9 +175,12 @@ export async function POST(request) {
     if (body.action === "submission") {
       const competence = String(body.competence || "");
       if (!validCompetence(competence)) return respond({ error: "Competência inválida." }, 422);
-      const closing=await closingState(ctx,competence,unitId);
-      if(!editableClosing(closing))
-        return respond({error:"O fechamento mensal da unidade não permite novos envios. Aguarde o RH."},409);
+      const closing = await closingState(ctx, competence, unitId);
+      if (!editableClosing(closing))
+        return respond(
+          { error: "O fechamento mensal da unidade não permite novos envios. Aguarde o RH." },
+          409,
+        );
 
       if (!isUuid(body.teacherId))
         return respond({ error: "Selecione um professor cadastrado." }, 422);
@@ -202,11 +214,14 @@ export async function PATCH(request) {
     const body = await request.json();
     const submission = await getSubmission(ctx, body.submissionId);
     if (!submission) return respond({ error: "Entrega não encontrada ou acesso negado." }, 404);
-    const closing=await closingState(ctx,submission.competence,submission.unit_id);
-    if(closing.period==="closed"||closing.unit==="approved")
-      return respond({error:"Competência ou unidade encerrada pelo RH."},409);
-    if(body.action!=="review" && body.action!=="confirm_invoice" && !editableClosing(closing))
-      return respond({error:"A unidade já finalizou o envio mensal. Aguarde a análise ou solicite correção."},409);
+    const closing = await closingState(ctx, submission.competence, submission.unit_id);
+    if (closing.period === "closed" || closing.unit === "approved")
+      return respond({ error: "Competência ou unidade encerrada pelo RH." }, 409);
+    if (body.action !== "review" && body.action !== "confirm_invoice" && !editableClosing(closing))
+      return respond(
+        { error: "A unidade já finalizou o envio mensal. Aguarde a análise ou solicite correção." },
+        409,
+      );
 
     if (body.action === "review") {
       if (!ctx.supervisor)

@@ -377,7 +377,12 @@ export default function LeaderManagement({ accessRole }) {
           </button>
         </div>
         {tab === "rotina" && <RhWeeklyPoint supervisor={!!data?.isSupervisor} />}
-        {tab === "coletivas" && <RhClassManagement supervisor={!!data?.isSupervisor} onPendingChange={setMonthlyPending} />}
+        {tab === "coletivas" && (
+          <RhClassManagement
+            supervisor={!!data?.isSupervisor}
+            onPendingChange={setMonthlyPending}
+          />
+        )}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
         {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}

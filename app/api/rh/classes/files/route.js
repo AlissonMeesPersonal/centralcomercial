@@ -3,8 +3,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_BYTES = 4_400_000;
 async function closingLocked(ctx, submission) {
- const rows=await ctx.sql.query("SELECT p.status AS period_status,u.status AS unit_status FROM cc_rh_class_periods p LEFT JOIN cc_rh_class_monthly_units u ON u.competence=p.competence AND u.unit_id=$2 WHERE p.competence=$1",[submission.competence,submission.unit_id]);
- return rows[0]?.period_status==="closed"||["submitted","approved"].includes(rows[0]?.unit_status);
+  const rows = await ctx.sql.query(
+    "SELECT p.status AS period_status,u.status AS unit_status FROM cc_rh_class_periods p LEFT JOIN cc_rh_class_monthly_units u ON u.competence=p.competence AND u.unit_id=$2 WHERE p.competence=$1",
+    [submission.competence, submission.unit_id],
+  );
+  return (
+    rows[0]?.period_status === "closed" || ["submitted", "approved"].includes(rows[0]?.unit_status)
+  );
 }
 
 function typeOf(bytes) {
@@ -76,7 +81,8 @@ export async function POST(request) {
     const form = await request.formData();
     const submission = await getSubmission(ctx, String(form.get("submissionId") || ""));
     if (!submission) return respond({ error: "Entrega não encontrada ou sem permissão." }, 403);
-    if(await closingLocked(ctx,submission))return respond({error:"O fechamento da unidade já foi enviado ou encerrado."},409);
+    if (await closingLocked(ctx, submission))
+      return respond({ error: "O fechamento da unidade já foi enviado ou encerrado." }, 409);
     if (["approved", "submitted"].includes(submission.status) && !ctx.supervisor)
       return respond({ error: "Entrega enviada ou aprovada. Aguarde análise." }, 409);
     const kind = String(form.get("kind") || "");
@@ -131,7 +137,11 @@ export async function DELETE(request) {
     if (!rows.length) return respond({ error: "Arquivo não encontrado." }, 404);
     const submission = await getSubmission(ctx, rows[0].submission_id);
     if (!submission) return respond({ error: "Sem acesso." }, 403);
-    if(await closingLocked(ctx,submission))return respond({error:"A competência foi enviada ou encerrada; não é possível excluir anexos."},409);
+    if (await closingLocked(ctx, submission))
+      return respond(
+        { error: "A competência foi enviada ou encerrada; não é possível excluir anexos." },
+        409,
+      );
     if (["approved", "submitted"].includes(submission.status))
       return respond(
         { error: "Não é permitido excluir anexos de uma entrega em análise ou aprovada." },
