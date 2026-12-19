@@ -230,8 +230,10 @@ export default function LeaderManagement({ accessRole }) {
       setNotice("Alteração registrada no Neon.");
       setNotes("");
       await refresh();
+      return { ok: true };
     } catch (e) {
       setError(e.message || "Não foi possível salvar.");
+      return { ok: false };
     } finally {
       setSaving(false);
     }
