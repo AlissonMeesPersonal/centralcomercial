@@ -181,7 +181,7 @@ export default function RhClassDeliveries({ supervisor = false, onPendingChange,
     const result = await act(
       "/api/rh/classes",
       "POST",
-      { action: "teacher", unitId, teacherName: newTeacher, classRate: Number(newRate) },
+      { action: "teacher", unitId, competence, teacherName: newTeacher, classRate: Number(newRate) },
       "Professor cadastrado nesta unidade.",
     );
     if (result?.teacher) {
