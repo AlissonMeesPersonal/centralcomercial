@@ -32,7 +32,7 @@ export async function GET(request) {
     const dueOn=new Date(Date.UTC(year,month-1,5)).toISOString().slice(0,10);
     // Idempotente: a competência mensal é criada sem depender de login.
     await sql.query("INSERT INTO cc_rh_class_periods(competence,opens_on,due_on) VALUES($1,$2::date,$3::date) ON CONFLICT DO NOTHING",[competence,opensOn,dueOn]);
-    await sql.query("INSERT INTO cc_rh_class_monthly_units(competence,unit_id) SELECT $1,unit_id FROM cc_leader_unit_config WHERE classes_enabled=true ON CONFLICT DO NOTHING",[competence]);
+    await sql.query("INSERT INTO cc_rh_class_monthly_units(competence,unit_id) SELECT $1,c.unit_id FROM cc_leader_unit_config c JOIN cc_rh_class_periods p ON p.competence=$1 AND p.status='open' WHERE c.classes_enabled=true ON CONFLICT DO NOTHING",[competence]);
     await sql.query(`INSERT INTO cc_rh_class_monthly_roster(competence,unit_id,teacher_id,teacher_name,class_rate)
        SELECT $1,t.unit_id,t.id,t.teacher_name,t.class_rate FROM cc_rh_class_teachers t
        JOIN cc_rh_class_monthly_units u ON u.unit_id=t.unit_id AND u.competence=$1
