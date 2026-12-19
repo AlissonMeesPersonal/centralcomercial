@@ -6,6 +6,7 @@ import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
 import RhWeeklyPoint from "./RhWeeklyPoint";
+import RhUnitSelector from "./RhUnitSelector";
 import {
   UsersRound,
   CalendarCheck,
@@ -538,23 +539,10 @@ export default function LeaderManagement({ accessRole }) {
                   placeholder="lider@26fit.com.br"
                 />
               </label>
-              <fieldset className="leader-invite-units">
-                <legend>Unidades liberadas para esse líder</legend>
-                {(data.units || []).map((u) => (
-                  <label key={u.id}>
-                    <input
-                      type="checkbox"
-                      checked={inviteUnits.includes(u.id)}
-                      onChange={(e) =>
-                        setInviteUnits((v) =>
-                          e.target.checked ? [...v, u.id] : v.filter((id) => id !== u.id),
-                        )
-                      }
-                    />
-                    {u.name || u.id}
-                  </label>
-                ))}
-              </fieldset>
+              <div className="rh-invite-unit-wrapper">
+                <RhUnitSelector units={data.units || []} value={inviteUnits}
+                  onChange={setInviteUnits} disabled={saving} />
+              </div>
               <button
                 className="btn"
                 disabled={
@@ -612,24 +600,8 @@ export default function LeaderManagement({ accessRole }) {
                   {editingLeader === person.email && (
                     <div className="leader-edit-units">
                       <strong>Unidades liberadas para {person.name}</strong>
-                      <div className="leader-edit-unit-list">
-                        {(data.units || []).map((u) => (
-                          <label key={u.id}>
-                            <input
-                              type="checkbox"
-                              checked={editingLeaderUnits.includes(u.id)}
-                              onChange={(e) =>
-                                setEditingLeaderUnits((current) =>
-                                  e.target.checked
-                                    ? [...current, u.id]
-                                    : current.filter((id) => id !== u.id),
-                                )
-                              }
-                            />
-                            {u.name || u.id}
-                          </label>
-                        ))}
-                      </div>
+                      <RhUnitSelector units={data.units || []} value={editingLeaderUnits}
+                        onChange={setEditingLeaderUnits} disabled={saving}/>
                       <div className="leader-edit-actions">
                         <button
                           type="button"
