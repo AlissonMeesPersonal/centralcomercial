@@ -15,7 +15,7 @@ const day = (ym, d) => {
   return new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 };
 function openDate(competence) {
-  return day(competence, 1);
+  return competence + "-01";
 }
 async function authorizedUnits(ctx) {
   const all = await ctx.sql.query(
