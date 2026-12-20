@@ -250,7 +250,8 @@ export async function PATCH(request) {
         "UPDATE cc_rh_class_submissions SET status=$2,reviewed_by=$3,reviewed_at=now(),review_note=$4,updated_at=now() WHERE id=$1 AND status='submitted' RETURNING id,submitted_by",
         [submission.id, status, ctx.access.email, reviewNote],
       );
-      if (!changed.length) return respond({ error: "A entrega já foi analisada. Atualize a página." }, 409);
+      if (!changed.length)
+        return respond({ error: "A entrega já foi analisada. Atualize a página." }, 409);
       const unitRows = await ctx.sql.query(
         "SELECT payload->>'name' name FROM cc_unit_seed WHERE id=$1 UNION SELECT payload->>'name' name FROM cc_unit_records WHERE id=$1 LIMIT 1",
         [submission.unit_id],

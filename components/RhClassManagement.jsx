@@ -243,15 +243,29 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
         </div>
       )}
       {supervisor && unit && data?.period && (
-        <div className="panel" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 16 }}>
+        <div
+          className="panel"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 12,
+            marginBottom: 16,
+          }}
+        >
           <div style={{ flex: "1 1 250px" }}>
             <strong>Baixar documentos da competência</strong>
             <div style={{ fontSize: 13, opacity: 0.8 }}>
-              {unit.name} · {monthBR(competence)} · {unit.received}/{unit.items.length} professores completos
+              {unit.name} · {monthBR(competence)} · {unit.received}/{unit.items.length} professores
+              completos
             </div>
           </div>
-          <button className="btn" type="button" onClick={downloadCompetence}
-            disabled={busy || !unit.items.length}>
+          <button
+            className="btn"
+            type="button"
+            onClick={downloadCompetence}
+            disabled={busy || !unit.items.length}
+          >
             <Download size={16} /> Baixar competência completa (ZIP)
           </button>
         </div>
