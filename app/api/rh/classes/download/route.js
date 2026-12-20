@@ -1,4 +1,4 @@
-import { rhContext, respond, validCompetence, isUuid } from "../../../../../lib/rh-classes";
+import { rhContext, respond, validCompetence } from "../../../../../lib/rh-classes";
 import { makeZip, filenameSlug, monthName, extension } from "../../../../../lib/rh-class-zip";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export async function GET(request) {
       const key = doc.teacher_id + ":" + doc.kind;
       if (!latest.has(key)) latest.set(key, doc);
     }
-    const city = filenameSlug(units[0].name.replace(/^unidade\s*\d+\s*[-–:]?\s*/i, ""));
+    const city = filenameSlug(units[0].name.replace(/^unidade\s*\d+\s*[-–:]?\s*/i, "").replace(/\s*[-/–]\s*[A-Z]{2}$/i, ""));
     const month = monthName(competence);
     const entries = [], missing = [], names = new Set();
     let totalSize = 0;
