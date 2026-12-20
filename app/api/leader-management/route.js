@@ -127,6 +127,31 @@ export async function POST(request) {
     const ctx = await context();
     if (ctx.error) return ctx.error;
     const body = await request.json();
+    if (body.action === "register_leader") {
+      if (!ctx.supervisor) return fail("Apenas supervisores RH podem cadastrar líderes.",403);
+      const name=String(body.name||"").trim().replace(/\s+/g," ");
+      const email=String(body.email||"").trim().toLowerCase();
+      if(name.length<2||name.length>120||!validEmail(email))
+        return fail("Informe nome completo e e-mail válido.",422);
+      const [exists,hidden]=await Promise.all([
+        ctx.sql.query("SELECT 1 FROM cc_team_members WHERE lower(email)=$1",[email]),
+        ctx.sql.query("SELECT 1 FROM cc_hidden_developers WHERE lower(email)=$1",[email])
+      ]);
+      if(exists.length||hidden.length)return fail("Este e-mail já possui cadastro ou não pode ser utilizado.",409);
+      await ctx.sql.query(
+        "INSERT INTO cc_team_members(email,name,role,status,created_by) VALUES($1,$2,'lider','suspended',$3)",
+        [email,name,ctx.access.email]
+      );
+      await ctx.sql.query(
+        "INSERT INTO cc_department_access(email,commercial,rh,updated_by) VALUES($1,false,true,$2) ON CONFLICT(email) DO UPDATE SET rh=true,updated_by=excluded.updated_by,updated_at=now()",
+        [email,ctx.access.email]
+      );
+      await ctx.sql.query(
+        "INSERT INTO cc_team_audit(actor_email,target_email,action,new_value) VALUES($1,$2,'register_leader',$3::jsonb)",
+        [ctx.access.email,email,JSON.stringify({name,role:"lider",status:"suspended",departments:["rh"]})]
+      );
+      return send({ok:true,email,status:"suspended",message:"Líder pré-cadastrado sem acesso. Vincule unidades e ative após a verificação do e-mail."},201);
+    }
     if (body.action !== "weekly_check" || !(await unitAllowed(ctx.sql, ctx, body.unitId)))
       return fail("Unidade ou operação não permitida.", 403);
     const week = monday(brazilDate());
@@ -187,6 +212,23 @@ export async function PATCH(request) {
       }
       return send({ ok: true });
     }
+    if(body.action==="leader_access") {
+      if(!ctx.supervisor)return fail("Apenas a supervisão do RH pode alterar o acesso.",403);
+      const email=String(body.email||"").trim().toLowerCase();
+      if(!validEmail(email)||email===ctx.access.email)return fail("Líder inválido.",422);
+      const member=await ctx.sql.query("SELECT status FROM cc_team_members WHERE lower(email)=$1 AND role='lider'",[email]);
+      if(!member.length)return fail("Líder não encontrado.",404);
+      if(body.enabled===true){
+        const verified=await ctx.sql.query('SELECT 1 FROM neon_auth."user" WHERE lower(email)=$1 AND "emailVerified"=true AND banned IS DISTINCT FROM true LIMIT 1',[email]);
+        if(!verified.length)return fail("O líder deve criar sua conta e verificar o e-mail antes da ativação.",422);
+        const units=await ctx.sql.query("SELECT 1 FROM cc_team_unit_assignments WHERE lower(email)=$1 LIMIT 1",[email]);
+        if(!units.length)return fail("Vincule pelo menos uma unidade antes de ativar.",422);
+      }else if(body.enabled!==false)return fail("Situação inválida.",422);
+      const status=body.enabled?"active":"suspended";
+      await ctx.sql.query("UPDATE cc_team_members SET status=$2,updated_at=now() WHERE lower(email)=$1 AND role='lider'",[email,status]);
+      await ctx.sql.query("INSERT INTO cc_team_audit(actor_email,target_email,action,new_value) VALUES($1,$2,'leader_access',$3::jsonb)",[ctx.access.email,email,JSON.stringify({status})]);
+      return send({ok:true,status});
+    }
     if (body.action === "transfer_leader") {
       if (!ctx.supervisor)
         return fail("Somente a supervisão do RH pode trocar o líder de uma unidade.", 403);
@@ -211,7 +253,7 @@ export async function PATCH(request) {
           [unitId, fromEmail],
         ),
         ctx.sql.query(
-          "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status='active' LIMIT 1",
+          "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status IN ('active','suspended') LIMIT 1",
           [toEmail],
         ),
       ]);
@@ -248,13 +290,13 @@ export async function PATCH(request) {
         .trim()
         .toLowerCase();
       const ids = Array.isArray(body.unitIds) ? [...new Set(body.unitIds)] : [];
-      if (!validEmail(email) || !ids.length || ids.length > 100 || !ids.every(validId))
-        return fail("Informe um líder e ao menos uma unidade válida.", 422);
+      if (!validEmail(email) || ids.length > 100 || !ids.every(validId))
+        return fail("Informe um líder e unidades válidas.", 422);
       const leader = await ctx.sql.query(
         "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status='active' LIMIT 1",
         [email],
       );
-      if (!leader.length) return fail("Este usuário não é um líder ativo do RH.", 403);
+      if (!leader.length) return fail("O usuário não está cadastrado como líder no RH.", 403);
       const known = await ctx.sql.query(
         "SELECT id FROM cc_unit_seed WHERE id=ANY($1::text[]) UNION SELECT id FROM cc_unit_records WHERE id=ANY($1::text[])",
         [ids],
