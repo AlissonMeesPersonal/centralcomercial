@@ -296,7 +296,12 @@ export default function RhClassDeliveries({
         </div>
         <label className="field">
           <span>Competência das aulas</span>
-          <input type="month" value={competence} max={new Date().toLocaleDateString("en-CA").slice(0, 7)} onChange={(e) => setCompetence(e.target.value)} />
+          <input
+            type="month"
+            value={competence}
+            max={new Date().toLocaleDateString("en-CA").slice(0, 7)}
+            onChange={(e) => setCompetence(e.target.value)}
+          />
         </label>
       </div>
       {error && (
@@ -371,7 +376,8 @@ export default function RhClassDeliveries({
                   <span>
                     <strong>{u.name}</strong>
                     <small>
-                      Envio até: {u.due.split("-").reverse().join("/")} · {u.rosterCount} professor(es)
+                      Envio até: {u.due.split("-").reverse().join("/")} · {u.rosterCount}{" "}
+                      professor(es)
                     </small>
                   </span>
                   <em className={u.complete ? "done" : data.today > u.due ? "late" : "pending"}>
@@ -390,7 +396,8 @@ export default function RhClassDeliveries({
               <div className="rh-class-title">
                 <h3>{unit?.name || "Selecione uma unidade"}</h3>
                 <p>
-                  Competência {competence.split("-").reverse().join("/")} · Folha ponto do mês completo. Envio até 01 do mês seguinte; pagamento no 5º dia útil.
+                  Competência {competence.split("-").reverse().join("/")} · Folha ponto do mês
+                  completo. Envio até 01 do mês seguinte; pagamento no 5º dia útil.
                 </p>
               </div>
               <form onSubmit={addTeacher} className="rh-class-add-teacher">

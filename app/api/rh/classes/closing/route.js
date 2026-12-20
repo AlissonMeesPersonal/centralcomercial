@@ -97,7 +97,8 @@ export async function GET(request) {
         submissions: [],
         documents: [],
         isSupervisor: ctx.supervisor,
-        notice: "Competência futura. A competência fica disponível durante o próprio mês das aulas.",
+        notice:
+          "Competência futura. A competência fica disponível durante o próprio mês das aulas.",
       });
     if (!ids.length)
       return respond({
@@ -224,7 +225,13 @@ export async function POST(request) {
     }
     if (action === "finalize") {
       if (currentPeriod().today.slice(0, 7) <= competence)
-        return respond({ error: "O fechamento da unidade só pode ser enviado a partir do dia 01 do mês seguinte, após terminar o mês de aulas." }, 409);
+        return respond(
+          {
+            error:
+              "O fechamento da unidade só pode ser enviado a partir do dia 01 do mês seguinte, após terminar o mês de aulas.",
+          },
+          409,
+        );
       if (!["pending", "correction"].includes(unit.status))
         return respond({ error: "Esta unidade já enviou o fechamento." }, 409);
       const roster = await ctx.sql.query(
