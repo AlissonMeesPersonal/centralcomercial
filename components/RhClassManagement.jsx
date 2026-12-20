@@ -92,9 +92,15 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
         if (!res.ok) throw Error(body.error || "Não foi possível carregar os meses anteriores.");
         if (active) setArchive(body.items || []);
       })
-      .catch((e) => { if (active) setArchiveError(e.message); })
-      .finally(() => { if (active) setArchiveLoading(false); });
-    return () => { active = false; };
+      .catch((e) => {
+        if (active) setArchiveError(e.message);
+      })
+      .finally(() => {
+        if (active) setArchiveLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [view, supervisor]);
   const roster = data?.roster || [],
     submissions = data?.submissions || [],
@@ -298,59 +304,101 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
           <header style={{ marginBottom: 20 }}>
             <h3 style={{ margin: "0 0 8px" }}>Competências dos meses anteriores</h3>
             <p style={{ margin: 0, opacity: 0.78 }}>
-              Consulte os fechamentos registrados e baixe notas fiscais e folhas-ponto de cada unidade.
-              Os documentos permanecem disponíveis mesmo após encerrar a competência.
+              Consulte os fechamentos registrados e baixe notas fiscais e folhas-ponto de cada
+              unidade. Os documentos permanecem disponíveis mesmo após encerrar a competência.
             </p>
           </header>
           {archiveLoading ? (
             <p role="status">Carregando meses anteriores...</p>
           ) : archiveError ? (
-            <p className="validation" role="alert">{archiveError}</p>
+            <p className="validation" role="alert">
+              {archiveError}
+            </p>
           ) : archive.length === 0 ? (
             <p>Nenhuma competência anterior registrada para consulta.</p>
           ) : (
             <div style={{ display: "grid", gap: 18 }}>
               {[...new Set(archive.map((item) => item.competence))].map((month) => (
-                <div key={month} style={{ border: "1px solid #e2e5e9", borderRadius: 13, overflow: "hidden" }}>
-                  <div style={{ padding: "13px 16px", background: "#f6f7f8", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                <div
+                  key={month}
+                  style={{ border: "1px solid #e2e5e9", borderRadius: 13, overflow: "hidden" }}
+                >
+                  <div
+                    style={{
+                      padding: "13px 16px",
+                      background: "#f6f7f8",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: 8,
+                    }}
+                  >
                     <strong style={{ textTransform: "capitalize" }}>{monthBR(month)}</strong>
                     <span style={{ opacity: 0.7, fontSize: 13 }}>
                       {archive.filter((item) => item.competence === month).length} unidade(s)
                     </span>
                   </div>
-                  {archive.filter((item) => item.competence === month).map((item) => {
-                    const count = Number(item.teacher_count || 0);
-                    const complete = Number(item.complete_count || 0);
-                    const ready = count > 0 && complete === count;
-                    const closedMonth = item.period_status === "closed";
-                    return (
-                      <div key={item.competence + item.unit_id}
-                        style={{ padding: 16, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, borderTop: "1px solid #e9ebee" }}>
-                        <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                          <strong>{item.unit_name}</strong>
-                          <p style={{ margin: "5px 0 0", fontSize: 13, opacity: 0.75 }}>
-                            {complete}/{count} professores completos · {Number(item.document_count || 0)} documento(s)
-                            {" · "}{closedMonth ? "Encerrada" : statuses[item.status] || "Pendente"}
-                          </p>
+                  {archive
+                    .filter((item) => item.competence === month)
+                    .map((item) => {
+                      const count = Number(item.teacher_count || 0);
+                      const complete = Number(item.complete_count || 0);
+                      const ready = count > 0 && complete === count;
+                      const closedMonth = item.period_status === "closed";
+                      return (
+                        <div
+                          key={item.competence + item.unit_id}
+                          style={{
+                            padding: 16,
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                            gap: 14,
+                            borderTop: "1px solid #e9ebee",
+                          }}
+                        >
+                          <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                            <strong>{item.unit_name}</strong>
+                            <p style={{ margin: "5px 0 0", fontSize: 13, opacity: 0.75 }}>
+                              {complete}/{count} professores completos ·{" "}
+                              {Number(item.document_count || 0)} documento(s)
+                              {" · "}
+                              {closedMonth ? "Encerrada" : statuses[item.status] || "Pendente"}
+                            </p>
+                          </div>
+                          <button
+                            className="btn secondary"
+                            type="button"
+                            onClick={() => {
+                              setCompetence(item.competence);
+                              setSelected(item.unit_id);
+                              setView("history");
+                            }}
+                          >
+                            <ClipboardList size={15} /> Ver detalhes
+                          </button>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={busy || Number(item.document_count || 0) === 0}
+                            title={
+                              Number(item.document_count || 0)
+                                ? "Baixar documentos disponíveis"
+                                : "Nenhum documento disponível"
+                            }
+                            onClick={() =>
+                              downloadCompetence({
+                                competence: item.competence,
+                                unitId: item.unit_id,
+                                ready,
+                              })
+                            }
+                          >
+                            <Download size={15} /> Baixar ZIP
+                          </button>
                         </div>
-                        <button className="btn secondary" type="button" onClick={() => {
-                          setCompetence(item.competence);
-                          setSelected(item.unit_id);
-                          setView("history");
-                        }}>
-                          <ClipboardList size={15} /> Ver detalhes
-                        </button>
-                        <button className="btn" type="button"
-                          disabled={busy || Number(item.document_count || 0) === 0}
-                          title={Number(item.document_count || 0) ? "Baixar documentos disponíveis" : "Nenhum documento disponível"}
-                          onClick={() => downloadCompetence({
-                            competence: item.competence, unitId: item.unit_id, ready,
-                          })}>
-                          <Download size={15} /> Baixar ZIP
-                        </button>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               ))}
             </div>
