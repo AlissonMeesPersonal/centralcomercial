@@ -14,6 +14,7 @@ import {
   Send,
   Settings2,
   ClipboardList,
+  Download,
 } from "lucide-react";
 import RhClassDeliveries from "./RhClassDeliveries";
 import RhCalendarPicker from "./RhCalendarPicker";
@@ -145,6 +146,40 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
     } catch (e) {
       setError(e.message);
       return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const downloadCompetence = async () => {
+    if (!unit || busy) return;
+    if (!unit.ready && !window.confirm("Há documentos pendentes nesta unidade. Baixar os arquivos disponíveis mesmo assim?")) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const query = new URLSearchParams({ competence, unitId: unit.id });
+      const res = await fetch("/api/rh/classes/download?" + query.toString(), {
+        credentials: "same-origin", cache: "no-store",
+      });
+      if (!res.ok) {
+        const result = await res.json().catch(() => ({}));
+        throw Error(result.error || "Não foi possível baixar a competência.");
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="([^"]+)"/);
+      const fileName = match?.[1] || "competencia.zip";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setMessage("Pacote ZIP da unidade gerado com sucesso.");
+    } catch (e) {
+      setError(e.message || "Falha no download.");
     } finally {
       setBusy(false);
     }
@@ -303,6 +338,25 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                             ? "Documentação pronta para envio."
                             : "Ainda existem documentos pendentes."}
                         </p>
+                        {supervisor && (
+                          <div style={{ display: "grid", gap: 8, margin: "14px 0" }}>
+                            <button
+                              className="btn secondary"
+                              type="button"
+                              disabled={busy || !unit.items.length}
+                              onClick={downloadCompetence}
+                            >
+                              <Download size={16} />
+                              {busy ? "Preparando..." : "Baixar competência completa (ZIP)"}
+                            </button>
+                            <small>
+                              Todas as notas e folhas ponto disponíveis, identificadas por professor,
+                              unidade e mês. {unit.ready
+                                ? "Documentação completa."
+                                : "Há documentos pendentes; o ZIP incluirá uma lista das ausências."}
+                            </small>
+                          </div>
+                        )}
                         <div className="rh-closing-professors">
                           {unit.items.map((t) => (
                             <div key={t.teacher_id}>
