@@ -30,15 +30,20 @@ async function authorizedUnits(ctx) {
   return all.filter((u) => ids.has(u.id));
 }
 async function ensurePeriod(ctx, competence) {
-  const { competence: last } = currentPeriod();
-  if (competence > last) return null; // nunca abrir a competência corrente/futura antes do fechamento do mês
-  const due = day(competence, 5);
+  const { today } = currentPeriod();
+  if (competence > today.slice(0, 7)) return null; // somente mês em curso ou competências anteriores
+  // Envio de documentos até o dia 01 do mês seguinte, com fechamento no início do mês seguinte.
+  const due = day(competence, 1);
   // O fechamento nasce automaticamente quando a competência fica disponível.
   await ctx.sql.query(
     "INSERT INTO cc_rh_class_periods(competence,opens_on,due_on) VALUES($1,$2::date,$3::date) ON CONFLICT DO NOTHING",
     [competence, openDate(competence), due],
   );
-  // A criação não deve redefinir um período já encerrado nem seu prazo manual.
+  // Ajustar apenas o prazo antigo automático (dia 5), sem sobrescrever alterações manuais ou períodos encerrados.
+  await ctx.sql.query(
+    "UPDATE cc_rh_class_periods SET due_on=$2::date WHERE competence=$1 AND status='open' AND due_on=$3::date",
+    [competence, due, day(competence, 5)],
+  );
   const period = (
     await ctx.sql.query("SELECT * FROM cc_rh_class_periods WHERE competence=$1", [competence])
   )[0];
@@ -92,7 +97,7 @@ export async function GET(request) {
         submissions: [],
         documents: [],
         isSupervisor: ctx.supervisor,
-        notice: "Competência ainda não aberta. O sistema abre no dia 1º do mês seguinte.",
+        notice: "Competência futura. A competência fica disponível durante o próprio mês das aulas.",
       });
     if (!ids.length)
       return respond({
@@ -218,6 +223,8 @@ export async function POST(request) {
       return respond({ ok: true });
     }
     if (action === "finalize") {
+      if (currentPeriod().today.slice(0, 7) <= competence)
+        return respond({ error: "O fechamento da unidade só pode ser enviado a partir do dia 01 do mês seguinte, após terminar o mês de aulas." }, 409);
       if (!["pending", "correction"].includes(unit.status))
         return respond({ error: "Esta unidade já enviou o fechamento." }, 409);
       const roster = await ctx.sql.query(
