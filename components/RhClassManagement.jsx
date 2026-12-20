@@ -25,7 +25,7 @@ const currentCompetence = () => {
     month: "2-digit",
   }).formatToParts(new Date());
   const n = (key) => Number(parts.find((x) => x.type === key)?.value);
-  return new Date(Date.UTC(n("year"), n("month") - 2, 1)).toISOString().slice(0, 7);
+  return n("year") + "-" + String(n("month")).padStart(2, "0");
 };
 const dateBR = (v) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : "—");
 const monthBR = (ym) => {
@@ -204,7 +204,7 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
         <div>
           <span className="eyebrow">26FIT • DEPARTAMENTO PESSOAL</span>
           <h2>Gestão de Aulas Coletivas</h2>
-          <p>Competências mensais, documentos dos professores e fechamento oficial por unidade.</p>
+          <p>Folhas-ponto do dia 1º ao último dia do mês. Envio até dia 1º do mês seguinte; pagamento no 5º dia útil.</p>
         </div>
         <RhCalendarPicker
           label="Competência das aulas"
@@ -295,13 +295,15 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                   <h3>
                     {closed
                       ? "Competência encerrada"
-                      : view === "history"
+                      : competence === currentCompetence()
+                        ? "Competência em andamento — acompanhe os professores"
+                        : view === "history"
                         ? "Histórico de envios"
                         : "Fechamento mensal em andamento"}
                   </h3>
                   <p>
-                    Abertura: {dateBR(data.period.opens_on)} · Prazo de envio:{" "}
-                    <strong>{dateBR(data.period.due_on)}</strong>
+                    Referência: {monthBR(competence)} · Envio até:{" "}
+                    <strong>{dateBR(data.period.due_on)}</strong> · Pagamento previsto no 5º dia útil do mês seguinte.
                   </p>
                 </div>
                 <span className={"rh-closing-pill " + (closed ? "approved" : "open")}>
@@ -455,11 +457,16 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                                   )}
                                   <button
                                     className="btn rh-closing-action"
-                                    disabled={busy || !unit.ready || !unit.items.length}
+                                    disabled={busy || !unit.ready || !unit.items.length || competence >= currentCompetence()}
                                     onClick={() => action({ action: "finalize", unitId: unit.id })}
                                   >
                                     <Send size={16} /> Finalizar competência da unidade
                                   </button>
+                                  {competence >= currentCompetence() && (
+                                    <p className="rh-closing-hint">
+                                      O fechamento será liberado em 01/{String(Number(competence.slice(5)) % 12 + 1).padStart(2, "0")}/{Number(competence.slice(0,4)) + (competence.endsWith("-12") ? 1 : 0)}. Durante o mês, acompanhe as pendências dos professores.
+                                    </p>
+                                  )}
                                   {!unit.ready && (
                                     <p className="rh-closing-hint">
                                       Para finalizar, abra “Professores e envios” e complete os
