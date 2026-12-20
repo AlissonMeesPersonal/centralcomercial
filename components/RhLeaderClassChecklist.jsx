@@ -15,7 +15,10 @@ function saoPauloMonth() {
 
 function pendingTeachers(result) {
   const rows = [];
+  if (result.period?.status === "closed") return rows;
   for (const unit of result.units || []) {
+    const state = (result.monthlyUnits || []).find((u) => u.unit_id === unit.id);
+    if (state?.status === "approved") continue;
     const teachers = (result.roster || []).filter((t) => t.unit_id === unit.id);
     for (const teacher of teachers) {
       if (teacher.no_classes) continue;
