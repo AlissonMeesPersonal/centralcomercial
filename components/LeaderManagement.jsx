@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RhSupportLibrary from "./RhSupportLibrary";
 import RhClassManagement from "./RhClassManagement";
+import RhLeaderClassChecklist from "./RhLeaderClassChecklist";
 import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
@@ -285,6 +286,9 @@ export default function LeaderManagement({ accessRole }) {
     );
   return (
     <section className="leader-management rh-leader-layout">
+      {data && !data.isSupervisor && (
+        <RhLeaderClassChecklist onOpenClasses={() => selectTab("coletivas")} />
+      )}
       {mobileNavOpen && (
         <button
           type="button"
