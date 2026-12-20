@@ -1,3 +1,4 @@
+import { notifyLeaderDecision } from "../../../../lib/emails/rh-decision";
 import {
   rhContext,
   respond,
@@ -245,11 +246,25 @@ export async function PATCH(request) {
       }
       if (status === "changes_requested" && !reviewNote)
         return respond({ error: "Informe o motivo da correção." }, 422);
-      await ctx.sql.query(
-        "UPDATE cc_rh_class_submissions SET status=$2,reviewed_by=$3,reviewed_at=now(),review_note=$4,updated_at=now() WHERE id=$1",
+      const changed = await ctx.sql.query(
+        "UPDATE cc_rh_class_submissions SET status=$2,reviewed_by=$3,reviewed_at=now(),review_note=$4,updated_at=now() WHERE id=$1 AND status='submitted' RETURNING id,submitted_by",
         [submission.id, status, ctx.access.email, reviewNote],
       );
-      return respond({ ok: true, status });
+      if (!changed.length) return respond({ error: "A entrega já foi analisada. Atualize a página." }, 409);
+      const unitRows = await ctx.sql.query(
+        "SELECT payload->>'name' name FROM cc_unit_seed WHERE id=$1 UNION SELECT payload->>'name' name FROM cc_unit_records WHERE id=$1 LIMIT 1",
+        [submission.unit_id],
+      );
+      const emailStatus = await notifyLeaderDecision({
+        email: changed[0].submitted_by,
+        title: "Documentos de aulas coletivas",
+        unit: unitRows[0]?.name || submission.unit_id,
+        person: submission.teacher_name,
+        competence: submission.competence,
+        status,
+        reason: reviewNote,
+      });
+      return respond({ ok: true, status, emailStatus });
     }
     if (body.action === "confirm_invoice") {
       if (!ctx.supervisor)
