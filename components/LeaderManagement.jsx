@@ -536,7 +536,7 @@ export default function LeaderManagement({ accessRole }) {
             <div className="section-title">
               <div>
                 <h3>Gestão de acessos dos líderes</h3>
-                <p>Envie convites para novos líderes e acompanhe as unidades vinculadas.</p>
+                <p>Pré-cadastre líderes, vincule unidades e libere acessos somente após validação.</p>
               </div>
               <UsersRound size={20} />
             </div>
@@ -637,55 +637,34 @@ export default function LeaderManagement({ accessRole }) {
                 </button>
               </div>
             </section>
-            <form onSubmit={inviteLeader} className="leader-invite-form">
-              <label className="field">
-                <span>Nome do líder</span>
-                <input
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  value={inviteName}
-                  onChange={(e) => setInviteName(e.target.value)}
-                  placeholder="Nome completo"
-                />
-              </label>
-              <label className="field">
-                <span>E-mail corporativo</span>
-                <input
-                  required
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="lider@26fit.com.br"
-                />
-              </label>
-              <div className="rh-invite-unit-wrapper">
-                <RhUnitSelector
-                  units={data.units || []}
-                  value={inviteUnits}
-                  onChange={setInviteUnits}
-                  disabled={saving}
-                />
+            <form className="leader-invite-form rh-leader-pre-register" onSubmit={async e=>{
+              e.preventDefault();
+              const result=await request("POST",{action:"register_leader",name:inviteName,email:inviteEmail});
+              if(result?.ok){setInviteName("");setInviteEmail("");setNotice("Líder pré-cadastrado, sem acesso. Agora escolha as unidades e, depois da verificação do e-mail, ative o perfil.");}
+            }}>
+              <div className="rh-leader-pre-register-heading">
+                <ShieldCheck size={20}/>
+                <div><h3>1. Pré-cadastrar novo líder</h3>
+                  <p>Cadastre nome e e-mail, sem envio de convite e sem liberar acesso à plataforma.</p></div>
               </div>
-              <button
-                className="btn"
-                disabled={
-                  saving || !inviteName.trim() || !inviteEmail.trim() || !inviteUnits.length
-                }
-              >
-                Convidar líder
-              </button>
+              <label className="field">
+                <span>Nome completo *</span>
+                <input required minLength={2} maxLength={120} autoComplete="off"
+                  value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="Nome completo do líder"/>
+              </label>
+              <label className="field">
+                <span>E-mail do líder *</span>
+                <input required type="email" autoComplete="off" value={inviteEmail}
+                  onChange={e=>setInviteEmail(e.target.value)} placeholder="lider@26fit.com.br"/>
+              </label>
+              <div className="rh-leader-register-actions">
+                <button className="btn" disabled={saving||inviteName.trim().length<2||!inviteEmail.trim()}>
+                  <UsersRound size={16}/> Cadastrar sem liberar acesso
+                </button>
+                <small>Após cadastrar, utilize “Gerenciar unidades”. O líder poderá criar sua senha em
+                  <a href="/cadastro-lider" target="_blank" rel="noopener noreferrer"> Cadastro de líder</a>, confirmando seu próprio e-mail.</small>
+              </div>
             </form>
-            {invitationUrl && (
-              <div className="leader-info">
-                <span>
-                  Convite individual criado. Caso o e-mail não chegue, copie e encaminhe este link
-                  somente ao destinatário:
-                  <br />
-                  <input readOnly value={invitationUrl} onFocus={(e) => e.currentTarget.select()} />
-                </span>
-              </div>
-            )}
             <h3>Líderes cadastrados</h3>
             <div className="leader-roster">
               {[
@@ -707,6 +686,14 @@ export default function LeaderManagement({ accessRole }) {
                       .map((x) => data.units.find((u) => u.id === x.unit_id)?.name || x.unit_id)
                       .join(" • ") || "Sem unidade atribuída"}
                   </small>
+                  <button type="button" className="btn secondary" disabled={saving}
+                    onClick={async()=>{
+                      const enable=person.status!=="active";
+                      if(!window.confirm(enable?"Ativar o acesso de "+person.name+"? O e-mail deve estar verificado e uma unidade vinculada.":"Suspender o acesso de "+person.name+"?"))return;
+                      await request("PATCH",{action:"leader_access",email:person.email,enabled:enable});
+                    }}>
+                    {person.status==="active"?"Suspender acesso":"Ativar acesso"}
+                  </button>
                   <button
                     type="button"
                     className="btn secondary"
@@ -741,14 +728,14 @@ export default function LeaderManagement({ accessRole }) {
                         <button
                           type="button"
                           className="btn"
-                          disabled={saving || !editingLeaderUnits.length}
+                          disabled={saving}
                           onClick={async () => {
-                            await request("PATCH", {
+                            const result=await request("PATCH", {
                               action: "assign_leader",
                               email: person.email,
                               unitIds: editingLeaderUnits,
                             });
-                            setEditingLeader(null);
+                            if(result?.ok)setEditingLeader(null);
                           }}
                         >
                           Salvar unidades
