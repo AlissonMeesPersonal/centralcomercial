@@ -8,20 +8,31 @@ export async function GET(request) {
   try {
     const ctx = await rhContext();
     if (ctx.error) return ctx.error;
-    if (!ctx.supervisor) return respond({ error: "Somente a administração do RH pode baixar a competência completa." }, 403);
+    if (!ctx.supervisor)
+      return respond(
+        { error: "Somente a administração do RH pode baixar a competência completa." },
+        403,
+      );
     const params = new URL(request.url).searchParams;
     const competence = params.get("competence");
     const unitId = params.get("unitId");
     if (!validCompetence(competence) || !unitId || !/^[\w-]{6,180}$/.test(unitId))
       return respond({ error: "Unidade ou competência inválida." }, 422);
     const [units, period] = await Promise.all([
-      ctx.sql.query(`SELECT id,name FROM (
+      ctx.sql.query(
+        `SELECT id,name FROM (
         SELECT id,payload->>'name' AS name FROM cc_unit_seed
         UNION SELECT id,payload->>'name' AS name FROM cc_unit_records
-      ) t WHERE id=$1`, [unitId]),
-      ctx.sql.query("SELECT 1 FROM cc_rh_class_monthly_units WHERE competence=$1 AND unit_id=$2", [competence, unitId]),
+      ) t WHERE id=$1`,
+        [unitId],
+      ),
+      ctx.sql.query("SELECT 1 FROM cc_rh_class_monthly_units WHERE competence=$1 AND unit_id=$2", [
+        competence,
+        unitId,
+      ]),
     ]);
-    if (!units.length || !period.length) return respond({ error: "Unidade não participa desta competência." }, 404);
+    if (!units.length || !period.length)
+      return respond({ error: "Unidade não participa desta competência." }, 404);
     const teachers = await ctx.sql.query(
       "SELECT teacher_id,teacher_name,no_classes FROM cc_rh_class_monthly_roster WHERE competence=$1 AND unit_id=$2 ORDER BY teacher_name,teacher_id",
       [competence, unitId],
@@ -41,33 +52,61 @@ export async function GET(request) {
       const key = doc.teacher_id + ":" + doc.kind;
       if (!latest.has(key)) latest.set(key, doc);
     }
-    const city = filenameSlug(units[0].name.replace(/^unidade\s*\d+\s*[-–:]?\s*/i, "").replace(/\s*[-/–]\s*[A-Z]{2}$/i, ""));
+    const city = filenameSlug(
+      units[0].name.replace(/^unidade\s*\d+\s*[-–:]?\s*/i, "").replace(/\s*[-/–]\s*[A-Z]{2}$/i, ""),
+    );
     const month = monthName(competence);
-    const entries = [], missing = [], names = new Set();
+    const entries = [],
+      missing = [],
+      names = new Set();
     let totalSize = 0;
     for (const teacher of teachers) {
       if (teacher.no_classes) continue;
-      for (const [kind, prefix] of [["invoice", "nota"], ["timesheet", "folha"]]) {
+      for (const [kind, prefix] of [
+        ["invoice", "nota"],
+        ["timesheet", "folha"],
+      ]) {
         const doc = latest.get(teacher.teacher_id + ":" + kind);
         if (!doc) {
-          missing.push(teacher.teacher_name + " — " + (kind === "invoice" ? "nota fiscal" : "folha ponto"));
+          missing.push(
+            teacher.teacher_name + " — " + (kind === "invoice" ? "nota fiscal" : "folha ponto"),
+          );
           continue;
         }
         const bytes = Buffer.from(doc.b64, "base64");
         const ext = extension(bytes);
-        if (!ext) return respond({ error: "Um dos documentos possui formato inválido. Corrija o anexo antes de baixar." }, 422);
+        if (!ext)
+          return respond(
+            {
+              error: "Um dos documentos possui formato inválido. Corrija o anexo antes de baixar.",
+            },
+            422,
+          );
         const base = prefix + "_" + filenameSlug(teacher.teacher_name) + "_" + city + "_" + month;
         let name = base + "." + ext;
-        if (names.has(name)) name = base + "_" + filenameSlug(String(teacher.teacher_id)) + "." + ext;
+        if (names.has(name))
+          name = base + "_" + filenameSlug(String(teacher.teacher_id)) + "." + ext;
         names.add(name);
         totalSize += bytes.length;
-        if (totalSize > MAX_EXPORT_BYTES) return respond({ error: "O pacote ultrapassa 80 MB. Solicite divisão dos documentos." }, 413);
+        if (totalSize > MAX_EXPORT_BYTES)
+          return respond(
+            { error: "O pacote ultrapassa 80 MB. Solicite divisão dos documentos." },
+            413,
+          );
         entries.push({ name, bytes });
       }
     }
-    if (!entries.length) return respond({ error: "Nenhum documento enviado disponível para download." }, 404);
+    if (!entries.length)
+      return respond({ error: "Nenhum documento enviado disponível para download." }, 404);
     if (missing.length) {
-      const content = "COMPETÊNCIA INCOMPLETA — " + competence + "\nUnidade: " + units[0].name + "\n\nDocumentos pendentes:\n" + missing.join("\n") + "\n";
+      const content =
+        "COMPETÊNCIA INCOMPLETA — " +
+        competence +
+        "\nUnidade: " +
+        units[0].name +
+        "\n\nDocumentos pendentes:\n" +
+        missing.join("\n") +
+        "\n";
       entries.push({ name: "DOCUMENTOS_PENDENTES.txt", bytes: Buffer.from(content, "utf8") });
     }
     const filename = "unidade_" + city + "_" + month + ".zip";

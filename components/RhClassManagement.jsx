@@ -152,14 +152,21 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
   };
   const downloadCompetence = async () => {
     if (!unit || busy) return;
-    if (!unit.ready && !window.confirm("Há documentos pendentes nesta unidade. Baixar os arquivos disponíveis mesmo assim?")) return;
+    if (
+      !unit.ready &&
+      !window.confirm(
+        "Há documentos pendentes nesta unidade. Baixar os arquivos disponíveis mesmo assim?",
+      )
+    )
+      return;
     setBusy(true);
     setError("");
     setMessage("");
     try {
       const query = new URLSearchParams({ competence, unitId: unit.id });
       const res = await fetch("/api/rh/classes/download?" + query.toString(), {
-        credentials: "same-origin", cache: "no-store",
+        credentials: "same-origin",
+        cache: "no-store",
       });
       if (!res.ok) {
         const result = await res.json().catch(() => ({}));
@@ -350,8 +357,9 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                               {busy ? "Preparando..." : "Baixar competência completa (ZIP)"}
                             </button>
                             <small>
-                              Todas as notas e folhas ponto disponíveis, identificadas por professor,
-                              unidade e mês. {unit.ready
+                              Todas as notas e folhas ponto disponíveis, identificadas por
+                              professor, unidade e mês.{" "}
+                              {unit.ready
                                 ? "Documentação completa."
                                 : "Há documentos pendentes; o ZIP incluirá uma lista das ausências."}
                             </small>
