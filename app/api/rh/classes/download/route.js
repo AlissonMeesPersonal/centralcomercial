@@ -53,7 +53,10 @@ export async function GET(request) {
       if (!latest.has(key)) latest.set(key, doc);
     }
     const city = filenameSlug(
-      units[0].name.replace(/^unidade\s*\d+\s*[-–:]?\s*/i, "").replace(/\s*[-/–]\s*[A-Z]{2}$/i, ""),
+      units[0].name
+        .replace(/^26\s*fit\s*[-–:]?\s*/i, "")
+        .replace(/^unidade\s*\d+\s*[-–:]?\s*/i, "")
+        .replace(/\s*[-/–]\s*[A-Z]{2}$/i, ""),
     );
     const month = monthName(competence);
     const entries = [],
