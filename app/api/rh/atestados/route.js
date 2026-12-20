@@ -1,3 +1,4 @@
+import { notifyLeaderDecision } from "../../../../lib/emails/rh-decision";
 import { rhContext, respond, unitAuthorized, isUuid } from "../../../../lib/rh-classes";
 
 export const runtime = "nodejs";
@@ -202,11 +203,23 @@ export async function PATCH(request) {
     if (body.status === "changes_requested" && !note)
       return respond({ error: "Informe o motivo da correção." }, 422);
     const rows = await ctx.sql.query(
-      "UPDATE cc_rh_medical_certificates SET status=$2,review_note=$3,reviewed_by=$4,reviewed_at=now(),updated_at=now() WHERE id=$1 RETURNING id,status",
+      "UPDATE cc_rh_medical_certificates SET status=$2,review_note=$3,reviewed_by=$4,reviewed_at=now(),updated_at=now() WHERE id=$1 AND status='submitted' RETURNING id,status,unit_id,employee_name,submitted_by",
       [body.id, body.status, note, ctx.access.email],
     );
     if (!rows.length) return respond({ error: "Atestado não encontrado." }, 404);
-    return respond({ ok: true, item: rows[0] });
+    const units = await ctx.sql.query(
+      "SELECT payload->>'name' AS name FROM cc_unit_seed WHERE id=$1 UNION SELECT payload->>'name' AS name FROM cc_unit_records WHERE id=$1 LIMIT 1",
+      [rows[0].unit_id],
+    );
+    const emailStatus = await notifyLeaderDecision({
+      email: rows[0].submitted_by,
+      title: "Atestado",
+      unit: units[0]?.name || rows[0].unit_id,
+      person: rows[0].employee_name,
+      status: body.status,
+      reason: note,
+    });
+    return respond({ ok: true, item: rows[0], emailStatus });
   } catch (e) {
     console.error("RH certificates PATCH:", e?.code || "error");
     return respond({ error: "Não foi possível registrar a conferência." }, 503);
