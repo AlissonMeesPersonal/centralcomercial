@@ -1,3 +1,4 @@
+import { notifyLeaderDecision } from "../../../../../lib/emails/rh-decision";
 import {
   rhContext,
   respond,
@@ -289,7 +290,24 @@ export async function POST(request) {
       );
       if (!updated.length)
         return respond({ error: "Situação alterada por outra pessoa. Atualize." }, 409);
-      return respond({ ok: true });
+      const owners = await ctx.sql.query(
+        "SELECT lower(finalized_by) AS email FROM cc_rh_class_monthly_units WHERE competence=$1 AND unit_id=$2 AND finalized_by IS NOT NULL",
+        [competence, unitId],
+      );
+      const unitRows = await ctx.sql.query(
+        "SELECT payload->>'name' name FROM cc_unit_seed WHERE id=$1 UNION SELECT payload->>'name' name FROM cc_unit_records WHERE id=$1 LIMIT 1",
+        [unitId],
+      );
+      const emailStatus = await notifyLeaderDecision({
+        email: owners[0]?.email,
+        title: "Fechamento mensal de aulas coletivas",
+        unit: unitRows[0]?.name || unitId,
+        person: "Fechamento da unidade",
+        competence,
+        status,
+        reason: note,
+      });
+      return respond({ ok: true, emailStatus });
     }
     return respond({ error: "Ação desconhecida." }, 422);
   } catch (e) {
