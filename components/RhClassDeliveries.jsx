@@ -43,7 +43,7 @@ function previousMonth() {
 }
 function deadline(competence, day) {
   const [y, m] = competence.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1 + 1, day)).toISOString().slice(0, 10);
+  const date = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
   return date;
 }
 
@@ -129,7 +129,7 @@ export default function RhClassDeliveries({
           rosterCount: roster.length,
           missing,
           complete: roster.length > 0 && missing.length === 0,
-          due: deadline(competence, u.monthly_due_day || 5),
+          due: deadline(competence, 1),
         };
       }),
     [units, teachers, submissions, documents, competence],
@@ -296,7 +296,7 @@ export default function RhClassDeliveries({
         </div>
         <label className="field">
           <span>Competência das aulas</span>
-          <input type="month" value={competence} onChange={(e) => setCompetence(e.target.value)} />
+          <input type="month" value={competence} max={new Date().toLocaleDateString("en-CA").slice(0, 7)} onChange={(e) => setCompetence(e.target.value)} />
         </label>
       </div>
       {error && (
@@ -371,7 +371,7 @@ export default function RhClassDeliveries({
                   <span>
                     <strong>{u.name}</strong>
                     <small>
-                      Prazo: {u.due.split("-").reverse().join("/")} · {u.rosterCount} professor(es)
+                      Envio até: {u.due.split("-").reverse().join("/")} · {u.rosterCount} professor(es)
                     </small>
                   </span>
                   <em className={u.complete ? "done" : data.today > u.due ? "late" : "pending"}>
@@ -390,8 +390,7 @@ export default function RhClassDeliveries({
               <div className="rh-class-title">
                 <h3>{unit?.name || "Selecione uma unidade"}</h3>
                 <p>
-                  Competência {competence.split("-").reverse().join("/")} · Prazo de envio: dia{" "}
-                  {unit?.monthly_due_day || 5} do mês seguinte.
+                  Competência {competence.split("-").reverse().join("/")} · Folha ponto do mês completo. Envio até 01 do mês seguinte; pagamento no 5º dia útil.
                 </p>
               </div>
               <form onSubmit={addTeacher} className="rh-class-add-teacher">
