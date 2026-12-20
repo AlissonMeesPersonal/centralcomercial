@@ -242,6 +242,20 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
           {message}
         </div>
       )}
+      {supervisor && unit && data?.period && (
+        <div className="panel" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 16 }}>
+          <div style={{ flex: "1 1 250px" }}>
+            <strong>Baixar documentos da competência</strong>
+            <div style={{ fontSize: 13, opacity: 0.8 }}>
+              {unit.name} · {monthBR(competence)} · {unit.received}/{unit.items.length} professores completos
+            </div>
+          </div>
+          <button className="btn" type="button" onClick={downloadCompetence}
+            disabled={busy || !unit.items.length}>
+            <Download size={16} /> Baixar competência completa (ZIP)
+          </button>
+        </div>
+      )}
       {view === "teachers" && (
         <RhClassDeliveries
           supervisor={supervisor}
@@ -345,26 +359,6 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
                             ? "Documentação pronta para envio."
                             : "Ainda existem documentos pendentes."}
                         </p>
-                        {supervisor && (
-                          <div style={{ display: "grid", gap: 8, margin: "14px 0" }}>
-                            <button
-                              className="btn secondary"
-                              type="button"
-                              disabled={busy || !unit.items.length}
-                              onClick={downloadCompetence}
-                            >
-                              <Download size={16} />
-                              {busy ? "Preparando..." : "Baixar competência completa (ZIP)"}
-                            </button>
-                            <small>
-                              Todas as notas e folhas ponto disponíveis, identificadas por
-                              professor, unidade e mês.{" "}
-                              {unit.ready
-                                ? "Documentação completa."
-                                : "Há documentos pendentes; o ZIP incluirá uma lista das ausências."}
-                            </small>
-                          </div>
-                        )}
                         <div className="rh-closing-professors">
                           {unit.items.map((t) => (
                             <div key={t.teacher_id}>
