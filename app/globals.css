@@ -15206,27 +15206,128 @@ td small {
   }
 }
 
-
 /* RH • cadastro sem convite e liberação em duas etapas */
-.rh-leader-pre-register{padding:22px;border:1px solid #e3e9ed;border-radius:14px;background:#fbfcfd;margin:0 0 26px;}
-.rh-leader-pre-register-heading{grid-column:1/-1;display:flex;align-items:flex-start;gap:12px;margin-bottom:4px;}
-.rh-leader-pre-register-heading svg{flex:none;color:#dd8743;}
-.rh-leader-pre-register-heading h3{margin:0 0 5px;font-size:15px;color:#354550;}
-.rh-leader-pre-register-heading p{margin:0;font-size:11px;color:#7b8b97;line-height:1.6;}
-.rh-leader-register-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;grid-column:1/-1;}
-.rh-leader-register-actions .btn{display:flex;gap:8px;align-items:center;}
-.rh-leader-register-actions small{color:#74848e;font-size:11px;line-height:1.6;flex:1;}
-.rh-leader-register-actions a{color:#b96e36;text-decoration:underline;font-weight:700;}
-.rh-self-register{max-width:540px;}
-.rh-self-register h1{font-size:26px;margin:24px 0 8px;}
-.rh-self-register>p{font-size:13px;color:#798893;line-height:1.7;}
-.rh-self-register form{display:flex;flex-direction:column;gap:16px;margin-top:22px;}
-.rh-self-register form label{display:flex;flex-direction:column;gap:9px;font-size:12px;font-weight:700;color:#51626f;}
-.rh-self-register form input{width:100%;border:1px solid #dfe6e9;border-radius:9px;padding:13px;color:#2e404a;background:white;}
-.rh-self-register form button{display:flex;justify-content:center;align-items:center;gap:9px;}
-.rh-self-register-done{text-align:center;display:flex;align-items:center;flex-direction:column;}
-.rh-self-register-done>svg{color:#398c61;}
-.rh-self-register-done p{font-size:13px;color:#71818e;line-height:1.7;}
-.rh-self-register-done .btn{display:inline-flex;gap:9px;align-items:center;}
-.leader-roster>div>.btn{margin-top:9px;margin-right:8px;}
-@media(max-width:640px){.rh-leader-pre-register{padding:16px}.rh-leader-register-actions .btn{width:100%;justify-content:center}}
+.rh-leader-pre-register {
+  padding: 22px;
+  border: 1px solid #e3e9ed;
+  border-radius: 14px;
+  background: #fbfcfd;
+  margin: 0 0 26px;
+}
+.rh-leader-pre-register-heading {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.rh-leader-pre-register-heading svg {
+  flex: none;
+  color: #dd8743;
+}
+.rh-leader-pre-register-heading h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  color: #354550;
+}
+.rh-leader-pre-register-heading p {
+  margin: 0;
+  font-size: 11px;
+  color: #7b8b97;
+  line-height: 1.6;
+}
+.rh-leader-register-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  grid-column: 1/-1;
+}
+.rh-leader-register-actions .btn {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.rh-leader-register-actions small {
+  color: #74848e;
+  font-size: 11px;
+  line-height: 1.6;
+  flex: 1;
+}
+.rh-leader-register-actions a {
+  color: #b96e36;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.rh-self-register {
+  max-width: 540px;
+}
+.rh-self-register h1 {
+  font-size: 26px;
+  margin: 24px 0 8px;
+}
+.rh-self-register > p {
+  font-size: 13px;
+  color: #798893;
+  line-height: 1.7;
+}
+.rh-self-register form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 22px;
+}
+.rh-self-register form label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #51626f;
+}
+.rh-self-register form input {
+  width: 100%;
+  border: 1px solid #dfe6e9;
+  border-radius: 9px;
+  padding: 13px;
+  color: #2e404a;
+  background: white;
+}
+.rh-self-register form button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+}
+.rh-self-register-done {
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.rh-self-register-done > svg {
+  color: #398c61;
+}
+.rh-self-register-done p {
+  font-size: 13px;
+  color: #71818e;
+  line-height: 1.7;
+}
+.rh-self-register-done .btn {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+}
+.leader-roster > div > .btn {
+  margin-top: 9px;
+  margin-right: 8px;
+}
+@media (max-width: 640px) {
+  .rh-leader-pre-register {
+    padding: 16px;
+  }
+  .rh-leader-register-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
