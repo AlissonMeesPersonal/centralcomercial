@@ -286,9 +286,6 @@ export default function LeaderManagement({ accessRole }) {
     );
   return (
     <section className="leader-management rh-leader-layout">
-      {data && !data.isSupervisor && (
-        <RhLeaderClassChecklist onOpenClasses={() => selectTab("coletivas")} />
-      )}
       {mobileNavOpen && (
         <button
           type="button"
@@ -388,6 +385,9 @@ export default function LeaderManagement({ accessRole }) {
           </button>
           <span>{navigation.find((x) => x.id === tab)?.label || "Gestão de RH"}</span>
         </div>
+        {data && !data.isSupervisor && (
+          <RhLeaderClassChecklist onOpenClasses={() => selectTab("coletivas")} />
+        )}
         <div className="rh-vacation-alert-row">
           <RhVacationNotifications onOpenVacation={() => selectTab("ferias")} />
         </div>
