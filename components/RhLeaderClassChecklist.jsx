@@ -83,16 +83,6 @@ export default function RhLeaderClassChecklist({ onOpenClasses }) {
   if (loading || !rows.length) return null;
   return (
     <>
-      {!visible && (
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={() => setVisible(true)}
-          style={{ marginBottom: 12 }}
-        >
-          <ClipboardCheck size={16} /> Pendências das aulas coletivas ({rows.length})
-        </button>
-      )}
       {visible && (
         <div
           role="presentation"
