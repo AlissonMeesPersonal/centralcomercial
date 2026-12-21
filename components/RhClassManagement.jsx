@@ -80,7 +80,7 @@ export default function RhClassManagement({ supervisor = false, onPendingChange 
   }, [competence]);
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, view]);
   useEffect(() => {
     if (!supervisor || view !== "archive") return;
     let active = true;
