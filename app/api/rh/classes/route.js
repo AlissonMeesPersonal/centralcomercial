@@ -171,7 +171,30 @@ export async function POST(request) {
         [body.teacherId, unitId, rate],
       );
       if (!rows.length) return respond({ error: "Professor não pertence à unidade." }, 404);
-      return respond({ teacher: rows[0] });
+      // O valor do cadastro vale para as próximas competências.
+      // A competência selecionada só recebe o novo valor se ainda estiver aberta,
+      // não finalizada e sem entrega em análise/aprovada para este professor.
+      const competence = String(body.competence || "");
+      let currentUpdated = false;
+      if (validCompetence(competence)) {
+        const changed = await ctx.sql.query(
+          `UPDATE cc_rh_class_monthly_roster r SET class_rate=$4
+           WHERE r.competence=$1 AND r.unit_id=$2 AND r.teacher_id=$3::uuid
+             AND EXISTS (SELECT 1 FROM cc_rh_class_periods p
+               WHERE p.competence=r.competence AND p.status='open')
+             AND EXISTS (SELECT 1 FROM cc_rh_class_monthly_units u
+               WHERE u.competence=r.competence AND u.unit_id=r.unit_id
+                 AND u.status IN ('pending','correction'))
+             AND NOT EXISTS (SELECT 1 FROM cc_rh_class_submissions s
+               WHERE s.competence=r.competence AND s.unit_id=r.unit_id
+                 AND s.teacher_id=r.teacher_id
+                 AND s.status IN ('submitted','approved'))
+           RETURNING teacher_id`,
+          [competence, unitId, body.teacherId, rate],
+        );
+        currentUpdated = changed.length > 0;
+      }
+      return respond({ teacher: rows[0], currentUpdated });
     }
     if (body.action === "submission") {
       const competence = String(body.competence || "");
