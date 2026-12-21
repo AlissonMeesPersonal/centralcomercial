@@ -538,7 +538,13 @@ export default function RhClassDeliveries({
                         act(
                           "/api/rh/classes",
                           "POST",
-                          { action: "rate", unitId, teacherId, competence, classRate: Number(editRate) },
+                          {
+                            action: "rate",
+                            unitId,
+                            teacherId,
+                            competence,
+                            classRate: Number(editRate),
+                          },
                           "Valor por aula salvo. Se a competência estiver em aberto e sem entrega aprovada, o novo valor também aparecerá na visão geral.",
                         )
                       }
