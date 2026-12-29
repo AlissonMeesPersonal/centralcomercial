@@ -7,6 +7,7 @@ import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
 import RhWeeklyPoint from "./RhWeeklyPoint";
+import RhUtilityReadings from "./RhUtilityReadings";
 import RhUnitSelector from "./RhUnitSelector";
 import {
   UsersRound,
@@ -28,6 +29,7 @@ import {
   ClipboardCheck,
   FileHeart,
   ArrowLeftRight,
+  Droplets,
 } from "lucide-react";
 
 const MANUALS =
@@ -177,6 +179,12 @@ export default function LeaderManagement({ accessRole }) {
       label: "Aulas coletivas",
       description: "Folhas-ponto e notas fiscais",
       icon: CalendarCheck,
+    },
+    {
+      id: "utilidades",
+      label: "Água e energia",
+      description: "Leituras e fotos dos medidores",
+      icon: Droplets,
     },
     {
       id: "atestados",
@@ -411,6 +419,7 @@ export default function LeaderManagement({ accessRole }) {
             onPendingChange={setMonthlyPending}
           />
         )}
+        {tab === "utilidades" && <RhUtilityReadings supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
         {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}
