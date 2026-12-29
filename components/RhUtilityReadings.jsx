@@ -19,6 +19,22 @@ const amount=(x)=>Number(x).toLocaleString("pt-BR",{maximumFractionDigits:3});
 const labelType=(kind)=>kind==="water"?"Água":"Energia";
 const unitType=(kind)=>kind==="water"?"m³ (conforme medidor)":"kWh";
 const monthLabel=(v)=>v?new Date(v+"-01T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"}):"";
+async function preparePhoto(file) {
+  if(file.size<=3_000_000)return file;
+  if(typeof createImageBitmap!=="function")return file;
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext("2d");
+  if(!ctx){bitmap.close();return file;}
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.78));
+  if(!blob||blob.size>=file.size)return file;
+  return new File([blob],file.name.replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg"});
+}
 export default function RhUtilityReadings({ supervisor=false }) {
   const [month,setMonth]=useState(monthNow);
   const [data,setData]=useState(null);
@@ -90,7 +106,10 @@ export default function RhUtilityReadings({ supervisor=false }) {
     try{
       const form=new FormData();
       form.set("meterId",meterId);form.set("measuredOn",day);
-      form.set("value",value.trim());form.set("photo",photo);
+      form.set("value",value.trim());
+      const resized=await preparePhoto(photo);
+      if(resized.size>3_000_000)throw Error("A foto excede 3 MB mesmo após otimização. Escolha imagem menor.");
+      form.set("photo",resized);
       const res=await fetch("/api/rh/utilities",{method:"POST",body:form,credentials:"same-origin"});
       const result=await res.json();
       if(!res.ok)throw Error(result.error||"Não foi possível salvar.");
@@ -182,7 +201,7 @@ export default function RhUtilityReadings({ supervisor=false }) {
                 <input type="text" inputMode="decimal" required maxLength={17}
                   placeholder="Ex.: 12122" value={value} onChange={e=>setValue(e.target.value)}/>
               </label>
-              <label className="field"><span>Foto legível do medidor (JPG, PNG ou WebP até 3 MB)</span>
+              <label className="field"><span>Foto legível do medidor (JPG, PNG ou WebP; fotos grandes são otimizadas automaticamente)</span>
                 <input id="rh-utility-photo-input" type="file" accept="image/jpeg,image/png,image/webp"
                   capture="environment" required onChange={e=>setPhoto(e.target.files?.[0]||null)}/>
               </label>
