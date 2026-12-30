@@ -25,6 +25,7 @@ import {
 import RhWeeklyPoint from "./RhWeeklyPoint";
 import RhClassManagement from "./RhClassManagement";
 import RhPurchaseSheet from "./RhPurchaseSheet";
+import MaintenanceQuoteGenerator from "./MaintenanceQuoteGenerator";
 import RhUtilityReadings from "./RhUtilityReadings";
 import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
@@ -649,6 +650,7 @@ export default function LeaderWorkspace() {
             </section>
           </div>
         )}
+        {tab === "manutencao" && <MaintenanceQuoteGenerator />}
         {(tab === "demandas" || tab === "manutencao") && (
           <TaskView
             data={payload}
