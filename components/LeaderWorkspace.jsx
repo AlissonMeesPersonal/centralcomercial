@@ -56,6 +56,18 @@ function TaskView({data,unitId,onChange,maintenanceOnly=false}){
   }catch(e){setError(e.message);return false;}
   finally{setBusy(false);}
  }
+ async function uploadPhoto(taskId,file){
+  if(!file)return;
+  setBusy(true);setError("");setSuccess("");
+  try{
+   const form=new FormData();form.set("taskId",taskId);form.set("photo",file);
+   const res=await fetch("/api/lider/demandas/photo",{method:"POST",body:form,credentials:"same-origin"});
+   const result=await res.json();
+   if(!res.ok)throw Error(result.error||"Não foi possível enviar foto.");
+   await onChange();setSuccess("Fotografia anexada à demanda.");
+  }catch(e){setError(e.message||"Erro ao anexar foto.");}
+  finally{setBusy(false);}
+ }
  async function create(e){
   e.preventDefault();
   const ok=await action({action:"create",title,description,category:maintenanceOnly?"manutencao":category,priority,dueOn});
@@ -89,6 +101,17 @@ function TaskView({data,unitId,onChange,maintenanceOnly=false}){
        <div style={{marginTop:5,fontSize:12,opacity:.7}}>{categories[item.category]} · {priorities[item.priority]} · Prazo: {formatDate(item.due_on)}</div>
        {item.description&&<p style={{whiteSpace:"pre-wrap",margin:"8px 0",fontSize:13}}>{item.description}</p>}
        <small style={{opacity:.7}}>Responsável: {item.assigned_to||item.created_by}</small>
+       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginTop:10}}>
+        <label style={{padding:"7px 10px",borderRadius:8,border:"1px solid #ccd3d8",cursor:busy?"not-allowed":"pointer",fontSize:12}}>
+          Anexar foto <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+           style={{display:"none"}} onChange={e=>{uploadPhoto(item.id,e.target.files?.[0]);e.target.value="";}}/>
+        </label>
+        {(data?.photos||[]).filter(p=>p.task_id===item.id).map(p=>
+          <a key={p.id} href={"/api/lider/demandas/photo?id="+encodeURIComponent(p.id)}
+             target="_blank" rel="noopener noreferrer" style={{fontSize:12}}>
+             Ver foto anexada
+          </a>)}
+       </div>
       </div>
       <label className="field" style={{minWidth:145}}><span>Situação</span>
        <select disabled={busy} value={item.status} onChange={e=>action({action:"status",id:item.id,status:e.target.value})}>
