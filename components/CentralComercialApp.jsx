@@ -1560,7 +1560,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
       <aside className={"sidebar " + (mobile ? "mobile-open" : "")}>
         <div className="brand">
           <div className="brand-logo">
-            <img src="/logo_v2.png" alt="26fit" width="100" height="54" />
+            <img src="/velora-one-logo.svg" alt="Velora One" width="160" height="52" style={{background:"#fff",borderRadius:8,padding:4,objectFit:"contain"}} />
           </div>
           <div className="brand-copy">
             <strong>Central</strong>
