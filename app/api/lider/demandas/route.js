@@ -42,7 +42,12 @@ export async function GET(req) {
        CASE priority WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 ELSE 2 END,
        due_on NULLS LAST,created_at DESC LIMIT 500`,[ids]
   ):[];
-  return respond({units,tasks,supervisor:ctx.supervisor,today:currentPeriod().today});
+  const taskIds=tasks.map(x=>x.id);
+  const photos=taskIds.length?await ctx.sql.query(
+   "SELECT id,task_id,filename,uploaded_at FROM cc_unit_work_task_photos WHERE task_id=ANY($1::uuid[]) ORDER BY uploaded_at DESC LIMIT 700",
+   [taskIds]
+  ):[];
+  return respond({units,tasks,photos,supervisor:ctx.supervisor,today:currentPeriod().today});
  }catch(error) {
   console.error("leader task GET",error?.code||"error");
   return respond({error:"Não foi possível carregar as demandas."},503);
