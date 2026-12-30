@@ -29,23 +29,9 @@ export default function RhShell({
       <SessionInactivityGuard userEmail={email} onExpire={signOut} />
       <header className="rh-topbar">
         <div className="rh-brand">
-          {title === "Gestão da Unidade" ? (
-            <div
-              style={{
-                padding: "8px 12px",
-                borderRadius: 9,
-                background: "#222A31",
-                fontWeight: 800,
-                letterSpacing: "0.04em",
-                color: "#fff",
-                whiteSpace: "nowrap",
-              }}
-            >
-              VELORA <span style={{ color: "#F3923D" }}>ONE</span>
-            </div>
-          ) : (
-            <img src="/logo_v2.png" alt="26fit" width="88" height="48" />
-          )}
+          <div style={{background:"#fff",borderRadius:10,padding:"6px 10px",display:"flex",alignItems:"center"}}>
+            <img src="/velora-one-logo.svg" alt="Velora One" width="160" height="44" style={{objectFit:"contain",width:160,height:44}} />
+          </div>
           <div>
             <strong>{title}</strong>
             <small>{subtitle}</small>
