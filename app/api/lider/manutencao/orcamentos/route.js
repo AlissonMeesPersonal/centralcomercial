@@ -23,7 +23,8 @@ export async function POST(req) {
   const unitId=clean(body.unitId,180),requester=clean(body.requester,130),
     requestDate=clean(body.requestDate,10),equipment=clean(body.equipment,160),
     problem=clean(body.problem,1800),location=clean(body.location,150),
-    urgency=clean(body.urgency,30),notes=clean(body.notes,1800);
+    urgency=clean(body.urgency,30),notes=clean(body.notes,1800),
+    reference=clean(body.reference,55);
   if(!(await unitAuthorized(ctx,unitId)))return respond({error:"Unidade não autorizada."},403);
   if(!requester||!dateOK(requestDate)||!equipment||!problem||!["baixa","normal","alta","urgente"].includes(urgency))
     return respond({error:"Preencha responsável, data, equipamento, problema e prioridade."},422);
@@ -79,7 +80,13 @@ export async function POST(req) {
   }
   ws.getRow(5).height=20;ws.getRow(6).height=31;
   ws.getRow(7).height=21;ws.getRow(8).height=31;
-  ws.getRow(9).height=9;
+  if(reference){
+   ws.getCell("E9").value="ORÇAMENTO Nº:";
+   ws.getCell("E9").font={name:"Aptos",size:9,bold:true,color:{argb:palette.muted}};
+   ws.getCell("F9").value=reference;
+   ws.getCell("F9").font={name:"Aptos",size:10,bold:true,color:{argb:palette.dark}};
+  }
+  ws.getRow(9).height=reference?24:9;
   section(ws,10,"PROBLEMA / SERVIÇO NECESSÁRIO");
   ws.mergeCells("A11:F12");ws.getCell("A11").value=problem;
   ws.getCell("A11").fill=fill(palette.light);
@@ -139,6 +146,34 @@ export async function POST(req) {
    ws.getRow(totalRow+3).height=Math.min(90,Math.max(33,Math.ceil(notes.length/105)*17));
    last=totalRow+3;
   }
+  // Segue a referência enviada: área reservada para aprovação e execução.
+  // Não declara aprovação nem pagamento sem ação posterior do RH/gestão.
+  const approvalRow=last+2;
+  section(ws,approvalRow,"APROVAÇÃO / ACOMPANHAMENTO (PREENCHIMENTO POSTERIOR)");
+  const fields=[
+   ["A"+(approvalRow+1)+":B"+(approvalRow+1),"PRESTADOR APROVADO"],
+   ["C"+(approvalRow+1)+":D"+(approvalRow+1),"APROVADO POR"],
+   ["E"+(approvalRow+1)+":F"+(approvalRow+1),"DATA DA APROVAÇÃO"],
+   ["A"+(approvalRow+3)+":B"+(approvalRow+3),"INÍCIO DO SERVIÇO"],
+   ["C"+(approvalRow+3)+":D"+(approvalRow+3),"CONCLUSÃO"],
+   ["E"+(approvalRow+3)+":F"+(approvalRow+3),"DATA DO PAGAMENTO"],
+   ["A"+(approvalRow+5)+":F"+(approvalRow+5),"ORDEM DE PAGAMENTO Nº"],
+  ];
+  for(const [range,label] of fields){
+   ws.mergeCells(range);
+   const cell=ws.getCell(range.split(":")[0]);
+   cell.value=label;cell.font={name:"Aptos",bold:true,size:9,color:{argb:palette.muted}};
+   cell.fill=fill(palette.light);cell.alignment={indent:1,vertical:"middle"};
+   const next=Number(range.match(/\d+/)[0])+1;
+   const cols=range.split(":").map(x=>x.match(/^[A-Z]+/)[0]);
+   ws.mergeCells(`${cols[0]}${next}:${cols[1]}${next}`);
+   const value=ws.getCell(`${cols[0]}${next}`);
+   value.value=null;
+   value.fill=fill(palette.white);
+   value.border={bottom:{style:"thin",color:{argb:palette.border}}};
+  }
+  for(let row=approvalRow+1;row<=approvalRow+6;row++)ws.getRow(row).height=23;
+  last=approvalRow+6;
   ws.mergeCells(`A${last+2}:F${last+2}`);
   ws.getCell(`A${last+2}`).value="VELORA ONE  •  ORÇAMENTOS PARA AVALIAÇÃO — NÃO É AUTORIZAÇÃO DE COMPRA OU EXECUÇÃO";
   ws.getCell(`A${last+2}`).font={name:"Aptos",size:9,color:{argb:palette.muted}};
