@@ -15,10 +15,10 @@ export default async function AuthPage({ params, searchParams }) {
     <main className="auth-page">
       <div className="auth-shell">
         <header className="auth-brand">
-          <img src="/logo_v2.png" alt="26fit" width="94" height="51" />
+          <img src="/velora-one-logo.svg" alt="Velora One" width="176" height="52" style={{objectFit:"contain"}} />
           <div>
-            <strong>Central 26Fit</strong>
-            <small>Acesso aos departamentos da rede 26fit</small>
+            <strong>Velora One</strong>
+            <small>Acesso seguro à gestão empresarial</small>
           </div>
         </header>
         <div id="26fit-auth-fields">
