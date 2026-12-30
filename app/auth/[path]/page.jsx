@@ -15,7 +15,13 @@ export default async function AuthPage({ params, searchParams }) {
     <main className="auth-page">
       <div className="auth-shell">
         <header className="auth-brand">
-          <img src="/velora-one-logo.svg" alt="Velora One" width="176" height="52" style={{objectFit:"contain"}} />
+          <img
+            src="/velora-one-logo.svg"
+            alt="Velora One"
+            width="176"
+            height="52"
+            style={{ objectFit: "contain" }}
+          />
           <div>
             <strong>Velora One</strong>
             <small>Acesso seguro à gestão empresarial</small>

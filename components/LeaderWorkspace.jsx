@@ -416,8 +416,20 @@ export default function LeaderWorkspace() {
         aria-label="Navegação da gestão de unidade"
       >
         <div className="rh-side-header">
-          <div style={{background:"#fff",padding:"4px 8px",borderRadius:10,display:"flex",alignItems:"center"}}>
-            <img src="/velora-one-logo.svg" alt="Velora One" style={{width:150,height:45,objectFit:"contain"}} />
+          <div
+            style={{
+              background: "#fff",
+              padding: "4px 8px",
+              borderRadius: 10,
+              display: "flex",
+              alignItems: "center",
+            }}
+          >
+            <img
+              src="/velora-one-logo.svg"
+              alt="Velora One"
+              style={{ width: 150, height: 45, objectFit: "contain" }}
+            />
           </div>
           <button
             className="rh-side-close"
