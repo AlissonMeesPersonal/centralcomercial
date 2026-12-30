@@ -129,7 +129,9 @@ export async function POST(req) {
         ws.getCell("B" + r).value = item.description;
         ws.getCell("D" + r).value = item.quantity;
         ws.getCell("F" + r).value = item.rep;
-        ws.getCell("G" + r).value = item.link ? { text: item.link, hyperlink: item.link, tooltip: "Abrir fornecedor" } : "";
+        ws.getCell("G" + r).value = item.link
+          ? { text: item.link, hyperlink: item.link, tooltip: "Abrir fornecedor" }
+          : "";
         ws.getCell("H" + r).value = item.price;
       }
       ws.getCell("I" + r).value = { formula: `IF(OR(D${r}="",H${r}=""),"",D${r}*H${r})` };
