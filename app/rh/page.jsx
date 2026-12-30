@@ -26,6 +26,7 @@ export default async function RhPage() {
         }
       />
     );
+  if (access.role === "lider" && access.departments?.rh) redirect("/lider");
   if (!access.departments?.rh) redirect(access.departments?.commercial ? "/comercial" : "/");
   return (
     <RhShell
