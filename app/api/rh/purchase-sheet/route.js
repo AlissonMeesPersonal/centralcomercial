@@ -75,98 +75,181 @@ export async function POST(req) {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Central Comercial 26Fit";
     workbook.created = new Date();
-    const ws = workbook.addWorksheet("PRODUTO");
-    ws.columns = [
-      { width: 3 },
-      { width: 42 },
-      { width: 3 },
-      { width: 14 },
-      { width: 3 },
-      { width: 21 },
-      { width: 56 },
-      { width: 17 },
-      { width: 18 },
-    ];
-    ws.mergeCells("B3:G3");
-    ws.getCell("B3").value = "SOLICITAÇÃO DE COMPRA DE PRODUTOS";
-    ws.getCell("B3").font = { size: 17, bold: true, color: { argb: "FFFFFFFF" } };
-    ws.getCell("B3").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF24272B" } };
-    ws.getCell("B3").alignment = { vertical: "middle", horizontal: "center" };
-    ws.getRow(3).height = 38;
-    ws.getCell("B5").value = "UNIDADE SOLICITANTE: " + unitName.toUpperCase();
-    ws.getCell("B5").font = { bold: true, size: 11 };
-    ws.getCell("F5").value = "SOLICITANTE";
-    ws.getCell("F5").font = { bold: true };
-    ws.getCell("G5").value = requester;
-    ws.getCell("H5").value = "DATA";
-    ws.getCell("H5").font = { bold: true };
-    ws.getCell("I5").value = new Date(requestDate + "T12:00:00Z");
-    ws.getCell("I5").numFmt = "dd/mm/yyyy";
-    ws.mergeCells("B7:C7");
-    for (const [cell, label] of [
-      ["B7", "DESCRIÇÃO DO PRODUTO"],
-      ["D7", "QUANTIDADE"],
-      ["F7", "REP/ INVESTIMENTO"],
-      ["G7", "LINK MERCADO LIVRE / FORNECEDOR"],
-      ["H7", "VALOR UNITÁRIO"],
-      ["I7", "VALOR TOTAL"],
-    ]) {
-      const c = ws.getCell(cell);
-      c.value = label;
-      c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
-      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF30343A" } };
-      c.alignment = { wrapText: true, vertical: "middle", horizontal: "center" };
-      c.border = { top: edge, bottom: edge, left: edge, right: edge };
-    }
-    ws.getRow(7).height = 36;
-    const first = 8,
-      last = first + Math.max(items.length, 8) - 1;
-    for (let i = 0; i <= last - first; i++) {
-      const r = first + i,
-        item = items[i];
-      ws.getRow(r).height = 25;
-      if (item) {
-        ws.getCell("B" + r).value = item.description;
-        ws.getCell("D" + r).value = item.quantity;
-        ws.getCell("F" + r).value = item.rep;
-        ws.getCell("G" + r).value = item.link
-          ? { text: item.link, hyperlink: item.link, tooltip: "Abrir fornecedor" }
-          : "";
-        ws.getCell("H" + r).value = item.price;
-      }
-      ws.getCell("I" + r).value = { formula: `IF(OR(D${r}="",H${r}=""),"",D${r}*H${r})` };
-      for (const col of ["B", "D", "F", "G", "H", "I"]) {
-        const cell = ws.getCell(col + r);
-        cell.border = { top: edge, bottom: edge, left: edge, right: edge };
-        cell.alignment = { vertical: "middle", wrapText: true };
-        if (i % 2 === 1)
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF4F5F7" } };
-      }
-      ws.getCell("H" + r).numFmt = '"R$" #,##0.00';
-      ws.getCell("I" + r).numFmt = '"R$" #,##0.00';
-    }
-    const totalRow = last + 1,
-      obsRow = totalRow + 2;
-    ws.getCell("H" + totalRow).value = "TOTAL";
-    ws.getCell("H" + totalRow).font = { bold: true };
-    ws.getCell("I" + totalRow).value = { formula: `SUM(I${first}:I${last})` };
-    ws.getCell("I" + totalRow).font = { bold: true };
-    ws.getCell("I" + totalRow).numFmt = '"R$" #,##0.00';
-    ws.getCell("B" + obsRow).value = "Observações e justificativas";
-    ws.getCell("B" + obsRow).font = { bold: true };
-    ws.mergeCells(`B${obsRow + 1}:I${obsRow + 5}`);
-    ws.getCell("B" + (obsRow + 1)).value = notes || "Sem observações adicionais.";
-    ws.getCell("B" + (obsRow + 1)).alignment = { vertical: "top", wrapText: true };
-    ws.getCell("B" + (obsRow + 1)).border = { top: edge, bottom: edge, left: edge, right: edge };
-    ws.pageSetup = {
-      paperSize: 9,
-      orientation: "landscape",
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 1,
-      printArea: `B3:I${obsRow + 5}`,
+    // Uma linha por produto, sem quadros vazios: visual compacto e pronto para impressão.
+    const ws = workbook.addWorksheet("Solicitação de compras", {
+      properties: { pageSetUpPr: { fitToPage: true }, defaultRowHeight: 21 },
+      views: [{ showGridLines: false, state: "frozen", ySplit: 8 }],
+    });
+    const palette = {
+      ink: "FF20282F",
+      slate: "FF36414B",
+      orange: "FFF28B34",
+      cream: "FFFFF4E9",
+      light: "FFF3F5F7",
+      white: "FFFFFFFF",
+      muted: "FF66747F",
+      line: "FFE1E6EA",
     };
-    ws.views = [{ state: "frozen", ySplit: 7 }];
+    const fill = (argb) => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
+    const moneyFormat = '"R$" #,##0.00';
+    const money = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    ws.columns = [
+      { key: "product", width: 47 },
+      { key: "quantity", width: 13 },
+      { key: "category", width: 22 },
+      { key: "price", width: 19 },
+      { key: "total", width: 20 },
+      { key: "supplier", width: 24 },
+    ];
+    // Faixa de marca
+    ws.mergeCells("A1:F1");
+    const brand = ws.getCell("A1");
+    brand.value = "26FIT  /  GESTÃO DE UNIDADES";
+    brand.font = { name: "Aptos", size: 10, bold: true, color: { argb: palette.white } };
+    brand.fill = fill(palette.ink);
+    brand.alignment = { vertical: "middle", indent: 1 };
+    ws.getRow(1).height = 31;
+    ws.mergeCells("A2:F3");
+    const heading = ws.getCell("A2");
+    heading.value = "SOLICITAÇÃO DE COMPRAS";
+    heading.font = { name: "Aptos Display", size: 20, bold: true, color: { argb: palette.white } };
+    heading.fill = fill(palette.ink);
+    heading.alignment = { vertical: "middle", indent: 1 };
+    ws.getRow(2).height = 22;
+    ws.getRow(3).height = 28;
+    ws.mergeCells("A4:F4");
+    ws.getCell("A4").fill = fill(palette.orange);
+    ws.getRow(4).height = 6;
+
+    // Metadados em duas linhas claras e proporcionais
+    ws.getRow(5).height = 21;
+    ws.getRow(6).height = 33;
+    for (const [range, title, value] of [
+      ["A5:B5", "UNIDADE SOLICITANTE", unitName],
+      ["C5:D5", "SOLICITANTE", requester],
+      ["E5:F5", "DATA DA SOLICITAÇÃO", requestDate.split("-").reverse().join("/")],
+    ]) {
+      const [from] = range.split(":");
+      const [col] = from.match(/^[A-Z]+/);
+      const nextRow = col === "A" ? "A6:B6" : col === "C" ? "C6:D6" : "E6:F6";
+      ws.mergeCells(range);
+      ws.mergeCells(nextRow);
+      const label = ws.getCell(from);
+      label.value = title;
+      label.font = { name: "Aptos", size: 9, bold: true, color: { argb: palette.muted } };
+      label.alignment = { vertical: "bottom", indent: 1 };
+      label.fill = fill(palette.light);
+      const info = ws.getCell(nextRow.split(":")[0]);
+      info.value = value;
+      info.font = { name: "Aptos", size: 11, bold: true, color: { argb: palette.ink } };
+      info.fill = fill(palette.light);
+      info.alignment = { vertical: "middle", indent: 1, wrapText: true };
+    }
+    ws.getRow(7).height = 16;
+    ws.mergeCells("A7:F7");
+    const caption = ws.getCell("A7");
+    caption.value = "ITENS SOLICITADOS  •  " + items.length + (items.length === 1 ? " produto" : " produtos");
+    caption.font = { name: "Aptos", bold: true, size: 9, color: { argb: palette.orange } };
+    caption.alignment = { vertical: "middle", indent: 1 };
+
+    const headerRow = 8;
+    const headers = ["PRODUTO / DESCRIÇÃO", "QUANTIDADE", "CLASSIFICAÇÃO", "VALOR UNITÁRIO", "SUBTOTAL", "FORNECEDOR"];
+    const header = ws.getRow(headerRow);
+    header.values = headers;
+    header.height = 34;
+    for (let c = 1; c <= 6; c++) {
+      const cell = header.getCell(c);
+      cell.fill = fill(palette.slate);
+      cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: palette.white } };
+      cell.alignment = { vertical: "middle", wrapText: true, horizontal: c === 1 ? "left" : "center", indent: c === 1 ? 1 : 0 };
+    }
+    ws.autoFilter = { from: "A8", to: "F8" };
+
+    const first = headerRow + 1;
+    let estimatedTotal = 0;
+    items.forEach((item, index) => {
+      const r = first + index;
+      const row = ws.getRow(r);
+      row.height = Math.min(58, Math.max(32, Math.ceil(item.description.length / 43) * 16 + 13));
+      const subtotal = item.price === null ? null : Number((item.quantity * item.price).toFixed(2));
+      if (subtotal !== null) estimatedTotal += subtotal;
+      row.getCell(1).value = item.description;
+      row.getCell(2).value = item.quantity;
+      row.getCell(3).value = item.rep || "Não informado";
+      row.getCell(4).value = item.price;
+      row.getCell(5).value = {
+        formula: `IF(OR(B${r}="",D${r}=""),"",B${r}*D${r})`,
+        result: subtotal === null ? "" : subtotal,
+      };
+      row.getCell(6).value = item.link
+        ? { text: "Abrir produto / fornecedor", hyperlink: item.link, tooltip: item.link }
+        : "—";
+      for (let col = 1; col <= 6; col++) {
+        const cell = row.getCell(col);
+        cell.fill = fill(index % 2 ? palette.light : palette.white);
+        cell.font = { name: "Aptos", size: 10, color: { argb: palette.ink }, bold: col === 1 };
+        cell.alignment = {
+          vertical: "middle", wrapText: true,
+          horizontal: col === 2 ? "center" : [4, 5].includes(col) ? "right" : "left",
+          indent: [1, 3, 6].includes(col) ? 1 : 0,
+        };
+        cell.border = { bottom: { style: "hair", color: { argb: palette.line } } };
+      }
+      if (item.link) {
+        row.getCell(6).font = { name: "Aptos", size: 10, underline: true, color: { argb: "FF1C6699" } };
+      }
+      row.getCell(2).numFmt = '#,##0.###';
+      row.getCell(4).numFmt = moneyFormat;
+      row.getCell(5).numFmt = moneyFormat;
+    });
+    const last = first + items.length - 1;
+    const totalRow = last + 1;
+    const total = ws.getRow(totalRow);
+    total.height = 37;
+    ws.mergeCells(`A${totalRow}:D${totalRow}`);
+    total.getCell(1).value = "VALOR TOTAL ESTIMADO";
+    total.getCell(5).value = {
+      formula: `SUM(E${first}:E${last})`,
+      result: Number(estimatedTotal.toFixed(2)),
+    };
+    total.getCell(5).numFmt = moneyFormat;
+    total.getCell(6).value = "Valores sujeitos à cotação";
+    for (let c = 1; c <= 6; c++) {
+      const cell = total.getCell(c);
+      cell.fill = fill(palette.cream);
+      cell.font = { name: "Aptos", size: c === 5 ? 14 : 10, bold: c !== 6, color: { argb: palette.ink } };
+      cell.alignment = { vertical: "middle", horizontal: c === 5 ? "right" : "left", indent: c === 1 || c === 6 ? 1 : 0 };
+    }
+
+    let endRow = totalRow;
+    if (notes) {
+      const notesHead = totalRow + 2;
+      ws.mergeCells(`A${notesHead}:F${notesHead}`);
+      ws.getCell("A" + notesHead).value = "OBSERVAÇÕES / JUSTIFICATIVA";
+      ws.getCell("A" + notesHead).font = { name: "Aptos", size: 10, bold: true, color: { argb: palette.ink } };
+      ws.getRow(notesHead).height = 22;
+      const notesRow = notesHead + 1;
+      ws.mergeCells(`A${notesRow}:F${notesRow}`);
+      ws.getCell("A" + notesRow).value = notes;
+      ws.getCell("A" + notesRow).font = { name: "Aptos", size: 10, color: { argb: palette.slate } };
+      ws.getCell("A" + notesRow).alignment = { vertical: "middle", indent: 1, wrapText: true };
+      ws.getCell("A" + notesRow).fill = fill(palette.light);
+      ws.getRow(notesRow).height = Math.min(105, Math.max(31, Math.ceil(notes.length / 105) * 16 + 12));
+      endRow = notesRow;
+    }
+    ws.getRow(endRow + 1).height = 14;
+    ws.mergeCells(`A${endRow + 2}:F${endRow + 2}`);
+    ws.getCell("A" + (endRow + 2)).value =
+      "26FIT  •  CONTROLE INTERNO  |  DOCUMENTO GERADO PELA CENTRAL COMERCIAL";
+    ws.getCell("A" + (endRow + 2)).font = { name: "Aptos", size: 8, color: { argb: palette.muted } };
+    ws.getCell("A" + (endRow + 2)).alignment = { horizontal: "center", vertical: "middle" };
+    ws.getRow(endRow + 2).height = 22;
+    ws.pageSetup = {
+      paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1,
+      margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.15, footer: 0.15 },
+      printArea: `A1:F${endRow + 2}`,
+    };
+    ws.headerFooter.oddFooter = "&C26FIT  •  SOLICITAÇÃO DE COMPRAS";
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
     const filename = "solicitacao_compras_" + slug(unitName) + "_" + requestDate + ".xlsx";
     return new Response(buffer, {
