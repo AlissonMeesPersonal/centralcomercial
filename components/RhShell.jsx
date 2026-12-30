@@ -3,7 +3,7 @@ import { useState } from "react";
 import { LogOut, Building2, ShieldCheck, Layers3 } from "lucide-react";
 import { authClient } from "../lib/auth/client";
 import SessionInactivityGuard from "./SessionInactivityGuard";
-export default function RhShell({ email, name, canSwitch, children }) {
+export default function RhShell({ email, name, canSwitch, title = "Gestão de RH", subtitle = "Departamento Pessoal • 26fit", children }) {
   const [signingOut, setSigningOut] = useState(false);
   async function signOut() {
     if (signingOut) return;
@@ -24,8 +24,8 @@ export default function RhShell({ email, name, canSwitch, children }) {
         <div className="rh-brand">
           <img src="/logo_v2.png" alt="26fit" width="88" height="48" />
           <div>
-            <strong>Gestão de RH</strong>
-            <small>Departamento Pessoal • 26fit</small>
+            <strong>{title}</strong>
+            <small>{subtitle}</small>
           </div>
         </div>
         <nav aria-label="Acesso do RH" className="rh-actions">
