@@ -93,6 +93,10 @@ function TaskView({data,unitId,onChange,maintenanceOnly=false}){
   <section className="panel" style={{padding:22}}>
    <h2 style={{margin:"0 0 7px"}}>{maintenanceOnly?"Acompanhamento da manutenção":"Demandas registradas"}</h2>
    <p style={{margin:"0 0 16px",opacity:.7}}>{filtered.length} registro(s) da unidade selecionada</p>
+   {unitId&&<a className="btn secondary" style={{display:"inline-flex",marginBottom:16}}
+     href={"/api/lider/demandas/export?unitId="+encodeURIComponent(unitId)+"&type="+(maintenanceOnly?"manutencao":"all")}>
+     Exportar planilha Excel
+   </a>}
    {filtered.length===0?<p>Nenhuma demanda registrada nesta unidade.</p>:
     <div style={{display:"grid",gap:10}}>
      {filtered.map(item=><div key={item.id} style={{border:"1px solid #e3e6ea",borderRadius:12,padding:15,display:"flex",gap:14,flexWrap:"wrap",alignItems:"start"}}>
@@ -167,6 +171,11 @@ export default function LeaderWorkspace(){
   <div className="rh-leader-content">
    <div className="rh-mobile-nav-row"><button type="button" className="rh-mobile-nav-toggle" onClick={()=>setMobileOpen(true)}><Menu size={18}/> Menu</button><span>{selected[1]}</span></div>
    <RhLeaderClassChecklist onOpenClasses={()=>navigate("aulas")}/>
+   {tab==="painel"&&late.length>0&&<div role="status" style={{background:"#fff7eb",border:"1px solid #efd5b1",borderRadius:12,padding:"12px 16px",marginBottom:14,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+     <AlertTriangle size={20} color="#a85c1b"/>
+     <span style={{flex:"1 1 220px",fontSize:13}}><strong>{late.length} demanda(s) com prazo vencido.</strong> Confira e atualize as atividades pendentes.</span>
+     <button type="button" className="btn secondary" onClick={()=>navigate("demandas")}>Ver demandas</button>
+   </div>}
    <div className="heading-row leader-heading">
     <div><span className="eyebrow">VELORA ONE • GESTÃO DA UNIDADE</span><h1>{selected[1]}</h1><p>{selected[2]}</p></div>
     <button className="btn secondary" type="button" onClick={()=>refresh().catch(e=>setError(e.message))}><RefreshCw size={16}/> Atualizar</button>
