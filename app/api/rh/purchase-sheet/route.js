@@ -26,7 +26,7 @@ export async function POST(req) {
     const origin = req.headers.get("origin");
     if (origin && origin !== new URL(req.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("purchases");
     if (ctx.error) return ctx.error;
     const body = await req.json();
     if (JSON.stringify(body).length > 35000)

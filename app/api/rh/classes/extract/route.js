@@ -16,7 +16,7 @@ export async function POST(request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_documents");
     if (ctx.error) return ctx.error;
     const body = await request.json();
     const submission = await getSubmission(ctx, body.submissionId);

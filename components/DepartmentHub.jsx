@@ -8,28 +8,47 @@ import {
   RefreshCcw,
   Save,
   Search,
+  UserPlus,
+  Settings,
+  History,
+  X,
 } from "lucide-react";
+import { RH_PERMISSIONS, RH_KEYS } from "../lib/rh-permissions.mjs";
+
 export default function DepartmentHub({ canManage, canCommercial = true, canRh = true }) {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [search, setSearch] = useState("");
+  const [users, setUsers] = useState([]),
+    [loading, setLoading] = useState(false),
+    [saving, setSaving] = useState(false);
+  const [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all"),
+    [status, setStatus] = useState("all"),
+    [department, setDepartment] = useState("all");
+  const [modal, setModal] = useState(null),
+    [history, setHistory] = useState(null);
+  async function call(url, method = "GET", body) {
+    const response = await fetch(url, {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      ...(body
+        ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : {}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || "Não foi possível concluir a operação.");
+    return data;
+  }
   async function load() {
     if (!canManage) return;
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/departments", {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      const data = await response.json();
-      if (!response.ok) throw Error(data.error || "Falha ao carregar.");
+      const data = await call("/api/departments");
       setUsers(data.users || []);
-    } catch (err) {
-      setError(err.message || "Não foi possível carregar a equipe.");
+    } catch (e) {
+      setError(e.message);
     } finally {
       setLoading(false);
     }
@@ -37,45 +56,90 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
   useEffect(() => {
     load();
   }, [canManage]);
-  const edit = (email, key, value) =>
-    setUsers((list) => list.map((u) => (u.email === email ? { ...u, [key]: value } : u)));
-  async function save(user) {
-    setSaving(user.email);
+  const edit = (patch) => setModal((m) => ({ ...m, ...patch }));
+  const visible = users.filter(
+    (u) =>
+      (u.name + " " + u.email + " " + u.company).toLowerCase().includes(search.toLowerCase()) &&
+      (filter === "all" ||
+        (filter === "rh_admin" ? u.rh_manager : u.role === filter && !u.rh_manager)) &&
+      (status === "all" || status === u.status) &&
+      (department === "all" || u[department]),
+  );
+  function open(u) {
+    setError("");
+    setHistory(null);
+    setModal({ ...u, permissions: u.rh_permissions || [], rhManager: u.rh_manager });
+  }
+  function add() {
+    setError("");
+    setHistory(null);
+    setModal({
+      new: true,
+      name: "",
+      email: "",
+      commercial: false,
+      rh: true,
+      rhManager: true,
+      permissions: [...RH_KEYS],
+      status: "active",
+    });
+  }
+  async function save(e) {
+    e.preventDefault();
+    if (!modal || saving) return;
+    setSaving(true);
     setError("");
     setNotice("");
     try {
-      const response = await fetch("/api/departments", {
-        method: "PATCH",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email, commercial: user.commercial, rh: user.rh }),
+      await call("/api/departments", modal.new ? "POST" : "PATCH", {
+        email: modal.email,
+        name: modal.name,
+        commercial: modal.commercial,
+        rh: modal.rh,
+        rhManager: modal.rhManager,
+        permissions: modal.permissions,
+        status: modal.status,
       });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.error || "Não foi possível salvar.");
-      setNotice("Permissões de " + user.name + " atualizadas.");
+      setNotice(
+        modal.new
+          ? "Pré-cadastro concluído. Oriente o usuário a acessar /cadastro-lider."
+          : "Permissões atualizadas.",
+      );
+      setModal(null);
       await load();
-    } catch (err) {
-      setError(err.message || "Erro ao atualizar permissões.");
+    } catch (e) {
+      setError(e.message);
     } finally {
-      setSaving("");
+      setSaving(false);
+    }
+  }
+  async function showHistory(u) {
+    setError("");
+    setModal(null);
+    setHistory({ name: u.name, rows: null });
+    try {
+      const data = await call("/api/departments?history=" + encodeURIComponent(u.email));
+      setHistory({ name: u.name, rows: data.history || [] });
+    } catch (e) {
+      setError(e.message);
+      setHistory(null);
     }
   }
   return (
     <main className="department-hub">
-      <div className="department-hub-header">
+      <header className="department-hub-header">
         <div>
-          <img src="/velora-one-logo.svg" width="160" height="54" alt="Velora One" />
+          <img src="/velora-one-symbol.svg" width="44" height="44" alt="Velora One" />
           <div>
             <strong>Velora One</strong>
             <small>Gestão empresarial integrada</small>
           </div>
         </div>
-        <a href="/auth/sign-in" className="department-hub-signin">
-          Minha conta
+        <a href="/auth/sign-out" className="department-hub-signin">
+          Sair da conta
         </a>
-      </div>
+      </header>
       <div className="department-hub-body">
-        <span className="eyebrow">SEUS AMBIENTES DE TRABALHO</span>
         <h1>Qual departamento deseja acessar?</h1>
         <p>As informações e permissões de cada departamento são administradas separadamente.</p>
         <div className="department-cards">
@@ -114,94 +178,302 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                 <h3>
                   <ShieldCheck size={18} /> Controle geral de usuários
                 </h3>
-                <p>
-                  Determine quais departamentos cada pessoa pode acessar. A gestão de líderes por
-                  unidade fica com a responsável do RH.
-                </p>
+                <p>Gerencie acessos e poderes por departamento.</p>
               </div>
-              <button className="btn secondary" onClick={load} disabled={loading}>
-                <RefreshCcw size={15} /> Atualizar
-              </button>
+              <div className="department-actions">
+                <button className="btn secondary" onClick={load} disabled={loading}>
+                  <RefreshCcw size={15} /> Atualizar
+                </button>
+                <button className="btn" onClick={add}>
+                  <UserPlus size={15} /> Pré-cadastrar gestor RH
+                </button>
+              </div>
             </div>
-            {notice && <div className="leader-success">{notice}</div>}
-            {error && (
+            {notice && (
+              <div className="leader-success" role="status">
+                {notice}
+              </div>
+            )}
+            {error && !modal && (
               <div className="validation" role="alert">
                 {error}
               </div>
             )}
-            <label className="department-search">
-              <Search size={16} />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Pesquisar usuário ou e-mail"
-                aria-label="Pesquisar usuário"
-              />
-            </label>
+            <div className="department-filters">
+              <label className="department-search">
+                <Search size={16} />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Pesquisar usuário ou e-mail"
+                  aria-label="Pesquisar usuário"
+                />
+              </label>
+              <select
+                aria-label="Perfil"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option value="all">Todos os perfis</option>
+                {[
+                  ["rh_admin", "Gestor de RH"],
+                  ["admin", "Administrador"],
+                  ["gestor", "Gestor"],
+                  ["lider", "Líder"],
+                  ["colaborador", "Colaborador"],
+                ].map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Departamento"
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+              >
+                <option value="all">Departamentos</option>
+                <option value="rh">RH</option>
+                <option value="commercial">Comercial</option>
+              </select>
+              <select
+                aria-label="Status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="all">Todos os status</option>
+                <option value="active">Ativo</option>
+                <option value="suspended">Bloqueado</option>
+              </select>
+            </div>
             <div className="department-user-table">
               <table>
                 <thead>
                   <tr>
-                    <th>Usuário</th>
-                    <th>Perfil</th>
-                    <th>Comercial</th>
-                    <th>RH</th>
-                    <th>Ação</th>
+                    {[
+                      "Usuário",
+                      "Empresa",
+                      "Perfil / situação",
+                      "Comercial",
+                      "RH",
+                      "Gestor de RH",
+                      "Ações",
+                    ].map((t) => (
+                      <th key={t}>{t}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {users
-                    .filter((u) =>
-                      (u.name + " " + u.email).toLowerCase().includes(search.toLowerCase()),
-                    )
-                    .map((u) => (
-                      <tr key={u.email}>
-                        <td>
-                          <strong>{u.name}</strong>
-                          <small>{u.email}</small>
-                        </td>
-                        <td>
-                          {u.role} · {u.status === "active" ? "ativo" : "inativo"}
-                        </td>
-                        <td>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={!!u.commercial}
-                              onChange={(e) => edit(u.email, "commercial", e.target.checked)}
-                            />{" "}
-                            Acesso
-                          </label>
-                        </td>
-                        <td>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={!!u.rh}
-                              onChange={(e) => edit(u.email, "rh", e.target.checked)}
-                            />{" "}
-                            Acesso
-                          </label>
-                        </td>
-                        <td>
+                  {visible.map((u) => (
+                    <tr key={u.email}>
+                      <td>
+                        <strong>{u.name}</strong>
+                        <small>{u.email}</small>
+                      </td>
+                      <td>{u.company}</td>
+                      <td>
+                        {u.rh_manager ? "Gestor de RH" : u.role}
+                        <small>
+                          {u.status === "suspended"
+                            ? "Bloqueado"
+                            : u.verified
+                              ? "Ativo"
+                              : "Pré-cadastrado"}
+                        </small>
+                      </td>
+                      <td>{u.commercial ? "Sim" : "Não"}</td>
+                      <td>{u.rh ? "Sim" : "Não"}</td>
+                      <td>{u.rh_manager ? "Sim" : "Não"}</td>
+                      <td>
+                        <div className="department-actions">
+                          <button className="btn secondary" onClick={() => open(u)}>
+                            <Settings size={14} /> Editar
+                          </button>
                           <button
                             className="btn secondary"
-                            disabled={!!saving || (!u.commercial && !u.rh)}
-                            onClick={() => save(u)}
+                            aria-label={"Histórico de " + u.name}
+                            onClick={() => showHistory(u)}
                           >
-                            <Save size={15} />
-                            {saving === u.email ? "Salvando..." : "Salvar"}
+                            <History size={14} />
                           </button>
-                        </td>
-                      </tr>
-                    ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
-            {!loading && !users.length && <p>Não há usuários cadastrados na equipe.</p>}
+            {!loading && !visible.length && <p>Nenhum usuário encontrado.</p>}
           </section>
         )}
       </div>
+      {modal && (
+        <div className="department-modal-backdrop">
+          <section
+            className="department-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Permissões do usuário"
+          >
+            <form onSubmit={save}>
+              <div className="section-title">
+                <h3>{modal.new ? "Pré-cadastrar Gestor de RH" : modal.name}</h3>
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  className="btn secondary"
+                  onClick={() => setModal(null)}
+                  disabled={saving}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              {modal.new ? (
+                <div className="department-modal-fields">
+                  <label>
+                    Nome
+                    <input
+                      required
+                      value={modal.name}
+                      onChange={(e) => edit({ name: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    E-mail
+                    <input
+                      required
+                      type="email"
+                      value={modal.email}
+                      onChange={(e) => edit({ email: e.target.value })}
+                    />
+                  </label>
+                </div>
+              ) : (
+                <p>{modal.email} · 26Fit</p>
+              )}
+              {!modal.new && (
+                <div className="department-modal-fields">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={modal.commercial}
+                      disabled={modal.rhManager}
+                      onChange={(e) => edit({ commercial: e.target.checked })}
+                    />{" "}
+                    Comercial
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={modal.rh}
+                      disabled={modal.rhManager}
+                      onChange={(e) => edit({ rh: e.target.checked })}
+                    />{" "}
+                    RH
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={modal.rhManager}
+                      disabled={modal.role !== "colaborador"}
+                      onChange={(e) =>
+                        edit(
+                          e.target.checked
+                            ? { rhManager: true, rh: true, commercial: false }
+                            : { rhManager: false },
+                        )
+                      }
+                    />{" "}
+                    Gestor de RH
+                  </label>
+                  <label>
+                    Situação
+                    <select value={modal.status} onChange={(e) => edit({ status: e.target.value })}>
+                      <option value="active">Ativo</option>
+                      <option value="suspended">Bloqueado</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+              {modal.rhManager && (
+                <fieldset className="department-grants">
+                  <legend>Permissões do gestor</legend>
+                  {Object.entries(RH_PERMISSIONS).map(([key, label]) => (
+                    <label key={key}>
+                      <input
+                        type="checkbox"
+                        checked={modal.permissions.includes(key)}
+                        onChange={(e) =>
+                          edit({
+                            permissions: e.target.checked
+                              ? [...modal.permissions, key]
+                              : modal.permissions.filter((v) => v !== key),
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {error && (
+                <div className="validation" role="alert">
+                  {error}
+                </div>
+              )}
+              <button
+                className="btn"
+                type="submit"
+                disabled={saving || (!modal.rh && !modal.commercial)}
+              >
+                <Save size={15} />
+                {saving ? "Salvando..." : "Salvar permissões"}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+      {history && (
+        <div className="department-modal-backdrop">
+          <section
+            className="department-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Histórico"
+          >
+            <div className="section-title">
+              <h3>Histórico · {history.name}</h3>
+              <button
+                className="btn secondary"
+                onClick={() => setHistory(null)}
+                aria-label="Fechar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {history.rows === null ? (
+              <p>Carregando...</p>
+            ) : history.rows.length ? (
+              history.rows.map((h, i) => (
+                <article className="department-history" key={i}>
+                  <strong>{h.action}</strong>
+                  <small>
+                    {new Date(h.created_at).toLocaleString("pt-BR")} · {h.actor_email}
+                  </small>
+                  <details>
+                    <summary>Detalhes da alteração</summary>
+                    <pre>
+                      {JSON.stringify({ anterior: h.old_value, atual: h.new_value }, null, 2)}
+                    </pre>
+                  </details>
+                </article>
+              ))
+            ) : (
+              <p>Nenhum evento registrado.</p>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }

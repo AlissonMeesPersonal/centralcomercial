@@ -1,5 +1,5 @@
 import { auth } from "../../../../lib/auth/server";
-import { hasPendingInviteEmail } from "../../../../lib/invitations";
+import { hasPendingInviteEmail, hasPreRegisteredEmail } from "../../../../lib/invitations";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const handlers = auth.handler();
@@ -16,7 +16,8 @@ export async function POST(request, context) {
     } catch {
       return Response.json({ message: "Cadastro inválido." }, { status: 400 });
     }
-    const allowed = await hasPendingInviteEmail(data?.email);
+    const allowed =
+      (await hasPendingInviteEmail(data?.email)) || (await hasPreRegisteredEmail(data?.email));
     if (!allowed)
       return Response.json(
         { message: "É necessário receber um convite da gestão para criar uma conta." },

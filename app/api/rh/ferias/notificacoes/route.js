@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("vacations");
     if (ctx.error) return ctx.error;
     const rows = await ctx.sql.query(
       `SELECT n.id,n.request_id,n.event,n.created_at,n.read_at,n.email_status,
@@ -25,7 +25,7 @@ export async function PATCH(request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("vacations");
     if (ctx.error) return ctx.error;
     const body = await request.json();
     if (body.action === "read_all") {

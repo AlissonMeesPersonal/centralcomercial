@@ -46,7 +46,7 @@ async function getUnits(ctx) {
 }
 export async function GET(req) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("unit_demands");
     if (ctx.error) return ctx.error;
     const units = await getUnits(ctx);
     const allowedIds = units.map((x) => x.id);
@@ -87,7 +87,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     if (!allowedOrigin(req)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("unit_demands");
     if (ctx.error) return ctx.error;
     const body = await req.json();
     if (JSON.stringify(body).length > 6000)

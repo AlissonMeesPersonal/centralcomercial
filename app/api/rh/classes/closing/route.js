@@ -1,3 +1,4 @@
+import { hasRhPermission } from "../../../../../lib/rh-permissions.mjs";
 import { notifyLeaderDecision } from "../../../../../lib/emails/rh-decision";
 import {
   rhContext,
@@ -32,6 +33,13 @@ async function authorizedUnits(ctx) {
 async function ensurePeriod(ctx, competence) {
   const { today } = currentPeriod();
   if (competence > today.slice(0, 7)) return null; // somente mês em curso ou competências anteriores
+  if (ctx.access.role === "rh_admin" && !hasRhPermission(ctx.access, "classes_closing")) {
+    return (
+      (
+        await ctx.sql.query("SELECT * FROM cc_rh_class_periods WHERE competence=$1", [competence])
+      )[0] || null
+    );
+  }
   // Envio de documentos até o dia 01 do mês seguinte, com fechamento no início do mês seguinte.
   const due = day(competence, 1);
   // O fechamento nasce automaticamente quando a competência fica disponível.
@@ -79,7 +87,7 @@ async function ensurePeriod(ctx, competence) {
 }
 export async function GET(request) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_read");
     if (ctx.error) return ctx.error;
     const competence =
       new URL(request.url).searchParams.get("competence") || currentPeriod().competence;
@@ -147,7 +155,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     if (!originOk(request)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_closing");
     if (ctx.error) return ctx.error;
     const body = await request.json();
     const competence = String(body.competence || "");
@@ -155,6 +163,12 @@ export async function POST(request) {
     const period = await ensurePeriod(ctx, competence);
     if (!period) return respond({ error: "Competência ainda não foi aberta." }, 409);
     const action = String(body.action || "");
+    if (
+      ctx.access.role === "rh_admin" &&
+      action === "review" &&
+      !hasRhPermission(ctx.access, "classes_review")
+    )
+      return respond({ error: "Conferência não autorizada." }, 403);
     if (action === "period") {
       if (!ctx.supervisor) return respond({ error: "Somente o RH administra prazos." }, 403);
       const due = String(body.dueOn || "");

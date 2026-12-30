@@ -16,11 +16,11 @@ export default async function InvitePage({ params }) {
   return (
     <main className="access-page">
       <section className="access-panel">
-        <img src="/logo_v2.png" alt="26fit" width="110" height="60" />
+        <img src="/velora-one-logo.svg" alt="Velora One" width="110" height="60" />
         <div className="access-divider" />
         {record ? (
           <>
-            <div className="eyebrow">ACESSO À CENTRAL 26FIT</div>
+            <div className="eyebrow">ACESSO À VELORA ONE</div>
             <h1>Você recebeu um convite</h1>
             <p>
               <strong>{record.name}</strong>, a equipe da 26fit autorizou o e-mail{" "}

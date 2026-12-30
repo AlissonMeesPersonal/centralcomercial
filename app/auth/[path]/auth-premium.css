@@ -53,8 +53,8 @@
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: linear-gradient(135deg, #ff9c32, #fb6310);
-  box-shadow: 0 5px 27px #ff741044;
+  background: transparent;
+  filter: drop-shadow(0 5px 12px #ff741044);
 }
 .velora-auth__topline-icon svg {
   width: 20px;
@@ -431,4 +431,10 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+.velora-auth__topline-icon img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
 }

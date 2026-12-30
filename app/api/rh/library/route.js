@@ -1,5 +1,4 @@
-import { getRhAccess } from "../../../../lib/access";
-import { database } from "../../../../lib/db";
+import { rhContext } from "../../../../lib/rh-classes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,20 +24,7 @@ const json = (value, status = 200) =>
   });
 
 async function guard() {
-  const access = await getRhAccess();
-  if (!access.signedIn || !access.allowed)
-    return { error: json({ error: "Acesso ao RH necessário." }, 403) };
-  const sql = database();
-  const delegated = await sql.query(
-    "SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1",
-    [access.email],
-  );
-  const supervisor =
-    ["admin", "developer"].includes(access.role) ||
-    (access.role !== "lider" && delegated.length > 0);
-  if (!supervisor && access.role !== "lider")
-    return { error: json({ error: "Acesso não autorizado." }, 403) };
-  return { access, sql, supervisor };
+  return rhContext("library");
 }
 
 function permitted(id, supervisor) {

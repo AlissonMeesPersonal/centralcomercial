@@ -3,6 +3,7 @@ import { getPlatformAccess } from "../../lib/access";
 import LeaderManagement from "../../components/LeaderManagement";
 import RhShell from "../../components/RhShell";
 import { AccessPending } from "../../components/AccessPending";
+export const metadata = { title: "Gestão de RH", alternates: { canonical: "/rh" } };
 export const dynamic = "force-dynamic";
 export default async function RhPage() {
   let access;

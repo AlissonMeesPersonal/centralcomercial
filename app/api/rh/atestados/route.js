@@ -46,7 +46,7 @@ async function unitsFor(ctx) {
 async function sendNotice(ctx, entry) {
   // Notificar apenas supervisores explicitamente nomeados; nunca anexar atestado.
   const recipients = await ctx.sql.query(
-    "SELECT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(m.email)=lower(s.email) WHERE m.status='active' AND m.role<>'lider'",
+    "SELECT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(m.email)=lower(s.email) WHERE m.status='active' AND m.role<>'lider' AND EXISTS(SELECT 1 FROM cc_department_access ld WHERE lower(ld.email)=lower(m.email) AND ld.rh) AND NOT EXISTS(SELECT 1 FROM cc_rh_manager_access lg WHERE lg.email=lower(m.email)) UNION SELECT g.email FROM cc_rh_manager_access g JOIN cc_team_members gm ON gm.email=g.email JOIN cc_department_access gd ON gd.email=g.email WHERE g.enabled AND gm.status='active' AND gm.role='colaborador' AND gd.rh AND g.permissions ? 'certificates'",
   );
   const emails = [...new Set(recipients.map((r) => r.email).filter(Boolean))];
   if (!emails.length) return "no_recipient";
@@ -87,7 +87,7 @@ async function sendNotice(ctx, entry) {
 }
 export async function GET(request) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("certificates");
     if (ctx.error) return ctx.error;
     const units = await unitsFor(ctx);
     const ids = units.map((u) => u.id);
@@ -119,7 +119,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     if (!sameOrigin(request)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("certificates");
     if (ctx.error) return ctx.error;
     if (Number(request.headers.get("content-length") || 0) > MAX_BYTES + 60000)
       return respond({ error: "Arquivo excede o limite de 4,4 MB." }, 413);
@@ -190,7 +190,7 @@ export async function POST(request) {
 export async function PATCH(request) {
   try {
     if (!sameOrigin(request)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("certificates");
     if (ctx.error) return ctx.error;
     if (!ctx.supervisor)
       return respond({ error: "Somente a supervisão de RH pode conferir atestados." }, 403);

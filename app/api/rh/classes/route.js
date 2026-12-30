@@ -1,3 +1,4 @@
+import { hasRhPermission } from "../../../../lib/rh-permissions.mjs";
 import { notifyLeaderDecision } from "../../../../lib/emails/rh-decision";
 import {
   rhContext,
@@ -36,7 +37,7 @@ const fields =
 
 export async function GET(request) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_read");
     if (ctx.error) return ctx.error;
     const { competence: lastMonth, today } = currentPeriod();
     const competence = new URL(request.url).searchParams.get("competence") || lastMonth;
@@ -98,9 +99,18 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     if (!noOrigin(request)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_read");
     if (ctx.error) return ctx.error;
     const body = await request.json();
+    if (ctx.access.role === "rh_admin") {
+      const permission = ["teacher", "teacher_status", "rate"].includes(body.action)
+        ? "classes_teachers"
+        : ["review", "confirm_invoice"].includes(body.action)
+          ? "classes_review"
+          : "classes_documents";
+      if (!hasRhPermission(ctx.access, permission))
+        return respond({ error: "Operação não autorizada." }, 403);
+    }
     const unitId = String(body.unitId || "");
     if (!(await unitEnabled(ctx, unitId)))
       return respond({ error: "Unidade não habilitada ou não autorizada." }, 403);
@@ -233,9 +243,18 @@ export async function POST(request) {
 export async function PATCH(request) {
   try {
     if (!noOrigin(request)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_read");
     if (ctx.error) return ctx.error;
     const body = await request.json();
+    if (ctx.access.role === "rh_admin") {
+      const permission = ["teacher", "teacher_status", "rate"].includes(body.action)
+        ? "classes_teachers"
+        : ["review", "confirm_invoice"].includes(body.action)
+          ? "classes_review"
+          : "classes_documents";
+      if (!hasRhPermission(ctx.access, permission))
+        return respond({ error: "Operação não autorizada." }, 403);
+    }
     const submission = await getSubmission(ctx, body.submissionId);
     if (!submission) return respond({ error: "Entrega não encontrada ou acesso negado." }, 404);
     const closing = await closingState(ctx, submission.competence, submission.unit_id);

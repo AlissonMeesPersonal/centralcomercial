@@ -30,7 +30,7 @@ function typeOf(bytes) {
 }
 export async function GET(request) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_download");
     if (ctx.error) return ctx.error;
     const id = new URL(request.url).searchParams.get("id");
     if (!isUuid(id)) return respond({ error: "Arquivo inválido." }, 422);
@@ -74,7 +74,7 @@ export async function POST(request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_documents");
     if (ctx.error) return ctx.error;
     if (Number(request.headers.get("content-length") || 0) > MAX_BYTES + 50000)
       return respond({ error: "Arquivo excede 4,4 MB." }, 413);
@@ -126,7 +126,7 @@ export async function DELETE(request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_documents");
     if (ctx.error) return ctx.error;
     const id = new URL(request.url).searchParams.get("id");
     if (!isUuid(id)) return respond({ error: "Documento inválido." }, 422);

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 310" role="img" aria-labelledby="title desc">
+<title id="title">Velora One</title><desc id="desc">Símbolo hexagonal em preto e laranja com barras ascendentes e nome Velora One</desc>
+<defs><linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF9B27"/><stop offset="55%" stop-color="#FF7900"/><stop offset="100%" stop-color="#F05A00"/></linearGradient><linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#414348"/><stop offset="100%" stop-color="#17191C"/></linearGradient></defs>
+<g transform="translate(9 9)">
+<path d="M130 6 Q143 -2 155 6 L256 64 Q272 73 272 90 L272 210 Q272 227 257 235 L155 292 Q142 300 129 292 L29 234 Q13 225 13 207 L13 91 Q13 75 29 65Z" fill="url(#orange)"/>
+<path d="M132 22 L245 87 L245 119 L135 55 Q127 50 117 56 L41 100 L41 195 L13 211 L13 94 Q13 76 29 66Z" fill="url(#dark)"/>
+<path d="M50 209 L50 124 Q50 109 64 101 L139 59 Q151 52 162 59 L217 91 Q232 99 232 116 L232 161 L204 179 L204 123 Q204 115 197 111 L151 85 L78 127 L78 190 Z" fill="url(#dark)"/>
+<path d="M14 211 L41 196 L41 218 Q41 226 49 230 L129 276 L220 224 L267 198 L267 211 Q267 225 254 233 L151 291 Q141 297 129 291 L28 234 Q14 226 14 211Z" fill="url(#dark)"/>
+<path d="M86 182 Q86 173 95 168 L112 158 Q120 154 120 164 L120 208 Q120 218 111 223 L95 232 Q86 235 86 226Z" fill="#FFFFFF"/>
+<path d="M130 155 Q130 146 139 140 L156 130 Q165 125 165 136 L165 186 Q165 195 156 200 L139 211 Q130 217 130 205Z" fill="#FFFFFF"/>
+<path d="M174 123 Q174 114 183 109 L200 99 Q209 94 209 106 L209 162 Q209 171 200 177 L183 187 Q174 191 174 180Z" fill="#FFFFFF"/>
+</g>
+</svg>
