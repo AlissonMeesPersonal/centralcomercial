@@ -8,6 +8,7 @@ import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
 import RhWeeklyPoint from "./RhWeeklyPoint";
 import RhUtilityReadings from "./RhUtilityReadings";
+import RhPurchaseSheet from "./RhPurchaseSheet";
 import RhUnitSelector from "./RhUnitSelector";
 import {
   UsersRound,
@@ -30,6 +31,7 @@ import {
   FileHeart,
   ArrowLeftRight,
   Droplets,
+  ShoppingCart,
 } from "lucide-react";
 
 const MANUALS =
@@ -179,6 +181,12 @@ export default function LeaderManagement({ accessRole }) {
       label: "Aulas coletivas",
       description: "Folhas-ponto e notas fiscais",
       icon: CalendarCheck,
+    },
+    {
+      id: "compras",
+      label: "Solicitação de compras",
+      description: "Gerar Excel e enviar ao Compras",
+      icon: ShoppingCart,
     },
     {
       id: "utilidades",
@@ -419,6 +427,7 @@ export default function LeaderManagement({ accessRole }) {
             onPendingChange={setMonthlyPending}
           />
         )}
+        {tab === "compras" && <RhPurchaseSheet supervisor={!!data?.isSupervisor} />}
         {tab === "utilidades" && <RhUtilityReadings supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
         {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
