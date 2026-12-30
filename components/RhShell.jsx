@@ -22,7 +22,13 @@ export default function RhShell({ email, name, canSwitch, title = "Gestão de RH
       <SessionInactivityGuard userEmail={email} onExpire={signOut} />
       <header className="rh-topbar">
         <div className="rh-brand">
-          <img src="/logo_v2.png" alt="26fit" width="88" height="48" />
+          {title === "Gestão da Unidade" ? (
+            <div style={{padding:"8px 12px",borderRadius:9,background:"#222A31",fontWeight:800,letterSpacing:"0.04em",color:"#fff",whiteSpace:"nowrap"}}>
+              VELORA <span style={{color:"#F3923D"}}>ONE</span>
+            </div>
+          ) : (
+            <img src="/logo_v2.png" alt="26fit" width="88" height="48" />
+          )}
           <div>
             <strong>{title}</strong>
             <small>{subtitle}</small>
