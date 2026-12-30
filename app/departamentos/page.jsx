@@ -25,6 +25,7 @@ export default async function DepartmentsPage() {
         }
       />
     );
+  if (access.role === "lider" && access.departments?.rh) redirect("/lider");
   if (!access.departments?.commercial && !access.departments?.rh)
     return <AccessPending state="pending" />;
   if (!access.departments.commercial) redirect("/rh");
