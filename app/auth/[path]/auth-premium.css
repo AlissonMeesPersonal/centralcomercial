@@ -52,7 +52,7 @@
 .velora-auth__brand-desc {display:flex;align-items:center;gap:8px;color:#b8c4d1;font-size:12px;font-weight:600;}
 .velora-auth__brand-desc svg {width:15px;height:15px;color:#e9964d;}
 .velora-auth__form-shell {min-width:0;}
-.velora-auth__form-shell #26fit-auth-fields {width:100%;}
+.velora-auth__form-shell [id="26fit-auth-fields"] {width:100%;}
 .velora-auth__form-shell :is(input:not([type=checkbox]),select) {width:100%;min-height:48px;border-radius:11px!important;background:#111720!important;border:1px solid #3b4655!important;color:#f5f7fb!important;box-shadow:none!important;transition:border-color .2s,box-shadow .2s,background-color .2s;}
 .velora-auth__form-shell :is(input:not([type=checkbox]),select):focus {border-color:#ff923a!important;box-shadow:0 0 0 3px #ff923a21!important;outline:0!important;}
 .velora-auth__form-shell input::placeholder {color:#768394!important;}
