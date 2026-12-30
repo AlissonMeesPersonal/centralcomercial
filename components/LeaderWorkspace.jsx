@@ -1,9 +1,26 @@
 "use client";
-import { useCallback,useEffect,useMemo,useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
- LayoutDashboard,ListTodo,Wrench,ShoppingCart,ClipboardCheck,CalendarDays,
- Droplets,FileHeart,BookOpen,Menu,X,CheckCircle2,Clock3,AlertTriangle,
- Plus,RefreshCw,ChevronRight,Building2,Activity,FileText
+  LayoutDashboard,
+  ListTodo,
+  Wrench,
+  ShoppingCart,
+  ClipboardCheck,
+  CalendarDays,
+  Droplets,
+  FileHeart,
+  BookOpen,
+  Menu,
+  X,
+  CheckCircle2,
+  Clock3,
+  AlertTriangle,
+  Plus,
+  RefreshCw,
+  ChevronRight,
+  Building2,
+  Activity,
+  FileText,
 } from "lucide-react";
 import RhWeeklyPoint from "./RhWeeklyPoint";
 import RhClassManagement from "./RhClassManagement";
@@ -13,227 +30,641 @@ import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhSupportLibrary from "./RhSupportLibrary";
 import RhLeaderClassChecklist from "./RhLeaderClassChecklist";
-const sections=[
- ["painel","Meu painel","Resumo da unidade",LayoutDashboard],
- ["demandas","Minhas demandas","Tarefas e prazos",ListTodo],
- ["manutencao","Manutenção","Solicitações e acompanhamento",Wrench],
- ["compras","Solicitação de compras","Gerar e compartilhar Excel",ShoppingCart],
- ["ponto","Rotina de ponto","Conferência semanal",ClipboardCheck],
- ["aulas","Aulas coletivas","Folhas-ponto e notas fiscais",CalendarDays],
- ["medidores","Água e energia","Leituras e fotografias",Droplets],
- ["atestados","Atestados","Envio de justificativas",FileHeart],
- ["ferias","Solicitação de férias","Acompanhar solicitações",FileText],
- ["documentos","Documentos de apoio","Manuais e orientações",BookOpen],
+const sections = [
+  ["painel", "Meu painel", "Resumo da unidade", LayoutDashboard],
+  ["demandas", "Minhas demandas", "Tarefas e prazos", ListTodo],
+  ["manutencao", "Manutenção", "Solicitações e acompanhamento", Wrench],
+  ["compras", "Solicitação de compras", "Gerar e compartilhar Excel", ShoppingCart],
+  ["ponto", "Rotina de ponto", "Conferência semanal", ClipboardCheck],
+  ["aulas", "Aulas coletivas", "Folhas-ponto e notas fiscais", CalendarDays],
+  ["medidores", "Água e energia", "Leituras e fotografias", Droplets],
+  ["atestados", "Atestados", "Envio de justificativas", FileHeart],
+  ["ferias", "Solicitação de férias", "Acompanhar solicitações", FileText],
+  ["documentos", "Documentos de apoio", "Manuais e orientações", BookOpen],
 ];
-const priorities={baixa:"Baixa",normal:"Normal",alta:"Alta",urgente:"Urgente"};
-const categories={geral:"Geral",manutencao:"Manutenção",compras:"Compras",ponto:"Ponto",aulas:"Aulas coletivas",infraestrutura:"Infraestrutura",outro:"Outros"};
-const statuses={pendente:"Pendente",andamento:"Em andamento",concluida:"Concluída"};
-const formatDate=(s)=>s?s.split("-").reverse().join("/"):"Sem prazo";
-function SummaryCard({icon:Icon,title,value}){
- return <div style={{background:"var(--card,#fff)",border:"1px solid #e2e5e8",borderRadius:13,padding:17,flex:"1 1 170px"}}>
-  <div style={{display:"flex",gap:8,alignItems:"center",fontSize:13,color:"#707781"}}><Icon size={17}/>{title}</div>
-  <strong style={{fontSize:27,display:"block",marginTop:9}}>{value}</strong>
- </div>;
-}
-function TaskView({data,unitId,onChange,maintenanceOnly=false}){
- const [title,setTitle]=useState("");
- const [description,setDescription]=useState("");
- const [category,setCategory]=useState(maintenanceOnly?"manutencao":"geral");
- const [priority,setPriority]=useState("normal");
- const [dueOn,setDueOn]=useState("");
- const [busy,setBusy]=useState(false);
- const [error,setError]=useState("");
- const [success,setSuccess]=useState("");
- const filtered=(data?.tasks||[]).filter(x=>x.unit_id===unitId && (!maintenanceOnly||x.category==="manutencao"));
- async function action(payload){
-  setBusy(true);setError("");setSuccess("");
-  try{
-   const res=await fetch("/api/lider/demandas",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({unitId,...payload})});
-   const body=await res.json();
-   if(!res.ok)throw Error(body.error||"Não foi possível salvar.");
-   await onChange();setSuccess(payload.action==="create"?"Demanda registrada.":"Situação atualizada.");
-   return true;
-  }catch(e){setError(e.message);return false;}
-  finally{setBusy(false);}
- }
- async function uploadPhoto(taskId,file){
-  if(!file)return;
-  setBusy(true);setError("");setSuccess("");
-  try{
-   const form=new FormData();form.set("taskId",taskId);form.set("photo",file);
-   const res=await fetch("/api/lider/demandas/photo",{method:"POST",body:form,credentials:"same-origin"});
-   const result=await res.json();
-   if(!res.ok)throw Error(result.error||"Não foi possível enviar foto.");
-   await onChange();setSuccess("Fotografia anexada à demanda.");
-  }catch(e){setError(e.message||"Erro ao anexar foto.");}
-  finally{setBusy(false);}
- }
- async function create(e){
-  e.preventDefault();
-  const ok=await action({action:"create",title,description,category:maintenanceOnly?"manutencao":category,priority,dueOn});
-  if(ok){setTitle("");setDescription("");setDueOn("");setPriority("normal");}
- }
- return <div style={{display:"grid",gap:18}}>
-  <section className="panel" style={{padding:22}}>
-   <h2 style={{margin:"0 0 7px"}}>{maintenanceOnly?"Nova solicitação de manutenção":"Criar demanda da unidade"}</h2>
-   <p style={{margin:"0 0 16px",opacity:.7}}>Registre atividades, prazo, prioridade e acompanhe a execução. Cada demanda fica vinculada à unidade.</p>
-   {error&&<p role="alert" style={{color:"#b42318"}}><AlertTriangle size={15}/> {error}</p>}
-   {success&&<p role="status" style={{color:"#24733d"}}><CheckCircle2 size={15}/> {success}</p>}
-   <form onSubmit={create} style={{display:"grid",gap:12}}>
-    <label className="field"><span>{maintenanceOnly?"Equipamento ou serviço":"Título da demanda"}</span><input required minLength={3} maxLength={180} value={title} placeholder={maintenanceOnly?"Ex.: Esteira 03 sem funcionar":"Ex.: Conferir escala de professores"} onChange={e=>setTitle(e.target.value)}/></label>
-    <label className="field"><span>Descrição / detalhes</span><textarea rows={3} maxLength={1800} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Descreva a necessidade, local e informações para acompanhamento."/></label>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:12}}>
-     {!maintenanceOnly&&<label className="field"><span>Categoria</span><select value={category} onChange={e=>setCategory(e.target.value)}>{Object.entries(categories).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
-     <label className="field"><span>Prioridade</span><select value={priority} onChange={e=>setPriority(e.target.value)}>{Object.entries(priorities).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-     <label className="field"><span>Prazo (opcional)</span><input type="date" value={dueOn} onChange={e=>setDueOn(e.target.value)}/></label>
-    </div>
-    <div><button className="btn" type="submit" disabled={busy||!unitId||title.trim().length<3}><Plus size={16}/>{busy?"Salvando...":"Registrar demanda"}</button></div>
-   </form>
-  </section>
-  <section className="panel" style={{padding:22}}>
-   <h2 style={{margin:"0 0 7px"}}>{maintenanceOnly?"Acompanhamento da manutenção":"Demandas registradas"}</h2>
-   <p style={{margin:"0 0 16px",opacity:.7}}>{filtered.length} registro(s) da unidade selecionada</p>
-   {unitId&&<a className="btn secondary" style={{display:"inline-flex",marginBottom:16}}
-     href={"/api/lider/demandas/export?unitId="+encodeURIComponent(unitId)+"&type="+(maintenanceOnly?"manutencao":"all")}>
-     Exportar planilha Excel
-   </a>}
-   {filtered.length===0?<p>Nenhuma demanda registrada nesta unidade.</p>:
-    <div style={{display:"grid",gap:10}}>
-     {filtered.map(item=><div key={item.id} style={{border:"1px solid #e3e6ea",borderRadius:12,padding:15,display:"flex",gap:14,flexWrap:"wrap",alignItems:"start"}}>
-      <div style={{flex:"1 1 270px",minWidth:0}}>
-       <strong style={{fontSize:15}}>{item.title}</strong>
-       <div style={{marginTop:5,fontSize:12,opacity:.7}}>{categories[item.category]} · {priorities[item.priority]} · Prazo: {formatDate(item.due_on)}</div>
-       {item.description&&<p style={{whiteSpace:"pre-wrap",margin:"8px 0",fontSize:13}}>{item.description}</p>}
-       <small style={{opacity:.7}}>Responsável: {item.assigned_to||item.created_by}</small>
-       <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginTop:10}}>
-        <label style={{padding:"7px 10px",borderRadius:8,border:"1px solid #ccd3d8",cursor:busy?"not-allowed":"pointer",fontSize:12}}>
-          Anexar foto <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-           style={{display:"none"}} onChange={e=>{uploadPhoto(item.id,e.target.files?.[0]);e.target.value="";}}/>
-        </label>
-        {(data?.photos||[]).filter(p=>p.task_id===item.id).map(p=>
-          <a key={p.id} href={"/api/lider/demandas/photo?id="+encodeURIComponent(p.id)}
-             target="_blank" rel="noopener noreferrer" style={{fontSize:12}}>
-             Ver foto anexada
-          </a>)}
-       </div>
+const priorities = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente" };
+const categories = {
+  geral: "Geral",
+  manutencao: "Manutenção",
+  compras: "Compras",
+  ponto: "Ponto",
+  aulas: "Aulas coletivas",
+  infraestrutura: "Infraestrutura",
+  outro: "Outros",
+};
+const statuses = { pendente: "Pendente", andamento: "Em andamento", concluida: "Concluída" };
+const formatDate = (s) => (s ? s.split("-").reverse().join("/") : "Sem prazo");
+function SummaryCard({ icon: Icon, title, value }) {
+  return (
+    <div
+      style={{
+        background: "var(--card,#fff)",
+        border: "1px solid #e2e5e8",
+        borderRadius: 13,
+        padding: 17,
+        flex: "1 1 170px",
+      }}
+    >
+      <div
+        style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: "#707781" }}
+      >
+        <Icon size={17} />
+        {title}
       </div>
-      <label className="field" style={{minWidth:145}}><span>Situação</span>
-       <select disabled={busy} value={item.status} onChange={e=>action({action:"status",id:item.id,status:e.target.value})}>
-        {Object.entries(statuses).map(([v,l])=><option key={v} value={v}>{l}</option>)}
-       </select>
-      </label>
-     </div>)}
-    </div>}
-  </section>
- </div>;
-}
-export default function LeaderWorkspace(){
- const [tab,setTab]=useState("painel");
- const [unitId,setUnitId]=useState("");
- const [payload,setPayload]=useState(null);
- const [error,setError]=useState("");
- const [mobileOpen,setMobileOpen]=useState(false);
- const refresh=useCallback(async()=>{
-  const response=await fetch("/api/lider/demandas",{credentials:"same-origin",cache:"no-store"});
-  const result=await response.json();
-  if(!response.ok)throw Error(result.error||"Não foi possível consultar a unidade.");
-  setPayload(result);
-  setUnitId(old=>result.units.some(u=>u.id===old)?old:result.units[0]?.id||"");
-  setError("");
- },[]);
- useEffect(()=>{refresh().catch(e=>setError(e.message));},[refresh]);
- const tasks=useMemo(()=>payload?.tasks.filter(x=>x.unit_id===unitId)||[],[payload,unitId]);
- const pending=tasks.filter(x=>x.status==="pendente"),progress=tasks.filter(x=>x.status==="andamento"),done=tasks.filter(x=>x.status==="concluida");
- const late=tasks.filter(x=>x.status!=="concluida"&&x.due_on&&payload?.today&&x.due_on<payload.today);
- const unit=payload?.units.find(x=>x.id===unitId);
- function navigate(id){setTab(id);setMobileOpen(false);}
- const selected=sections.find(x=>x[0]===tab)||sections[0];
- return <section className="leader-management rh-leader-layout">
-  {mobileOpen&&<button type="button" className="rh-nav-overlay" aria-label="Fechar menu" onClick={()=>setMobileOpen(false)}/>}
-  <aside className={"rh-side-menu"+(mobileOpen?" is-open":"")} aria-label="Navegação da gestão de unidade">
-   <div className="rh-side-header">
-    <div className="rh-side-mark">V</div>
-    <div><strong>Velora One</strong><small>Gestão da Unidade</small></div>
-    <button className="rh-side-close" type="button" aria-label="Fechar menu" onClick={()=>setMobileOpen(false)}><X size={19}/></button>
-   </div>
-   <div className="rh-side-section-label">MINHA UNIDADE</div>
-   <nav className="rh-side-links" aria-label="Ferramentas da unidade">
-    {sections.map(([id,title,description,Icon])=><button key={id} type="button"
-     className={"rh-side-link"+(tab===id?" active":"")} aria-current={tab===id?"page":undefined}
-     onClick={()=>navigate(id)}>
-      <Icon size={19} strokeWidth={1.8}/>
-      <span><strong>{title}</strong><small>{description}</small></span>
-      {tab===id&&<ChevronRight size={16} className="rh-side-chevron"/>}
-     </button>)}
-   </nav>
-   <div className="rh-side-footer"><Building2 size={18}/><div><strong>Unidade vinculada</strong><small>{unit?.name||"Acesso por unidade"}</small></div></div>
-  </aside>
-  <div className="rh-leader-content">
-   <div className="rh-mobile-nav-row"><button type="button" className="rh-mobile-nav-toggle" onClick={()=>setMobileOpen(true)}><Menu size={18}/> Menu</button><span>{selected[1]}</span></div>
-   <RhLeaderClassChecklist onOpenClasses={()=>navigate("aulas")}/>
-   {tab==="painel"&&late.length>0&&<div role="status" style={{background:"#fff7eb",border:"1px solid #efd5b1",borderRadius:12,padding:"12px 16px",marginBottom:14,display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
-     <AlertTriangle size={20} color="#a85c1b"/>
-     <span style={{flex:"1 1 220px",fontSize:13}}><strong>{late.length} demanda(s) com prazo vencido.</strong> Confira e atualize as atividades pendentes.</span>
-     <button type="button" className="btn secondary" onClick={()=>navigate("demandas")}>Ver demandas</button>
-   </div>}
-   <div className="heading-row leader-heading">
-    <div><span className="eyebrow">VELORA ONE • GESTÃO DA UNIDADE</span><h1>{selected[1]}</h1><p>{selected[2]}</p></div>
-    <button className="btn secondary" type="button" onClick={()=>refresh().catch(e=>setError(e.message))}><RefreshCw size={16}/> Atualizar</button>
-   </div>
-   {error&&<div className="validation" role="alert" style={{marginBottom:16}}><AlertTriangle size={17}/>{error}</div>}
-   <div className="panel" style={{padding:16,marginBottom:17,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-    <Building2 size={19}/><label className="field" style={{flex:"1 1 220px"}}><span>Unidade em gestão</span>
-     <select value={unitId} onChange={e=>setUnitId(e.target.value)} disabled={!payload?.units.length}>
-      {(payload?.units||[]).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
-     </select>
-    </label>
-    {payload&&<small style={{opacity:.7}}>{payload.units.length} unidade(s) no seu acesso</small>}
-   </div>
-   {tab==="painel"&&<div style={{display:"grid",gap:17}}>
-    <section className="panel" style={{padding:22}}>
-     <h2 style={{margin:"0 0 7px"}}>Organize sua rotina em um só lugar</h2>
-     <p style={{margin:0,opacity:.72}}>Acompanhe as pendências de {unit?.name||"sua unidade"}, registre demandas e acesse as ferramentas operacionais.</p>
-    </section>
-    <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
-     <SummaryCard icon={Clock3} title="Pendentes" value={pending.length}/>
-     <SummaryCard icon={Activity} title="Em andamento" value={progress.length}/>
-     <SummaryCard icon={CheckCircle2} title="Concluídas" value={done.length}/>
-     <SummaryCard icon={AlertTriangle} title="Atrasadas" value={late.length}/>
+      <strong style={{ fontSize: 27, display: "block", marginTop: 9 }}>{value}</strong>
     </div>
-    <section className="panel" style={{padding:22}}>
-     <h2 style={{margin:"0 0 15px"}}>Acesso rápido</h2>
-     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(195px,1fr))",gap:12}}>
-      {sections.filter(x=>["demandas","manutencao","compras","ponto","aulas","medidores"].includes(x[0])).map(([id,label,description,Icon])=>
-       <button type="button" key={id} onClick={()=>navigate(id)}
-        style={{textAlign:"left",padding:15,background:"#fafbfc",border:"1px solid #e2e7ec",borderRadius:12,cursor:"pointer",color:"inherit"}}>
-        <Icon size={23} style={{marginBottom:9}}/><strong style={{display:"block",fontSize:14}}>{label}</strong>
-        <small style={{opacity:.7}}>{description}</small>
-       </button>)}
-     </div>
+  );
+}
+function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState(maintenanceOnly ? "manutencao" : "geral");
+  const [priority, setPriority] = useState("normal");
+  const [dueOn, setDueOn] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const filtered = (data?.tasks || []).filter(
+    (x) => x.unit_id === unitId && (!maintenanceOnly || x.category === "manutencao"),
+  );
+  async function action(payload) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const res = await fetch("/api/lider/demandas", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unitId, ...payload }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw Error(body.error || "Não foi possível salvar.");
+      await onChange();
+      setSuccess(payload.action === "create" ? "Demanda registrada." : "Situação atualizada.");
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function uploadPhoto(taskId, file) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const form = new FormData();
+      form.set("taskId", taskId);
+      form.set("photo", file);
+      const res = await fetch("/api/lider/demandas/photo", {
+        method: "POST",
+        body: form,
+        credentials: "same-origin",
+      });
+      const result = await res.json();
+      if (!res.ok) throw Error(result.error || "Não foi possível enviar foto.");
+      await onChange();
+      setSuccess("Fotografia anexada à demanda.");
+    } catch (e) {
+      setError(e.message || "Erro ao anexar foto.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function create(e) {
+    e.preventDefault();
+    const ok = await action({
+      action: "create",
+      title,
+      description,
+      category: maintenanceOnly ? "manutencao" : category,
+      priority,
+      dueOn,
+    });
+    if (ok) {
+      setTitle("");
+      setDescription("");
+      setDueOn("");
+      setPriority("normal");
+    }
+  }
+  return (
+    <div style={{ display: "grid", gap: 18 }}>
+      <section className="panel" style={{ padding: 22 }}>
+        <h2 style={{ margin: "0 0 7px" }}>
+          {maintenanceOnly ? "Nova solicitação de manutenção" : "Criar demanda da unidade"}
+        </h2>
+        <p style={{ margin: "0 0 16px", opacity: 0.7 }}>
+          Registre atividades, prazo, prioridade e acompanhe a execução. Cada demanda fica vinculada
+          à unidade.
+        </p>
+        {error && (
+          <p role="alert" style={{ color: "#b42318" }}>
+            <AlertTriangle size={15} /> {error}
+          </p>
+        )}
+        {success && (
+          <p role="status" style={{ color: "#24733d" }}>
+            <CheckCircle2 size={15} /> {success}
+          </p>
+        )}
+        <form onSubmit={create} style={{ display: "grid", gap: 12 }}>
+          <label className="field">
+            <span>{maintenanceOnly ? "Equipamento ou serviço" : "Título da demanda"}</span>
+            <input
+              required
+              minLength={3}
+              maxLength={180}
+              value={title}
+              placeholder={
+                maintenanceOnly
+                  ? "Ex.: Esteira 03 sem funcionar"
+                  : "Ex.: Conferir escala de professores"
+              }
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Descrição / detalhes</span>
+            <textarea
+              rows={3}
+              maxLength={1800}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Descreva a necessidade, local e informações para acompanhamento."
+            />
+          </label>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit,minmax(155px,1fr))",
+              gap: 12,
+            }}
+          >
+            {!maintenanceOnly && (
+              <label className="field">
+                <span>Categoria</span>
+                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  {Object.entries(categories).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="field">
+              <span>Prioridade</span>
+              <select value={priority} onChange={(e) => setPriority(e.target.value)}>
+                {Object.entries(priorities).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Prazo (opcional)</span>
+              <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+            </label>
+          </div>
+          <div>
+            <button
+              className="btn"
+              type="submit"
+              disabled={busy || !unitId || title.trim().length < 3}
+            >
+              <Plus size={16} />
+              {busy ? "Salvando..." : "Registrar demanda"}
+            </button>
+          </div>
+        </form>
+      </section>
+      <section className="panel" style={{ padding: 22 }}>
+        <h2 style={{ margin: "0 0 7px" }}>
+          {maintenanceOnly ? "Acompanhamento da manutenção" : "Demandas registradas"}
+        </h2>
+        <p style={{ margin: "0 0 16px", opacity: 0.7 }}>
+          {filtered.length} registro(s) da unidade selecionada
+        </p>
+        {unitId && (
+          <a
+            className="btn secondary"
+            style={{ display: "inline-flex", marginBottom: 16 }}
+            href={
+              "/api/lider/demandas/export?unitId=" +
+              encodeURIComponent(unitId) +
+              "&type=" +
+              (maintenanceOnly ? "manutencao" : "all")
+            }
+          >
+            Exportar planilha Excel
+          </a>
+        )}
+        {filtered.length === 0 ? (
+          <p>Nenhuma demanda registrada nesta unidade.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {filtered.map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  border: "1px solid #e3e6ea",
+                  borderRadius: 12,
+                  padding: 15,
+                  display: "flex",
+                  gap: 14,
+                  flexWrap: "wrap",
+                  alignItems: "start",
+                }}
+              >
+                <div style={{ flex: "1 1 270px", minWidth: 0 }}>
+                  <strong style={{ fontSize: 15 }}>{item.title}</strong>
+                  <div style={{ marginTop: 5, fontSize: 12, opacity: 0.7 }}>
+                    {categories[item.category]} · {priorities[item.priority]} · Prazo:{" "}
+                    {formatDate(item.due_on)}
+                  </div>
+                  {item.description && (
+                    <p style={{ whiteSpace: "pre-wrap", margin: "8px 0", fontSize: 13 }}>
+                      {item.description}
+                    </p>
+                  )}
+                  <small style={{ opacity: 0.7 }}>
+                    Responsável: {item.assigned_to || item.created_by}
+                  </small>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      marginTop: 10,
+                    }}
+                  >
+                    <label
+                      style={{
+                        padding: "7px 10px",
+                        borderRadius: 8,
+                        border: "1px solid #ccd3d8",
+                        cursor: busy ? "not-allowed" : "pointer",
+                        fontSize: 12,
+                      }}
+                    >
+                      Anexar foto{" "}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={busy}
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          uploadPhoto(item.id, e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {(data?.photos || [])
+                      .filter((p) => p.task_id === item.id)
+                      .map((p) => (
+                        <a
+                          key={p.id}
+                          href={"/api/lider/demandas/photo?id=" + encodeURIComponent(p.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontSize: 12 }}
+                        >
+                          Ver foto anexada
+                        </a>
+                      ))}
+                  </div>
+                </div>
+                <label className="field" style={{ minWidth: 145 }}>
+                  <span>Situação</span>
+                  <select
+                    disabled={busy}
+                    value={item.status}
+                    onChange={(e) =>
+                      action({ action: "status", id: item.id, status: e.target.value })
+                    }
+                  >
+                    {Object.entries(statuses).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+export default function LeaderWorkspace() {
+  const [tab, setTab] = useState("painel");
+  const [unitId, setUnitId] = useState("");
+  const [payload, setPayload] = useState(null);
+  const [error, setError] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const refresh = useCallback(async () => {
+    const response = await fetch("/api/lider/demandas", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || "Não foi possível consultar a unidade.");
+    setPayload(result);
+    setUnitId((old) => (result.units.some((u) => u.id === old) ? old : result.units[0]?.id || ""));
+    setError("");
+  }, []);
+  useEffect(() => {
+    refresh().catch((e) => setError(e.message));
+  }, [refresh]);
+  const tasks = useMemo(
+    () => payload?.tasks.filter((x) => x.unit_id === unitId) || [],
+    [payload, unitId],
+  );
+  const pending = tasks.filter((x) => x.status === "pendente"),
+    progress = tasks.filter((x) => x.status === "andamento"),
+    done = tasks.filter((x) => x.status === "concluida");
+  const late = tasks.filter(
+    (x) => x.status !== "concluida" && x.due_on && payload?.today && x.due_on < payload.today,
+  );
+  const unit = payload?.units.find((x) => x.id === unitId);
+  function navigate(id) {
+    setTab(id);
+    setMobileOpen(false);
+  }
+  const selected = sections.find((x) => x[0] === tab) || sections[0];
+  return (
+    <section className="leader-management rh-leader-layout">
+      {mobileOpen && (
+        <button
+          type="button"
+          className="rh-nav-overlay"
+          aria-label="Fechar menu"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+      <aside
+        className={"rh-side-menu" + (mobileOpen ? " is-open" : "")}
+        aria-label="Navegação da gestão de unidade"
+      >
+        <div className="rh-side-header">
+          <div className="rh-side-mark">V</div>
+          <div>
+            <strong>Velora One</strong>
+            <small>Gestão da Unidade</small>
+          </div>
+          <button
+            className="rh-side-close"
+            type="button"
+            aria-label="Fechar menu"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={19} />
+          </button>
+        </div>
+        <div className="rh-side-section-label">MINHA UNIDADE</div>
+        <nav className="rh-side-links" aria-label="Ferramentas da unidade">
+          {sections.map(([id, title, description, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              className={"rh-side-link" + (tab === id ? " active" : "")}
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => navigate(id)}
+            >
+              <Icon size={19} strokeWidth={1.8} />
+              <span>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+              {tab === id && <ChevronRight size={16} className="rh-side-chevron" />}
+            </button>
+          ))}
+        </nav>
+        <div className="rh-side-footer">
+          <Building2 size={18} />
+          <div>
+            <strong>Unidade vinculada</strong>
+            <small>{unit?.name || "Acesso por unidade"}</small>
+          </div>
+        </div>
+      </aside>
+      <div className="rh-leader-content">
+        <div className="rh-mobile-nav-row">
+          <button
+            type="button"
+            className="rh-mobile-nav-toggle"
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu size={18} /> Menu
+          </button>
+          <span>{selected[1]}</span>
+        </div>
+        <RhLeaderClassChecklist onOpenClasses={() => navigate("aulas")} />
+        {tab === "painel" && late.length > 0 && (
+          <div
+            role="status"
+            style={{
+              background: "#fff7eb",
+              border: "1px solid #efd5b1",
+              borderRadius: 12,
+              padding: "12px 16px",
+              marginBottom: 14,
+              display: "flex",
+              gap: 12,
+              alignItems: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <AlertTriangle size={20} color="#a85c1b" />
+            <span style={{ flex: "1 1 220px", fontSize: 13 }}>
+              <strong>{late.length} demanda(s) com prazo vencido.</strong> Confira e atualize as
+              atividades pendentes.
+            </span>
+            <button type="button" className="btn secondary" onClick={() => navigate("demandas")}>
+              Ver demandas
+            </button>
+          </div>
+        )}
+        <div className="heading-row leader-heading">
+          <div>
+            <span className="eyebrow">VELORA ONE • GESTÃO DA UNIDADE</span>
+            <h1>{selected[1]}</h1>
+            <p>{selected[2]}</p>
+          </div>
+          <button
+            className="btn secondary"
+            type="button"
+            onClick={() => refresh().catch((e) => setError(e.message))}
+          >
+            <RefreshCw size={16} /> Atualizar
+          </button>
+        </div>
+        {error && (
+          <div className="validation" role="alert" style={{ marginBottom: 16 }}>
+            <AlertTriangle size={17} />
+            {error}
+          </div>
+        )}
+        <div
+          className="panel"
+          style={{
+            padding: 16,
+            marginBottom: 17,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <Building2 size={19} />
+          <label className="field" style={{ flex: "1 1 220px" }}>
+            <span>Unidade em gestão</span>
+            <select
+              value={unitId}
+              onChange={(e) => setUnitId(e.target.value)}
+              disabled={!payload?.units.length}
+            >
+              {(payload?.units || []).map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {payload && (
+            <small style={{ opacity: 0.7 }}>{payload.units.length} unidade(s) no seu acesso</small>
+          )}
+        </div>
+        {tab === "painel" && (
+          <div style={{ display: "grid", gap: 17 }}>
+            <section className="panel" style={{ padding: 22 }}>
+              <h2 style={{ margin: "0 0 7px" }}>Organize sua rotina em um só lugar</h2>
+              <p style={{ margin: 0, opacity: 0.72 }}>
+                Acompanhe as pendências de {unit?.name || "sua unidade"}, registre demandas e acesse
+                as ferramentas operacionais.
+              </p>
+            </section>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <SummaryCard icon={Clock3} title="Pendentes" value={pending.length} />
+              <SummaryCard icon={Activity} title="Em andamento" value={progress.length} />
+              <SummaryCard icon={CheckCircle2} title="Concluídas" value={done.length} />
+              <SummaryCard icon={AlertTriangle} title="Atrasadas" value={late.length} />
+            </div>
+            <section className="panel" style={{ padding: 22 }}>
+              <h2 style={{ margin: "0 0 15px" }}>Acesso rápido</h2>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit,minmax(195px,1fr))",
+                  gap: 12,
+                }}
+              >
+                {sections
+                  .filter((x) =>
+                    ["demandas", "manutencao", "compras", "ponto", "aulas", "medidores"].includes(
+                      x[0],
+                    ),
+                  )
+                  .map(([id, label, description, Icon]) => (
+                    <button
+                      type="button"
+                      key={id}
+                      onClick={() => navigate(id)}
+                      style={{
+                        textAlign: "left",
+                        padding: 15,
+                        background: "#fafbfc",
+                        border: "1px solid #e2e7ec",
+                        borderRadius: 12,
+                        cursor: "pointer",
+                        color: "inherit",
+                      }}
+                    >
+                      <Icon size={23} style={{ marginBottom: 9 }} />
+                      <strong style={{ display: "block", fontSize: 14 }}>{label}</strong>
+                      <small style={{ opacity: 0.7 }}>{description}</small>
+                    </button>
+                  ))}
+              </div>
+            </section>
+            <section className="panel" style={{ padding: 22 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  alignItems: "center",
+                }}
+              >
+                <h2 style={{ margin: 0 }}>Prioridades da unidade</h2>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => navigate("demandas")}
+                >
+                  Ver todas <ChevronRight size={16} />
+                </button>
+              </div>
+              {!tasks.length ? (
+                <p style={{ marginTop: 15 }}>
+                  Ainda não há demandas. Utilize “Minhas demandas” para criar a primeira.
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
+                  {tasks
+                    .filter((x) => x.status !== "concluida")
+                    .slice(0, 6)
+                    .map((x) => (
+                      <div
+                        key={x.id}
+                        style={{
+                          padding: 12,
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 10,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: 8,
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div>
+                          <strong>{x.title}</strong>
+                          <div style={{ fontSize: 12, opacity: 0.7 }}>
+                            {priorities[x.priority]} · {formatDate(x.due_on)}
+                          </div>
+                        </div>
+                        <small>{statuses[x.status]}</small>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+        {(tab === "demandas" || tab === "manutencao") && (
+          <TaskView
+            data={payload}
+            unitId={unitId}
+            onChange={refresh}
+            maintenanceOnly={tab === "manutencao"}
+          />
+        )}
+        {tab === "compras" && <RhPurchaseSheet />}
+        {tab === "ponto" && <RhWeeklyPoint supervisor={false} />}
+        {tab === "aulas" && <RhClassManagement supervisor={false} />}
+        {tab === "medidores" && <RhUtilityReadings supervisor={false} />}
+        {tab === "atestados" && <RhMedicalCertificates supervisor={false} />}
+        {tab === "ferias" && <RhVacationRequests supervisor={false} />}
+        {tab === "documentos" && <RhSupportLibrary isSupervisor={false} />}
+      </div>
     </section>
-    <section className="panel" style={{padding:22}}>
-     <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center"}}>
-      <h2 style={{margin:0}}>Prioridades da unidade</h2>
-      <button type="button" className="btn secondary" onClick={()=>navigate("demandas")}>Ver todas <ChevronRight size={16}/></button>
-     </div>
-     {!tasks.length?<p style={{marginTop:15}}>Ainda não há demandas. Utilize “Minhas demandas” para criar a primeira.</p>:
-      <div style={{display:"grid",gap:8,marginTop:16}}>
-       {tasks.filter(x=>x.status!=="concluida").slice(0,6).map(x=>
-        <div key={x.id} style={{padding:12,border:"1px solid #e5e7eb",borderRadius:10,display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
-         <div><strong>{x.title}</strong><div style={{fontSize:12,opacity:.7}}>{priorities[x.priority]} · {formatDate(x.due_on)}</div></div>
-         <small>{statuses[x.status]}</small>
-        </div>)}
-      </div>}
-    </section>
-   </div>}
-   {(tab==="demandas"||tab==="manutencao")&&<TaskView data={payload} unitId={unitId} onChange={refresh} maintenanceOnly={tab==="manutencao"}/>}
-   {tab==="compras"&&<RhPurchaseSheet/>}
-   {tab==="ponto"&&<RhWeeklyPoint supervisor={false}/>}
-   {tab==="aulas"&&<RhClassManagement supervisor={false}/>}
-   {tab==="medidores"&&<RhUtilityReadings supervisor={false}/>}
-   {tab==="atestados"&&<RhMedicalCertificates supervisor={false}/>}
-   {tab==="ferias"&&<RhVacationRequests supervisor={false}/>}
-   {tab==="documentos"&&<RhSupportLibrary isSupervisor={false}/>}
-  </div>
- </section>;
+  );
 }
