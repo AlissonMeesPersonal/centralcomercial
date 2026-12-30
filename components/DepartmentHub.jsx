@@ -64,10 +64,10 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
     <main className="department-hub">
       <div className="department-hub-header">
         <div>
-          <img src="/logo_v2.png" width="98" height="54" alt="26fit" />
+          <img src="/velora-one-logo.svg" width="160" height="54" alt="Velora One" />
           <div>
-            <strong>Central 26Fit</strong>
-            <small>Selecione seu departamento</small>
+            <strong>Velora One</strong>
+            <small>Gestão empresarial integrada</small>
           </div>
         </div>
         <a href="/auth/sign-in" className="department-hub-signin">
