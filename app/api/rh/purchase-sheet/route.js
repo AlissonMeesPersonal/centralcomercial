@@ -148,12 +148,20 @@ export async function POST(req) {
     ws.getRow(7).height = 16;
     ws.mergeCells("A7:F7");
     const caption = ws.getCell("A7");
-    caption.value = "ITENS SOLICITADOS  •  " + items.length + (items.length === 1 ? " produto" : " produtos");
+    caption.value =
+      "ITENS SOLICITADOS  •  " + items.length + (items.length === 1 ? " produto" : " produtos");
     caption.font = { name: "Aptos", bold: true, size: 9, color: { argb: palette.orange } };
     caption.alignment = { vertical: "middle", indent: 1 };
 
     const headerRow = 8;
-    const headers = ["PRODUTO / DESCRIÇÃO", "QUANTIDADE", "CLASSIFICAÇÃO", "VALOR UNITÁRIO", "SUBTOTAL", "FORNECEDOR"];
+    const headers = [
+      "PRODUTO / DESCRIÇÃO",
+      "QUANTIDADE",
+      "CLASSIFICAÇÃO",
+      "VALOR UNITÁRIO",
+      "SUBTOTAL",
+      "FORNECEDOR",
+    ];
     const header = ws.getRow(headerRow);
     header.values = headers;
     header.height = 34;
@@ -161,7 +169,12 @@ export async function POST(req) {
       const cell = header.getCell(c);
       cell.fill = fill(palette.slate);
       cell.font = { name: "Aptos", size: 10, bold: true, color: { argb: palette.white } };
-      cell.alignment = { vertical: "middle", wrapText: true, horizontal: c === 1 ? "left" : "center", indent: c === 1 ? 1 : 0 };
+      cell.alignment = {
+        vertical: "middle",
+        wrapText: true,
+        horizontal: c === 1 ? "left" : "center",
+        indent: c === 1 ? 1 : 0,
+      };
     }
     ws.autoFilter = { from: "A8", to: "F8" };
 
@@ -189,16 +202,22 @@ export async function POST(req) {
         cell.fill = fill(index % 2 ? palette.light : palette.white);
         cell.font = { name: "Aptos", size: 10, color: { argb: palette.ink }, bold: col === 1 };
         cell.alignment = {
-          vertical: "middle", wrapText: true,
+          vertical: "middle",
+          wrapText: true,
           horizontal: col === 2 ? "center" : [4, 5].includes(col) ? "right" : "left",
           indent: [1, 3, 6].includes(col) ? 1 : 0,
         };
         cell.border = { bottom: { style: "hair", color: { argb: palette.line } } };
       }
       if (item.link) {
-        row.getCell(6).font = { name: "Aptos", size: 10, underline: true, color: { argb: "FF1C6699" } };
+        row.getCell(6).font = {
+          name: "Aptos",
+          size: 10,
+          underline: true,
+          color: { argb: "FF1C6699" },
+        };
       }
-      row.getCell(2).numFmt = '#,##0.###';
+      row.getCell(2).numFmt = "#,##0.###";
       row.getCell(4).numFmt = moneyFormat;
       row.getCell(5).numFmt = moneyFormat;
     });
@@ -217,8 +236,17 @@ export async function POST(req) {
     for (let c = 1; c <= 6; c++) {
       const cell = total.getCell(c);
       cell.fill = fill(palette.cream);
-      cell.font = { name: "Aptos", size: c === 5 ? 14 : 10, bold: c !== 6, color: { argb: palette.ink } };
-      cell.alignment = { vertical: "middle", horizontal: c === 5 ? "right" : "left", indent: c === 1 || c === 6 ? 1 : 0 };
+      cell.font = {
+        name: "Aptos",
+        size: c === 5 ? 14 : 10,
+        bold: c !== 6,
+        color: { argb: palette.ink },
+      };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: c === 5 ? "right" : "left",
+        indent: c === 1 || c === 6 ? 1 : 0,
+      };
     }
 
     let endRow = totalRow;
@@ -226,7 +254,12 @@ export async function POST(req) {
       const notesHead = totalRow + 2;
       ws.mergeCells(`A${notesHead}:F${notesHead}`);
       ws.getCell("A" + notesHead).value = "OBSERVAÇÕES / JUSTIFICATIVA";
-      ws.getCell("A" + notesHead).font = { name: "Aptos", size: 10, bold: true, color: { argb: palette.ink } };
+      ws.getCell("A" + notesHead).font = {
+        name: "Aptos",
+        size: 10,
+        bold: true,
+        color: { argb: palette.ink },
+      };
       ws.getRow(notesHead).height = 22;
       const notesRow = notesHead + 1;
       ws.mergeCells(`A${notesRow}:F${notesRow}`);
@@ -234,18 +267,29 @@ export async function POST(req) {
       ws.getCell("A" + notesRow).font = { name: "Aptos", size: 10, color: { argb: palette.slate } };
       ws.getCell("A" + notesRow).alignment = { vertical: "middle", indent: 1, wrapText: true };
       ws.getCell("A" + notesRow).fill = fill(palette.light);
-      ws.getRow(notesRow).height = Math.min(105, Math.max(31, Math.ceil(notes.length / 105) * 16 + 12));
+      ws.getRow(notesRow).height = Math.min(
+        105,
+        Math.max(31, Math.ceil(notes.length / 105) * 16 + 12),
+      );
       endRow = notesRow;
     }
     ws.getRow(endRow + 1).height = 14;
     ws.mergeCells(`A${endRow + 2}:F${endRow + 2}`);
     ws.getCell("A" + (endRow + 2)).value =
       "26FIT  •  CONTROLE INTERNO  |  DOCUMENTO GERADO PELA CENTRAL COMERCIAL";
-    ws.getCell("A" + (endRow + 2)).font = { name: "Aptos", size: 8, color: { argb: palette.muted } };
+    ws.getCell("A" + (endRow + 2)).font = {
+      name: "Aptos",
+      size: 8,
+      color: { argb: palette.muted },
+    };
     ws.getCell("A" + (endRow + 2)).alignment = { horizontal: "center", vertical: "middle" };
     ws.getRow(endRow + 2).height = 22;
     ws.pageSetup = {
-      paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 1,
+      paperSize: 9,
+      orientation: "landscape",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1,
       margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.15, footer: 0.15 },
       printArea: `A1:F${endRow + 2}`,
     };
