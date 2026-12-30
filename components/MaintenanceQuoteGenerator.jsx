@@ -12,6 +12,7 @@ export default function MaintenanceQuoteGenerator(){
  const [units,setUnits]=useState([]);
  const [unitId,setUnitId]=useState("");
  const [requester,setRequester]=useState("");
+ const [reference,setReference]=useState("");
  const [date,setDate]=useState(currentDate);
  const [equipment,setEquipment]=useState("");
  const [location,setLocation]=useState("");
@@ -50,7 +51,7 @@ export default function MaintenanceQuoteGenerator(){
     throw Error("Informe a empresa e o serviço de cada orçamento.");
    const response=await fetch("/api/lider/manutencao/orcamentos",{
     method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({unitId,requester,requestDate:date,equipment,location,problem,urgency,notes,quotes:validQuotes}),
+    body:JSON.stringify({unitId,requester,reference,requestDate:date,equipment,location,problem,urgency,notes,quotes:validQuotes}),
    });
    if(!response.ok){const info=await response.json().catch(()=>({}));throw Error(info.error||"Erro ao gerar a planilha.");}
    const blob=await response.blob();
@@ -87,6 +88,7 @@ export default function MaintenanceQuoteGenerator(){
    <label className="field"><span>Unidade</span>
     <select value={unitId} onChange={e=>{setUnitId(e.target.value);invalidate();}}>{units.map(u=><option value={u.id} key={u.id}>{u.name}</option>)}</select>
    </label>
+   <label className="field"><span>Nº do orçamento (opcional)</span><input maxLength={55} value={reference} onChange={e=>{setReference(e.target.value);invalidate();}} placeholder="Ex.: 001/12-2026"/></label>
    <label className="field"><span>Solicitante</span><input maxLength={130} value={requester} onChange={e=>{setRequester(e.target.value);invalidate();}} placeholder="Nome do líder"/></label>
    <label className="field"><span>Data</span><input type="date" value={date} onChange={e=>{setDate(e.target.value);invalidate();}}/></label>
    <label className="field"><span>Prioridade</span><select value={urgency} onChange={e=>{setUrgency(e.target.value);invalidate();}}>
