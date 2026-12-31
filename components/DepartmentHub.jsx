@@ -163,8 +163,10 @@ export default function DepartmentHub({
         </a>
       </header>
       <div className="department-hub-body">
-        <h1>Qual departamento deseja acessar?</h1>
-        <p>As informações e permissões de cada departamento são administradas separadamente.</p>
+        <header className="department-intro">
+          <h1>Qual departamento deseja acessar?</h1>
+          <p>As informações e permissões de cada departamento são administradas separadamente.</p>
+        </header>
         <div className="department-cards">
           {canCommercial && (
             <a href="/comercial">
@@ -318,7 +320,16 @@ export default function DepartmentHub({
                           : u.rh_manager
                             ? "Gestor de RH"
                             : u.role}
-                        <small>
+                        <small
+                          className={
+                            "department-status " +
+                            (u.status === "suspended"
+                              ? "blocked"
+                              : u.verified
+                                ? "active"
+                                : "pending")
+                          }
+                        >
                           {u.status === "suspended"
                             ? "Bloqueado"
                             : u.verified
@@ -326,11 +337,31 @@ export default function DepartmentHub({
                               : "Pré-cadastrado"}
                         </small>
                       </td>
-                      <td>{u.commercial ? "Sim" : "Não"}</td>
-                      <td>{u.rh ? "Sim" : "Não"}</td>
-                      <td>{u.rh_manager ? "Sim" : "Não"}</td>
                       <td>
-                        {u.regional ? (u.regional_unit_ids || []).length + " unidade(s)" : "Não"}
+                        <span
+                          className={"department-access " + (u.commercial ? "granted" : "denied")}
+                        >
+                          {u.commercial ? "Sim" : "Não"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={"department-access " + (u.rh ? "granted" : "denied")}>
+                          {u.rh ? "Sim" : "Não"}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={"department-access " + (u.rh_manager ? "granted" : "denied")}
+                        >
+                          {u.rh_manager ? "Sim" : "Não"}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={"department-access " + (u.regional ? "granted" : "denied")}
+                        >
+                          {u.regional ? (u.regional_unit_ids || []).length + " unidade(s)" : "Não"}
+                        </span>
                       </td>
                       <td>
                         <div className="department-actions">
