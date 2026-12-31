@@ -22,6 +22,10 @@ import {
   Activity,
   FileText,
   FileSpreadsheet,
+  Download,
+  Camera,
+  Inbox,
+  ShieldCheck,
 } from "lucide-react";
 import RhWeeklyPoint from "./RhWeeklyPoint";
 import RhClassManagement from "./RhClassManagement";
@@ -73,25 +77,62 @@ const categories = {
 };
 const statuses = { pendente: "Pendente", andamento: "Em andamento", concluida: "Concluída" };
 const formatDate = (s) => (s ? s.split("-").reverse().join("/") : "Sem prazo");
-function SummaryCard({ icon: Icon, title, value }) {
+function SummaryCard({ icon: Icon, title, value, tone = "pending" }) {
   return (
-    <div
-      style={{
-        background: "var(--card,#fff)",
-        border: "1px solid #e2e5e8",
-        borderRadius: 13,
-        padding: 17,
-        flex: "1 1 170px",
-      }}
-    >
-      <div
-        style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: "#707781" }}
-      >
-        <Icon size={17} />
-        {title}
+    <div className={"leader-metric leader-metric-" + tone}>
+      <span className="leader-metric-icon">
+        <Icon size={21} strokeWidth={2.1} />
+      </span>
+      <div>
+        <span className="leader-metric-label">{title}</span>
+        <strong>{value}</strong>
       </div>
-      <strong style={{ fontSize: 27, display: "block", marginTop: 9 }}>{value}</strong>
     </div>
+  );
+}
+function TaskMetrics({ tasks, today, loading }) {
+  const count = (fn) => (loading ? "—" : tasks.filter(fn).length);
+  return (
+    <div className="leader-metrics">
+      <SummaryCard
+        icon={Clock3}
+        title="Pendentes"
+        tone="pending"
+        value={count((x) => x.status === "pendente")}
+      />
+      <SummaryCard
+        icon={Activity}
+        title="Em andamento"
+        tone="progress"
+        value={count((x) => x.status === "andamento")}
+      />
+      <SummaryCard
+        icon={CheckCircle2}
+        title="Concluídas"
+        tone="done"
+        value={count((x) => x.status === "concluida")}
+      />
+      <SummaryCard
+        icon={AlertTriangle}
+        title="Atrasadas"
+        tone="late"
+        value={count((x) => x.status !== "concluida" && x.due_on && today && x.due_on < today)}
+      />
+    </div>
+  );
+}
+function SectionHeading({ icon: Icon, title, description, action, tone = "" }) {
+  return (
+    <header className={"leader-section-heading " + tone}>
+      <span className="leader-section-icon">
+        <Icon size={21} strokeWidth={2.1} />
+      </span>
+      <div className="leader-section-heading-text">
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      {action}
+    </header>
   );
 }
 function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
@@ -103,6 +144,7 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const filtered = (data?.tasks || []).filter(
     (x) => x.unit_id === unitId && (!maintenanceOnly || x.category === "manutencao"),
   );
@@ -170,216 +212,268 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
       setPriority("normal");
     }
   }
+  const shown =
+    statusFilter === "all" ? filtered : filtered.filter((x) => statusFilter === x.status);
+  const filters = [["all", "Todas"], ...Object.entries(statuses)];
   return (
-    <div style={{ display: "grid", gap: 18 }}>
-      <section className="panel" style={{ padding: 22 }}>
-        <h2 style={{ margin: "0 0 7px" }}>
-          {maintenanceOnly ? "Nova solicitação de manutenção" : "Criar demanda da unidade"}
-        </h2>
-        <p style={{ margin: "0 0 16px", opacity: 0.7 }}>
-          Registre atividades, prazo, prioridade e acompanhe a execução. Cada demanda fica vinculada
-          à unidade.
-        </p>
-        {error && (
-          <p role="alert" style={{ color: "#b42318" }}>
-            <AlertTriangle size={15} /> {error}
-          </p>
-        )}
-        {success && (
-          <p role="status" style={{ color: "#24733d" }}>
-            <CheckCircle2 size={15} /> {success}
-          </p>
-        )}
-        <form onSubmit={create} style={{ display: "grid", gap: 12 }}>
-          <label className="field">
-            <span>{maintenanceOnly ? "Equipamento ou serviço" : "Título da demanda"}</span>
-            <input
-              required
-              minLength={3}
-              maxLength={180}
-              value={title}
-              placeholder={
-                maintenanceOnly
-                  ? "Ex.: Esteira 03 sem funcionar"
-                  : "Ex.: Conferir escala de professores"
-              }
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>Descrição / detalhes</span>
-            <textarea
-              rows={3}
-              maxLength={1800}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descreva a necessidade, local e informações para acompanhamento."
-            />
-          </label>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(155px,1fr))",
-              gap: 12,
-            }}
-          >
-            {!maintenanceOnly && (
-              <label className="field">
-                <span>Categoria</span>
-                <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                  {Object.entries(categories).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label className="field">
-              <span>Prioridade</span>
-              <select value={priority} onChange={(e) => setPriority(e.target.value)}>
-                {Object.entries(priorities).map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Prazo (opcional)</span>
-              <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
-            </label>
-          </div>
-          <div>
-            <button
-              className="btn"
-              type="submit"
-              disabled={busy || !unitId || title.trim().length < 3}
-            >
-              <Plus size={16} />
-              {busy ? "Salvando..." : "Registrar demanda"}
-            </button>
-          </div>
-        </form>
-      </section>
-      <section className="panel" style={{ padding: 22 }}>
-        <h2 style={{ margin: "0 0 7px" }}>
-          {maintenanceOnly ? "Acompanhamento da manutenção" : "Demandas registradas"}
-        </h2>
-        <p style={{ margin: "0 0 16px", opacity: 0.7 }}>
-          {filtered.length} registro(s) da unidade selecionada
-        </p>
-        {unitId && (
-          <a
-            className="btn secondary"
-            style={{ display: "inline-flex", marginBottom: 16 }}
-            href={
-              "/api/lider/demandas/export?unitId=" +
-              encodeURIComponent(unitId) +
-              "&type=" +
-              (maintenanceOnly ? "manutencao" : "all")
+    <div className="leader-task-area">
+      <TaskMetrics tasks={filtered} today={data?.today} loading={!data} />
+      <div className="leader-task-layout">
+        <section className="panel leader-task-panel leader-task-create">
+          <SectionHeading
+            icon={maintenanceOnly ? Wrench : Plus}
+            title={maintenanceOnly ? "Nova solicitação de manutenção" : "Criar demanda da unidade"}
+            description={
+              maintenanceOnly
+                ? "Registre o equipamento ou serviço, prazo e prioridade."
+                : "Registre a atividade, seu prazo e prioridade."
             }
-          >
-            Exportar planilha Excel
-          </a>
-        )}
-        {filtered.length === 0 ? (
-          <p>Nenhuma demanda registrada nesta unidade.</p>
-        ) : (
-          <div style={{ display: "grid", gap: 10 }}>
-            {filtered.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  border: "1px solid #e3e6ea",
-                  borderRadius: 12,
-                  padding: 15,
-                  display: "flex",
-                  gap: 14,
-                  flexWrap: "wrap",
-                  alignItems: "start",
-                }}
-              >
-                <div style={{ flex: "1 1 270px", minWidth: 0 }}>
-                  <strong style={{ fontSize: 15 }}>{item.title}</strong>
-                  <div style={{ marginTop: 5, fontSize: 12, opacity: 0.7 }}>
-                    {categories[item.category]} · {priorities[item.priority]} · Prazo:{" "}
-                    {formatDate(item.due_on)}
-                  </div>
-                  {item.description && (
-                    <p style={{ whiteSpace: "pre-wrap", margin: "8px 0", fontSize: 13 }}>
-                      {item.description}
-                    </p>
-                  )}
-                  <small style={{ opacity: 0.7 }}>
-                    Responsável: {item.assigned_to || item.created_by}
-                  </small>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      marginTop: 10,
-                    }}
-                  >
-                    <label
-                      style={{
-                        padding: "7px 10px",
-                        borderRadius: 8,
-                        border: "1px solid #ccd3d8",
-                        cursor: busy ? "not-allowed" : "pointer",
-                        fontSize: 12,
-                      }}
-                    >
-                      Anexar foto{" "}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        disabled={busy}
-                        style={{ display: "none" }}
-                        onChange={(e) => {
-                          uploadPhoto(item.id, e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {(data?.photos || [])
-                      .filter((p) => p.task_id === item.id)
-                      .map((p) => (
-                        <a
-                          key={p.id}
-                          href={"/api/lider/demandas/photo?id=" + encodeURIComponent(p.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ fontSize: 12 }}
-                        >
-                          Ver foto anexada
-                        </a>
-                      ))}
-                  </div>
-                </div>
-                <label className="field" style={{ minWidth: 145 }}>
-                  <span>Situação</span>
-                  <select
-                    disabled={busy}
-                    value={item.status}
-                    onChange={(e) =>
-                      action({ action: "status", id: item.id, status: e.target.value })
-                    }
-                  >
-                    {Object.entries(statuses).map(([v, l]) => (
+          />
+          {error && (
+            <div className="leader-feedback leader-feedback-error" role="alert">
+              <AlertTriangle size={18} />
+              {error}
+            </div>
+          )}
+          {success && (
+            <div className="leader-feedback leader-feedback-success" role="status">
+              <CheckCircle2 size={18} />
+              {success}
+            </div>
+          )}
+          <form onSubmit={create} className="leader-task-form">
+            <label className="field">
+              <span>{maintenanceOnly ? "Equipamento ou serviço" : "Título da demanda"}</span>
+              <input
+                required
+                minLength={3}
+                maxLength={180}
+                value={title}
+                placeholder={
+                  maintenanceOnly
+                    ? "Ex.: Esteira 03 sem funcionar"
+                    : "Ex.: Conferir escala de professores"
+                }
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Descrição / detalhes</span>
+              <textarea
+                rows={4}
+                maxLength={1800}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Descreva a necessidade, local e informações para acompanhamento."
+              />
+            </label>
+            <div className="leader-task-fields">
+              {!maintenanceOnly && (
+                <label className="field leader-task-category">
+                  <span>Categoria</span>
+                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                    {Object.entries(categories).map(([v, l]) => (
                       <option key={v} value={v}>
                         {l}
                       </option>
                     ))}
                   </select>
                 </label>
-              </div>
+              )}
+              <label className="field">
+                <span>Prioridade</span>
+                <select value={priority} onChange={(e) => setPriority(e.target.value)}>
+                  {Object.entries(priorities).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>
+                  Prazo <span className="leader-optional">(opcional)</span>
+                </span>
+                <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+              </label>
+            </div>
+            <div className="leader-task-form-footer">
+              <button
+                className="btn leader-primary-action"
+                type="submit"
+                disabled={busy || !unitId || title.trim().length < 3}
+              >
+                <Plus size={18} />
+                {busy ? "Salvando..." : "Registrar demanda"}
+              </button>
+              <small>O registro fica vinculado à unidade selecionada.</small>
+            </div>
+          </form>
+        </section>
+        <section className="panel leader-task-panel leader-task-tracking">
+          <SectionHeading
+            icon={ListTodo}
+            tone="leader-section-neutral"
+            title={maintenanceOnly ? "Acompanhamento da manutenção" : "Demandas registradas"}
+            description={
+              data
+                ? filtered.length +
+                  (filtered.length === 1 ? " registro na unidade" : " registros na unidade")
+                : "Carregando registros..."
+            }
+            action={
+              unitId && (
+                <a
+                  className="btn secondary leader-export-button"
+                  href={
+                    "/api/lider/demandas/export?unitId=" +
+                    encodeURIComponent(unitId) +
+                    "&type=" +
+                    (maintenanceOnly ? "manutencao" : "all")
+                  }
+                >
+                  <Download size={17} /> Exportar Excel
+                </a>
+              )
+            }
+          />
+          <nav className="leader-status-filters" aria-label="Filtrar demandas por situação">
+            {filters.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={statusFilter === value}
+                className={statusFilter === value ? "active" : ""}
+                onClick={() => setStatusFilter(value)}
+              >
+                {label}
+              </button>
             ))}
-          </div>
-        )}
-      </section>
+          </nav>
+          {!data ? (
+            <div className="leader-empty-state" role="status">
+              <Clock3 size={29} />
+              <strong>Carregando demandas</strong>
+              <p>Aguarde a atualização das informações.</p>
+            </div>
+          ) : shown.length === 0 ? (
+            <div className="leader-empty-state">
+              <span className="leader-empty-icon">
+                <Inbox size={30} strokeWidth={1.8} />
+              </span>
+              <strong>
+                {filtered.length
+                  ? "Nenhum registro nesta situação"
+                  : unitId
+                    ? "Nenhuma demanda registrada"
+                    : "Nenhuma unidade disponível"}
+              </strong>
+              <p>
+                {filtered.length
+                  ? "Escolha outra situação para ver os registros."
+                  : unitId
+                    ? "As solicitações aparecerão aqui assim que forem registradas."
+                    : "Selecione uma unidade autorizada."}
+              </p>
+              {filtered.length > 0 && (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => setStatusFilter("all")}
+                >
+                  Ver todas
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="leader-task-list">
+              {shown.map((item) => {
+                const overdue =
+                  item.status !== "concluida" &&
+                  item.due_on &&
+                  data?.today &&
+                  item.due_on < data.today;
+                return (
+                  <article
+                    key={item.id}
+                    className={
+                      "leader-task-card leader-task-" + item.status + (overdue ? " is-overdue" : "")
+                    }
+                  >
+                    <div className="leader-task-card-main">
+                      <div className="leader-task-card-heading">
+                        <h3>{item.title}</h3>
+                        <span className={"leader-status-badge leader-status-" + item.status}>
+                          {statuses[item.status]}
+                        </span>
+                      </div>
+                      <div className="leader-task-meta">
+                        <span>{categories[item.category] || "Geral"}</span>
+                        <span className={"leader-priority-badge leader-priority-" + item.priority}>
+                          {priorities[item.priority] || "Normal"}
+                        </span>
+                        <span className={overdue ? "leader-overdue-text" : ""}>
+                          <CalendarDays size={14} /> {formatDate(item.due_on)}
+                          {overdue ? " · Atrasada" : ""}
+                        </span>
+                      </div>
+                      {item.description && (
+                        <p className="leader-task-description">{item.description}</p>
+                      )}
+                      <small className="leader-task-owner">
+                        Responsável: {item.assigned_to || item.created_by}
+                      </small>
+                      <div className="leader-task-card-attachments">
+                        <label className={"leader-file-button" + (busy ? " is-disabled" : "")}>
+                          <Camera size={15} /> Anexar foto
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={busy}
+                            onChange={(e) => {
+                              uploadPhoto(item.id, e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {(data?.photos || [])
+                          .filter((p) => p.task_id === item.id)
+                          .map((p) => (
+                            <a
+                              key={p.id}
+                              className="leader-photo-link"
+                              href={"/api/lider/demandas/photo?id=" + encodeURIComponent(p.id)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Ver foto anexada
+                            </a>
+                          ))}
+                      </div>
+                    </div>
+                    <label className="field leader-task-status-select">
+                      <span>Alterar situação</span>
+                      <select
+                        disabled={busy}
+                        value={item.status}
+                        onChange={(e) =>
+                          action({ action: "status", id: item.id, status: e.target.value })
+                        }
+                      >
+                        {Object.entries(statuses).map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -412,9 +506,6 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
     () => payload?.tasks.filter((x) => x.unit_id === unitId) || [],
     [payload, unitId],
   );
-  const pending = tasks.filter((x) => x.status === "pendente"),
-    progress = tasks.filter((x) => x.status === "andamento"),
-    done = tasks.filter((x) => x.status === "concluida");
   const late = tasks.filter(
     (x) => x.status !== "concluida" && x.due_on && payload?.today && x.due_on < payload.today,
   );
@@ -424,8 +515,12 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
     setMobileOpen(false);
   }
   const selected = visibleSections.find((x) => x[0] === tab) || sections[0];
+  const SelectedIcon = selected[3];
+  const activeGroup =
+    visibleGroups.find(([, items]) => items.some((item) => item[0] === tab))?.[0] ||
+    "Gestão da unidade";
   return (
-    <section className="leader-management rh-leader-layout">
+    <section className="leader-management rh-leader-layout leader-design">
       {mobileOpen && (
         <button
           type="button"
@@ -531,45 +626,47 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
             </button>
           </div>
         )}
-        <div className="heading-row leader-heading">
-          <div>
-            <span className="eyebrow">VELORA ONE • GESTÃO DA UNIDADE</span>
-            <h1>{selected[1]}</h1>
-            <p>{selected[2]}</p>
+        <header className="heading-row leader-heading leader-hero">
+          <div className="leader-hero-main">
+            <span className="leader-hero-icon">
+              <SelectedIcon size={30} strokeWidth={1.9} />
+            </span>
+            <div>
+              <span className="leader-hero-category">{activeGroup}</span>
+              <h1>{selected[1]}</h1>
+              <p>{selected[2]}</p>
+            </div>
           </div>
           <button
-            className="btn secondary"
+            className="btn leader-refresh"
             type="button"
             onClick={() => refresh().catch((e) => setError(e.message))}
           >
-            <RefreshCw size={16} /> Atualizar
+            <RefreshCw size={17} /> Atualizar
           </button>
-        </div>
+        </header>
         {error && (
           <div className="validation" role="alert" style={{ marginBottom: 16 }}>
             <AlertTriangle size={17} />
             {error}
           </div>
         )}
-        <div
-          className="panel"
-          style={{
-            padding: 16,
-            marginBottom: 17,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <Building2 size={19} />
-          <label className="field" style={{ flex: "1 1 220px" }}>
+        <div className="panel leader-unit-control">
+          <span className="leader-unit-icon">
+            <Building2 size={23} strokeWidth={2} />
+          </span>
+          <label className="field leader-unit-field">
             <span>Unidade em gestão</span>
             <select
               value={unitId}
               onChange={(e) => setUnitId(e.target.value)}
               disabled={!payload?.units.length}
             >
+              {!payload?.units.length && (
+                <option value="">
+                  {payload ? "Nenhuma unidade disponível" : "Carregando unidades..."}
+                </option>
+              )}
               {(payload?.units || []).map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
@@ -578,7 +675,10 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
             </select>
           </label>
           {payload && (
-            <small style={{ opacity: 0.7 }}>{payload.units.length} unidade(s) no seu acesso</small>
+            <span className="leader-unit-scope">
+              <ShieldCheck size={16} /> {payload.units.length}{" "}
+              {payload.units.length === 1 ? "unidade autorizada" : "unidades autorizadas"}
+            </span>
           )}
         </div>
         {tab === "painel" && (
@@ -590,21 +690,10 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
                 as ferramentas operacionais.
               </p>
             </section>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <SummaryCard icon={Clock3} title="Pendentes" value={pending.length} />
-              <SummaryCard icon={Activity} title="Em andamento" value={progress.length} />
-              <SummaryCard icon={CheckCircle2} title="Concluídas" value={done.length} />
-              <SummaryCard icon={AlertTriangle} title="Atrasadas" value={late.length} />
-            </div>
+            <TaskMetrics tasks={tasks} today={payload?.today} loading={!payload} />
             <section className="panel" style={{ padding: 22 }}>
               <h2 style={{ margin: "0 0 15px" }}>Acesso rápido</h2>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit,minmax(195px,1fr))",
-                  gap: 12,
-                }}
-              >
+              <div className="leader-quick-grid">
                 {visibleSections
                   .filter((x) =>
                     [
@@ -622,19 +711,14 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
                       type="button"
                       key={id}
                       onClick={() => navigate(id)}
-                      style={{
-                        textAlign: "left",
-                        padding: 15,
-                        background: "#fafbfc",
-                        border: "1px solid #e2e7ec",
-                        borderRadius: 12,
-                        cursor: "pointer",
-                        color: "inherit",
-                      }}
+                      className="leader-quick-card"
                     >
-                      <Icon size={23} style={{ marginBottom: 9 }} />
-                      <strong style={{ display: "block", fontSize: 14 }}>{label}</strong>
-                      <small style={{ opacity: 0.7 }}>{description}</small>
+                      <span className="leader-quick-icon">
+                        <Icon size={23} />
+                      </span>
+                      <strong>{label}</strong>
+                      <small>{description}</small>
+                      <ChevronRight className="leader-quick-arrow" size={19} />
                     </button>
                   ))}
               </div>
@@ -685,7 +769,9 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
                             {priorities[x.priority]} · {formatDate(x.due_on)}
                           </div>
                         </div>
-                        <small>{statuses[x.status]}</small>
+                        <span className={"leader-status-badge leader-status-" + x.status}>
+                          {statuses[x.status]}
+                        </span>
                       </div>
                     ))}
                 </div>
@@ -702,7 +788,11 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
               <h2>Precisa comparar prestadores?</h2>
               <p>Monte a planilha de orçamentos e encaminhe pelo WhatsApp para avaliação.</p>
             </div>
-            <button type="button" className="btn secondary" onClick={() => navigate("orcamentos")}>
+            <button
+              type="button"
+              className="btn leader-quote-link"
+              onClick={() => navigate("orcamentos")}
+            >
               Abrir orçamentos <ChevronRight size={16} />
             </button>
           </section>
@@ -712,6 +802,7 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
         )}
         {(tab === "demandas" || tab === "manutencao") && (
           <TaskView
+            key={tab}
             data={payload}
             unitId={unitId}
             onChange={refresh}
