@@ -229,13 +229,28 @@ export default function LeaderManagement({ accessRole }) {
         ]
       : []),
   ];
+  const permissionByTab = {
+    rotina: "weekly_point",
+    coletivas: "classes_read",
+    compras: "purchases",
+    utilidades: "utilities",
+    atestados: "certificates",
+    ferias: "vacations",
+    documentos: "library",
+    config: "units_config",
+    usuarios: "leaders_read",
+  };
+  const visibleNavigation = navigation.filter(
+    (item) => !data?.permissions || data.permissions.includes(permissionByTab[item.id]),
+  );
   const selectTab = (id) => {
     setTab(id);
     setMobileNavOpen(false);
   };
   useEffect(() => {
-    if (data && !data.isSupervisor && ["config", "usuarios"].includes(tab)) setTab("rotina");
-  }, [data?.isSupervisor, tab]);
+    if (data && !visibleNavigation.some((item) => item.id === tab))
+      setTab(visibleNavigation[0]?.id || "none");
+  }, [data, tab]);
   const checkedCount = (data?.units || []).filter((u) => checks.has(u.id)).length;
   const classesCount = (data?.units || []).filter((u) => configs.get(u.id)?.classes_enabled).length;
   const request = async (method, body) => {
@@ -331,7 +346,7 @@ export default function LeaderManagement({ accessRole }) {
         </div>
         <div className="rh-side-section-label">ÁREA DE TRABALHO</div>
         <nav className="rh-side-links" aria-label="Áreas do departamento pessoal">
-          {navigation
+          {visibleNavigation
             .filter((item) => !["config", "usuarios"].includes(item.id))
             .map(({ id, label, description, icon: Icon }) => (
               <button
@@ -357,7 +372,7 @@ export default function LeaderManagement({ accessRole }) {
           <>
             <div className="rh-side-section-label rh-side-admin-label">ADMINISTRAÇÃO DO RH</div>
             <nav className="rh-side-links" aria-label="Administração do RH">
-              {navigation
+              {visibleNavigation
                 .filter((item) => ["config", "usuarios"].includes(item.id))
                 .map(({ id, label, description, icon: Icon }) => (
                   <button
@@ -399,7 +414,7 @@ export default function LeaderManagement({ accessRole }) {
           >
             <Menu size={20} /> Menu
           </button>
-          <span>{navigation.find((x) => x.id === tab)?.label || "Gestão de RH"}</span>
+          <span>{visibleNavigation.find((x) => x.id === tab)?.label || "Gestão de RH"}</span>
         </div>
         {data && !data.isSupervisor && (
           <RhLeaderClassChecklist onOpenClasses={() => selectTab("coletivas")} />
@@ -410,9 +425,9 @@ export default function LeaderManagement({ accessRole }) {
         <div className="heading-row leader-heading">
           <div>
             <div className="eyebrow">26FIT • GESTÃO DE PONTO</div>
-            <h1>{navigation.find((item) => item.id === tab)?.label || "Gestão de RH"}</h1>
+            <h1>{visibleNavigation.find((item) => item.id === tab)?.label || "Gestão de RH"}</h1>
             <p>
-              {navigation.find((item) => item.id === tab)?.description ||
+              {visibleNavigation.find((item) => item.id === tab)?.description ||
                 "Departamento pessoal da 26fit"}
             </p>
           </div>
@@ -420,6 +435,9 @@ export default function LeaderManagement({ accessRole }) {
             <RefreshCw size={16} /> Atualizar
           </button>
         </div>
+        {tab === "none" && (
+          <p>Nenhuma funcionalidade está autorizada. Solicite acesso à administração.</p>
+        )}
         {tab === "rotina" && <RhWeeklyPoint supervisor={!!data?.isSupervisor} />}
         {tab === "coletivas" && (
           <RhClassManagement

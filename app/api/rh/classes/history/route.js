@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 // Não cria competências nem altera os documentos.
 export async function GET() {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_read");
     if (ctx.error) return ctx.error;
     if (!ctx.supervisor)
       return respond({ error: "A consulta consolidada é exclusiva da supervisão do RH." }, 403);

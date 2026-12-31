@@ -23,7 +23,7 @@ export async function POST(req) {
     const origin = req.headers.get("origin");
     if (origin && origin !== new URL(req.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("unit_demands");
     if (ctx.error) return ctx.error;
     if (Number(req.headers.get("content-length") || 0) > LIMIT + 300000)
       return respond({ error: "Foto muito grande. Use arquivo até 3MB." }, 413);
@@ -58,7 +58,7 @@ export async function POST(req) {
 }
 export async function GET(req) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("unit_demands");
     if (ctx.error) return ctx.error;
     const id = new URL(req.url).searchParams.get("id");
     if (!isUuid(id)) return respond({ error: "Foto inválida." }, 422);

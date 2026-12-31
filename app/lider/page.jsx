@@ -3,6 +3,7 @@ import { getPlatformAccess } from "../../lib/access";
 import { AccessPending } from "../../components/AccessPending";
 import RhShell from "../../components/RhShell";
 import LeaderWorkspace from "../../components/LeaderWorkspace";
+export const metadata = { title: "Gestão de Unidades", alternates: { canonical: "/lider" } };
 export const dynamic = "force-dynamic";
 export default async function UnitLeaderPage() {
   let access;

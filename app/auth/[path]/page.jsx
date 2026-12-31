@@ -6,6 +6,17 @@ import AuthPasswordVisibility from "../../../components/AuthPasswordVisibility";
 import InvitedSignup from "../../../components/InvitedSignup";
 import "./auth-premium.css";
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }) {
+  const { path } = await params;
+  const titles = {
+    "sign-in": "Login",
+    "sign-up": "Cadastro",
+    "forgot-password": "Recuperação de senha",
+    "reset-password": "Redefinir senha",
+    "verify-email": "Verificação de e-mail",
+  };
+  return { title: titles[path] || "Autenticação", alternates: { canonical: "/auth/" + path } };
+}
 
 function Icon({ name }) {
   if (name === "lock")
@@ -99,7 +110,7 @@ export default async function AuthPage({ params, searchParams }) {
         <div className="velora-auth__orb velora-auth__orb--two" aria-hidden="true" />
         <div className="velora-auth__topline">
           <span className="velora-auth__topline-icon">
-            <Icon name="layers" />
+            <img src="/velora-one-symbol.svg" alt="" width="36" height="36" />
           </span>
           <strong>VELORA ONE</strong>
         </div>
@@ -152,7 +163,9 @@ export default async function AuthPage({ params, searchParams }) {
             {path !== "sign-up" && <AuthPasswordVisibility />}
             {path === "sign-in" && (
               <p className="auth-invite-hint">
-                O acesso é disponibilizado por convite da administração.
+                O acesso é disponibilizado por convite ou pré-cadastro da administração.
+                <br />
+                <a href="/cadastro-lider">Já fui pré-cadastrado(a)</a>
               </p>
             )}
           </div>

@@ -57,7 +57,7 @@ async function permittedUnits(ctx) {
 }
 export async function GET(req) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("utilities");
     if (ctx.error) return ctx.error;
     const month = new URL(req.url).searchParams.get("month") || todaySP().slice(0, 7);
     if (!validCompetence(month)) return respond({ error: "Mês inválido." }, 422);
@@ -121,7 +121,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     if (!originOK(req)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("utilities");
     if (ctx.error) return ctx.error;
     const ctype = req.headers.get("content-type") || "";
     if (ctype.includes("application/json")) {

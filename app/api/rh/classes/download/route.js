@@ -6,7 +6,7 @@ const MAX_EXPORT_BYTES = 80 * 1024 * 1024;
 
 export async function GET(request) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("classes_download");
     if (ctx.error) return ctx.error;
     if (!ctx.supervisor)
       return respond(

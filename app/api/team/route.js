@@ -34,7 +34,7 @@ const isValidUnitSelection = (ids) =>
 
 const needsUnit = (role) => ROLES_WITH_REQUIRED_UNITS.includes(role);
 
-const invitationUrl = (token) => "https://centralcomercial-eta.vercel.app/convite/" + token;
+const invitationUrl = (token) => "https://veloraone.com.br/convite/" + token;
 
 const newInviteToken = () => {
   const token = randomBytes(32).toString("base64url");
@@ -160,6 +160,15 @@ const QUERIES = {
     "VALUES ($1, $2, 'invite', $3::jsonb)",
   ].join(" "),
 };
+
+async function isProtectedRh(sql, email) {
+  const rows = await sql.query(
+    `SELECT 1 FROM cc_department_access WHERE lower(email)=$1 AND rh AND NOT commercial
+    UNION SELECT 1 FROM cc_rh_manager_access WHERE email=$1 LIMIT 1`,
+    [email],
+  );
+  return rows.length > 0;
+}
 
 // -----------------------------------------------------------------------------
 // Convites: criação e reenvio
@@ -443,7 +452,12 @@ export async function GET() {
 
     const sql = database();
 
-    const members = await sql.query(QUERIES.members);
+    const allMembers = await sql.query(QUERIES.members);
+    const members = (
+      await Promise.all(
+        allMembers.map(async (m) => ((await isProtectedRh(sql, m.email)) ? null : m)),
+      )
+    ).filter(Boolean);
     const invitations = await sql.query(QUERIES.invitations);
     const links = await sql.query(QUERIES.assignments);
 
@@ -484,6 +498,8 @@ export async function POST(request) {
 
     const sql = database();
 
+    if (await isProtectedRh(sql, normalizeEmail(data.email)))
+      return fail("Gerencie os acessos do RH pelo departamento de RH.", 403);
     if (data.action === "resend_invitation") {
       return resendInvitation(data, access, sql);
     }
@@ -543,6 +559,8 @@ export async function PATCH(request) {
       return fail("Colaborador não encontrado.", 404);
     }
 
+    if (await isProtectedRh(sql, email))
+      return fail("Gerencie os acessos do RH pelo departamento de RH.", 403);
     const target = targets[0];
 
     if (!canInviteRole(access.role, target.role)) {

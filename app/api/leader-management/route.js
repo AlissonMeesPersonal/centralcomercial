@@ -1,12 +1,12 @@
 import { getRhAccess } from "../../../lib/access";
 import { database } from "../../../lib/db";
+import { isPlatformOwner, isRhSupervisor, hasRhPermission } from "../../../lib/rh-permissions.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const send = (data, status = 200) => Response.json(data, { status, headers });
 const fail = (message, status = 400) => send({ error: message }, status);
-const highRoles = new Set(["developer", "admin"]);
 const validId = (value) => typeof value === "string" && /^[\w-]{6,180}$/.test(value);
 const validEmail = (value) =>
   typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 255;
@@ -31,14 +31,7 @@ async function context() {
   const access = await getRhAccess();
   if (!access.signedIn || !access.allowed) return { error: fail("Acesso não autorizado.", 403) };
   const sql = database();
-  const supervisor =
-    highRoles.has(access.role) ||
-    (access.role !== "lider" &&
-      (
-        await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
-          access.email,
-        ])
-      ).length > 0);
+  const supervisor = isRhSupervisor(access);
   if (!supervisor && access.role !== "lider")
     return { error: fail("Apenas liderança e gestão de ponto podem acessar este módulo.", 403) };
   return { access, sql, supervisor };
@@ -57,11 +50,14 @@ async function unitAllowed(sql, context, id) {
   );
   return assigned.length > 0;
 }
+const ctxPermission = (access, key) => hasRhPermission(access, key);
 async function unitsFor({ sql, access, supervisor }) {
   const rows = await sql.query(
     "SELECT id,payload->>'name' AS name FROM cc_unit_seed UNION SELECT id,payload->>'name' AS name FROM cc_unit_records ORDER BY name",
   );
-  if (supervisor) return rows;
+  if (supervisor && (ctxPermission(access, "leaders_read") || access.role !== "rh_admin"))
+    return rows;
+  if (supervisor) return [];
   const assigned = await sql.query(
     "SELECT unit_id FROM cc_team_unit_assignments WHERE lower(email)=$1",
     [access.email],
@@ -92,12 +88,12 @@ export async function GET() {
             [ids, week],
           )
         : [],
-      supervisor
+      supervisor && ctxPermission(ctx.access, "leaders_read")
         ? sql.query(
             "SELECT m.name,m.email,m.status,a.unit_id FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true LEFT JOIN cc_team_unit_assignments a ON lower(a.email)=lower(m.email) WHERE m.role='lider' ORDER BY m.name",
           )
         : [],
-      highRoles.has(ctx.access.role) && ctx.access.departments?.commercial
+      isPlatformOwner(ctx.access)
         ? sql.query("SELECT email,created_at FROM cc_leader_supervisors ORDER BY email")
         : [],
     ]);
@@ -108,7 +104,8 @@ export async function GET() {
       leadership,
       supervisors,
       isSupervisor: supervisor,
-      canAppoint: highRoles.has(ctx.access.role) && !!ctx.access.departments?.commercial,
+      canAppoint: false,
+      permissions: ctx.access.role === "rh_admin" ? ctx.access.rhPermissions : null,
       today,
       week,
       storageReady: false,
@@ -128,7 +125,8 @@ export async function POST(request) {
     if (ctx.error) return ctx.error;
     const body = await request.json();
     if (body.action === "register_leader") {
-      if (!ctx.supervisor) return fail("Apenas supervisores RH podem cadastrar líderes.", 403);
+      if (!ctxPermission(ctx.access, "leaders_register"))
+        return fail("Apenas supervisores RH autorizados podem cadastrar líderes.", 403);
       const name = String(body.name || "")
         .trim()
         .replace(/\s+/g, " ");
@@ -137,28 +135,25 @@ export async function POST(request) {
         .toLowerCase();
       if (name.length < 2 || name.length > 120 || !validEmail(email))
         return fail("Informe nome completo e e-mail válido.", 422);
-      const [exists, hidden] = await Promise.all([
-        ctx.sql.query("SELECT 1 FROM cc_team_members WHERE lower(email)=$1", [email]),
-        ctx.sql.query("SELECT 1 FROM cc_hidden_developers WHERE lower(email)=$1", [email]),
-      ]);
-      if (exists.length || hidden.length)
-        return fail("Este e-mail já possui cadastro ou não pode ser utilizado.", 409);
-      await ctx.sql.query(
-        "INSERT INTO cc_team_members(email,name,role,status,created_by) VALUES($1,$2,'lider','suspended',$3)",
+      const added = await ctx.sql.query(
+        `WITH member AS (
+        INSERT INTO cc_team_members(email,name,role,status,created_by,activation_pending)
+        SELECT $1,$2,'lider','suspended',$3,true
+        WHERE NOT EXISTS (SELECT 1 FROM cc_hidden_developers WHERE lower(email)=$1)
+          AND NOT EXISTS (SELECT 1 FROM cc_team_members WHERE lower(email)=$1)
+          AND NOT EXISTS (SELECT 1 FROM cc_team_invitations WHERE lower(email)=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now())
+        ON CONFLICT DO NOTHING RETURNING email
+      ), dept AS (
+        INSERT INTO cc_department_access(email,commercial,rh,updated_by)
+        SELECT email,false,true,$3 FROM member RETURNING email
+      ), audit AS (
+        INSERT INTO cc_team_audit(actor_email,target_email,action,new_value)
+        SELECT $3,email,'register_leader',jsonb_build_object('role','lider','status','suspended','rh',true) FROM member
+      ) SELECT email FROM member`,
         [email, name, ctx.access.email],
       );
-      await ctx.sql.query(
-        "INSERT INTO cc_department_access(email,commercial,rh,updated_by) VALUES($1,false,true,$2) ON CONFLICT(email) DO UPDATE SET rh=true,updated_by=excluded.updated_by,updated_at=now()",
-        [email, ctx.access.email],
-      );
-      await ctx.sql.query(
-        "INSERT INTO cc_team_audit(actor_email,target_email,action,new_value) VALUES($1,$2,'register_leader',$3::jsonb)",
-        [
-          ctx.access.email,
-          email,
-          JSON.stringify({ name, role: "lider", status: "suspended", departments: ["rh"] }),
-        ],
-      );
+      if (!added.length)
+        return fail("Este e-mail já possui cadastro ou não pode ser utilizado.", 409);
       return send(
         {
           ok: true,
@@ -170,7 +165,11 @@ export async function POST(request) {
         201,
       );
     }
-    if (body.action !== "weekly_check" || !(await unitAllowed(ctx.sql, ctx, body.unitId)))
+    if (
+      (ctx.supervisor && !ctxPermission(ctx.access, "weekly_point")) ||
+      body.action !== "weekly_check" ||
+      !(await unitAllowed(ctx.sql, ctx, body.unitId))
+    )
       return fail("Unidade ou operação não permitida.", 403);
     const week = monday(brazilDate());
     const notes = String(body.notes || "")
@@ -195,49 +194,17 @@ export async function PATCH(request) {
     if (ctx.error) return ctx.error;
     const body = await request.json();
     if (body.action === "appoint") {
-      if (
-        !highRoles.has(ctx.access.role) ||
-        !ctx.access.departments?.commercial ||
-        !validEmail(body.email)
-      )
-        return fail("Somente administradores podem nomear a responsável.", 403);
-      const email = body.email.trim().toLowerCase();
-      if (body.enabled === false) {
-        await ctx.sql.query("DELETE FROM cc_leader_supervisors WHERE email=$1", [email]);
-      } else {
-        const member = await ctx.sql.query(
-          "SELECT 1 FROM cc_team_members WHERE lower(email)=$1 AND status='active'",
-          [email],
-        );
-        if (!member.length)
-          return fail("Cadastre e ative a usuária na Equipe antes de delegar a gestão.");
-        const leaderRole = await ctx.sql.query(
-          "SELECT role FROM cc_team_members WHERE lower(email)=$1 LIMIT 1",
-          [email],
-        );
-        if (leaderRole[0]?.role === "lider")
-          return fail("Uma conta de líder não pode administrar o RH.", 403);
-        await ctx.sql.query(
-          "INSERT INTO cc_leader_supervisors(email,appointed_by) VALUES($1,$2) ON CONFLICT(email) DO NOTHING",
-          [email, ctx.access.email],
-        );
-        // A responsável recebe somente o departamento RH.
-        // A administração geral pode conceder Comercial separadamente.
-        await ctx.sql.query(
-          "INSERT INTO cc_department_access(email,commercial,rh,updated_by) VALUES($1,false,true,$2) ON CONFLICT(email) DO UPDATE SET commercial=false,rh=true,updated_by=excluded.updated_by,updated_at=now()",
-          [email, ctx.access.email],
-        );
-      }
-      return send({ ok: true });
+      return fail("Gerencie os poderes de RH na página Departamentos.", 403);
     }
     if (body.action === "leader_access") {
-      if (!ctx.supervisor) return fail("Apenas a supervisão do RH pode alterar o acesso.", 403);
+      if (!ctxPermission(ctx.access, "leaders_status"))
+        return fail("Apenas a supervisão autorizada pode alterar o acesso.", 403);
       const email = String(body.email || "")
         .trim()
         .toLowerCase();
       if (!validEmail(email) || email === ctx.access.email) return fail("Líder inválido.", 422);
       const member = await ctx.sql.query(
-        "SELECT status FROM cc_team_members WHERE lower(email)=$1 AND role='lider'",
+        "SELECT m.status FROM cc_team_members m JOIN cc_department_access d ON lower(m.email)=lower(d.email) WHERE lower(m.email)=$1 AND m.role='lider' AND d.rh AND NOT d.commercial",
         [email],
       );
       if (!member.length) return fail("Líder não encontrado.", 404);
@@ -256,7 +223,7 @@ export async function PATCH(request) {
       } else if (body.enabled !== false) return fail("Situação inválida.", 422);
       const status = body.enabled ? "active" : "suspended";
       await ctx.sql.query(
-        "UPDATE cc_team_members SET status=$2,updated_at=now() WHERE lower(email)=$1 AND role='lider'",
+        "UPDATE cc_team_members SET status=$2,activation_pending=false,updated_at=now() WHERE lower(email)=$1 AND role='lider'",
         [email, status],
       );
       await ctx.sql.query(
@@ -266,7 +233,7 @@ export async function PATCH(request) {
       return send({ ok: true, status });
     }
     if (body.action === "transfer_leader") {
-      if (!ctx.supervisor)
+      if (!ctxPermission(ctx.access, "leaders_transfer"))
         return fail("Somente a supervisão do RH pode trocar o líder de uma unidade.", 403);
       const unitId = String(body.unitId || "");
       const fromEmail = String(body.fromEmail || "")
@@ -285,11 +252,11 @@ export async function PATCH(request) {
       if (!(await unitAllowed(ctx.sql, ctx, unitId))) return fail("Unidade não autorizada.", 403);
       const [source, destination] = await Promise.all([
         ctx.sql.query(
-          "SELECT 1 FROM cc_team_unit_assignments a JOIN cc_team_members m ON lower(m.email)=lower(a.email) WHERE a.unit_id=$1 AND lower(a.email)=$2 AND m.role='lider' LIMIT 1",
+          "SELECT 1 FROM cc_team_unit_assignments a JOIN cc_team_members m ON lower(m.email)=lower(a.email) JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh AND NOT d.commercial WHERE a.unit_id=$1 AND lower(a.email)=$2 AND m.role='lider' LIMIT 1",
           [unitId, fromEmail],
         ),
         ctx.sql.query(
-          "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status IN ('active','suspended') LIMIT 1",
+          "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND NOT d.commercial AND m.status IN ('active','suspended') LIMIT 1",
           [toEmail],
         ),
       ]);
@@ -317,10 +284,14 @@ export async function PATCH(request) {
           "O vínculo do líder anterior mudou. Atualize os dados antes de tentar novamente.",
           409,
         );
+      await ctx.sql.query(
+        "INSERT INTO cc_team_audit(actor_email,target_email,action,old_value,new_value) VALUES($1,$2,'transfer_leader',jsonb_build_object('unit',$3::text,'leader',$4::text),jsonb_build_object('unit',$3::text,'leader',$2::text))",
+        [ctx.access.email, toEmail, unitId, fromEmail],
+      );
       return send({ ok: true, unitId, fromEmail, toEmail });
     }
     if (body.action === "assign_leader") {
-      if (!ctx.supervisor)
+      if (!ctxPermission(ctx.access, "leaders_assign"))
         return fail("Somente a responsável do RH pode gerenciar as unidades dos líderes.", 403);
       const email = String(body.email || "")
         .trim()
@@ -329,7 +300,7 @@ export async function PATCH(request) {
       if (!validEmail(email) || ids.length > 100 || !ids.every(validId))
         return fail("Informe um líder e unidades válidas.", 422);
       const leader = await ctx.sql.query(
-        "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND m.status='active' LIMIT 1",
+        "SELECT 1 FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true WHERE lower(m.email)=$1 AND m.role='lider' AND NOT d.commercial AND (m.status='active' OR m.activation_pending) LIMIT 1",
         [email],
       );
       if (!leader.length) return fail("O usuário não está cadastrado como líder no RH.", 403);
@@ -339,19 +310,22 @@ export async function PATCH(request) {
       );
       if (known.length !== ids.length)
         return fail("Uma ou mais unidades não foram encontradas.", 422);
-      // Primeiro acrescenta novas atribuições; depois retira as antigas.
       await ctx.sql.query(
-        "INSERT INTO cc_team_unit_assignments(email,unit_id,assigned_by) SELECT $1, x, $2 FROM unnest($3::text[]) AS x ON CONFLICT(email,unit_id) DO NOTHING",
+        `WITH previous AS MATERIALIZED (
+        SELECT unit_id FROM cc_team_unit_assignments WHERE lower(email)=$1
+      ), added AS (
+        INSERT INTO cc_team_unit_assignments(email,unit_id,assigned_by)
+        SELECT $1,x,$2 FROM unnest($3::text[]) AS x ON CONFLICT(email,unit_id) DO NOTHING
+      ), removed AS (
+        DELETE FROM cc_team_unit_assignments WHERE lower(email)=$1 AND NOT(unit_id=ANY($3::text[]))
+      ) INSERT INTO cc_team_audit(actor_email,target_email,action,old_value,new_value)
+        VALUES($2,$1,'assign_leader',jsonb_build_object('units',(SELECT COALESCE(jsonb_agg(unit_id),'[]'::jsonb) FROM previous)),jsonb_build_object('units',to_jsonb($3::text[])))`,
         [email, ctx.access.email, ids],
-      );
-      await ctx.sql.query(
-        "DELETE FROM cc_team_unit_assignments WHERE lower(email)=$1 AND NOT (unit_id=ANY($2::text[]))",
-        [email, ids],
       );
       return send({ ok: true });
     }
     if (
-      !ctx.supervisor ||
+      !ctxPermission(ctx.access, "units_config") ||
       body.action !== "config" ||
       !(await unitAllowed(ctx.sql, ctx, body.unitId))
     )

@@ -39,8 +39,8 @@ self.addEventListener("push", (event) => {
       body,
       tag,
       renotify: false,
-      badge: "/logo_v2.png",
-      icon: "/logo_v2.png",
+      badge: "/velora-one-symbol.svg",
+      icon: "/velora-one-symbol.svg",
       data: { url: safeUrl, receipt },
       requireInteraction: false,
     })

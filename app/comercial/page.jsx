@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getPlatformAccess } from "../../lib/access";
 import CentralComercialApp from "../../components/CentralComercialApp";
 import { AccessPending } from "../../components/AccessPending";
+export const metadata = { title: "Gestão Comercial", alternates: { canonical: "/comercial" } };
 export const dynamic = "force-dynamic";
 export default async function ComercialPage() {
   let access;

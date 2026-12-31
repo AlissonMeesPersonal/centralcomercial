@@ -45,7 +45,7 @@ async function unitsFor(ctx) {
 }
 export async function GET() {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("weekly_point");
     if (ctx.error) return ctx.error;
     const today = todayBR(),
       week = monday(today);
@@ -112,7 +112,7 @@ export async function GET() {
 export async function POST(request) {
   try {
     if (!sameOrigin(request)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext();
+    const ctx = await rhContext("weekly_point");
     if (ctx.error) return ctx.error;
     const body = await request.json();
     if (JSON.stringify(body).length > 5000)

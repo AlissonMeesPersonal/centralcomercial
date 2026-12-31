@@ -1,3 +1,4 @@
+import { hasRhPermission } from "../../../../lib/rh-permissions.mjs";
 import { randomBytes } from "node:crypto";
 import { getRhAccess } from "../../../../lib/access";
 import { database } from "../../../../lib/db";
@@ -21,13 +22,7 @@ export async function POST(request) {
     if (!access.allowed) return reply({ error: "Faça login." }, 401);
     const sql = database();
     const supervisor =
-      ["developer", "admin"].includes(access.role) ||
-      (access.role !== "lider" &&
-        (
-          await sql.query("SELECT 1 FROM cc_leader_supervisors WHERE lower(email)=$1 LIMIT 1", [
-            access.email,
-          ])
-        ).length > 0);
+      hasRhPermission(access, "leaders_register") && hasRhPermission(access, "leaders_assign");
     if (!supervisor)
       return reply({ error: "Somente a responsável de ponto pode convidar líderes." }, 403);
     const body = await request.json();
@@ -84,7 +79,7 @@ export async function POST(request) {
         JSON.stringify({ role: "lider", name, unitIds, source: "gestao_lideres" }),
       ],
     );
-    const url = "https://centralcomercial-eta.vercel.app/convite/" + token;
+    const url = "https://veloraone.com.br/convite/" + token;
     const delivery = await sendCentralTeamInvite({
       email,
       name,

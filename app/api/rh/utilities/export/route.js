@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(req) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("utilities");
     if (ctx.error) return ctx.error;
     if (!ctx.supervisor)
       return respond({ error: "Exportação exclusiva da supervisão do RH." }, 403);

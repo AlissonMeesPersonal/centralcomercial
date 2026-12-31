@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getPlatformAccess } from "../../lib/access";
 import DepartmentHub from "../../components/DepartmentHub";
 import { AccessPending } from "../../components/AccessPending";
+export const metadata = { title: "Departamentos", alternates: { canonical: "/departamentos" } };
 export const dynamic = "force-dynamic";
 export default async function DepartmentsPage() {
   let access;
@@ -29,7 +30,7 @@ export default async function DepartmentsPage() {
   if (!access.departments?.commercial && !access.departments?.rh)
     return <AccessPending state="pending" />;
   if (!access.departments.commercial) redirect("/rh");
-  const canManage = ["developer", "admin"].includes(access.role);
+  const canManage = access.role === "developer";
   if (!access.departments.rh && !canManage) redirect("/comercial");
   return (
     <DepartmentHub

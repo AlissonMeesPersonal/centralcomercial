@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(req) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("utilities");
     if (ctx.error) return ctx.error;
     const id = new URL(req.url).searchParams.get("id");
     if (!isUuid(id)) return respond({ error: "Foto inválida." }, 422);

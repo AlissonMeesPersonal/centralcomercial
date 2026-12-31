@@ -15331,3 +15331,106 @@ td small {
     justify-content: center;
   }
 }
+
+/* Departamentos: local palette prevents inherited dark text on a light surface. */
+.department-hub {
+  color: #26323e;
+  color-scheme: light;
+}
+.department-hub .department-hub-body > h1,
+.department-hub .department-hub-body h3,
+.department-hub .department-user-table td {
+  color: #26323e;
+}
+.department-hub .department-admin {
+  background: #fff;
+  color: #26323e;
+}
+.department-hub .section-title p,
+.department-hub-body > p {
+  color: #52616e;
+}
+.department-hub .department-user-table td small {
+  color: #566675;
+}
+.department-hub-body {
+  max-width: 1440px;
+}
+.department-actions,
+.department-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.department-filters select,
+.department-modal select,
+.department-modal input:not([type="checkbox"]) {
+  color: #25313c;
+  background: white;
+  border: 1px solid #c2cbd3;
+  border-radius: 8px;
+  padding: 9px;
+}
+.department-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #111827aa;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.department-modal {
+  color: #26323e;
+  background: white;
+  border-radius: 16px;
+  width: min(640px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 24px;
+  box-shadow: 0 20px 55px #0005;
+}
+.department-modal h3 {
+  color: #26323e;
+}
+.department-modal .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.department-modal-fields,
+.department-grants {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+.department-modal label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.department-grants {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  border: 1px solid #d8dfe6;
+  border-radius: 10px;
+  padding: 14px;
+}
+.department-history {
+  border-bottom: 1px solid #e1e5e8;
+  padding: 14px 0;
+}
+.department-history small {
+  display: block;
+  color: #52616e;
+}
+.department-history pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.department-modal input[type="checkbox"] {
+  accent-color: #dd7019;
+}

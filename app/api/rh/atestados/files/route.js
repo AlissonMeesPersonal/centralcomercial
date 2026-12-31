@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(request) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("certificates");
     if (ctx.error) return ctx.error;
     const id = new URL(request.url).searchParams.get("id");
     if (!isUuid(id)) return respond({ error: "Documento inválido." }, 422);

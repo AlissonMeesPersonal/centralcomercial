@@ -11,7 +11,7 @@ export function AccessPending({ state }) {
     ],
     invited: [
       "Convite recebido",
-      "Seu e-mail já está autorizado. Confirme que deseja ativar sua conta na Central Comercial.",
+      "Seu e-mail já está autorizado. Confirme que deseja ativar sua conta na Velora One.",
     ],
     pending: [
       "Aguardando autorização",
@@ -26,7 +26,7 @@ export function AccessPending({ state }) {
   return (
     <main className="access-page">
       <section className="access-panel">
-        <img src="/logo_v2.png" alt="26fit" width="110" height="59" />
+        <img src="/velora-one-logo.svg" alt="Velora One" width="110" height="59" />
         <div className="access-divider" />
         <h1>{title}</h1>
         <p>{description}</p>

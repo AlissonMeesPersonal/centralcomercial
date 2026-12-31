@@ -40,7 +40,7 @@ export default function ReminderCenter({ onOpenReminder }) {
         body: String(event.title || "").slice(0, 130),
         tag: "cc-due-" + event.id.slice(0, 90) + "-" + new Date(event.startsAt).getTime(),
         data: { url: destination(event.id) },
-        icon: "/logo_v2.png",
+        icon: "/velora-one-symbol.svg",
         silent: false,
         renotify: false,
       };
@@ -213,7 +213,7 @@ export default function ReminderCenter({ onOpenReminder }) {
       const options = {
         body: "Seu aviso de teste está funcionando! Nenhuma reunião foi criada.",
         tag: "cc-manual-test-" + Date.now(),
-        icon: "/logo_v2.png",
+        icon: "/velora-one-symbol.svg",
         data: { url: "/?section=calendar" },
       };
 

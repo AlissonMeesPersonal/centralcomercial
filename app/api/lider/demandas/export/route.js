@@ -12,7 +12,7 @@ const simple = (s) =>
     .slice(0, 70);
 export async function GET(req) {
   try {
-    const ctx = await rhContext();
+    const ctx = await rhContext("unit_demands");
     if (ctx.error) return ctx.error;
     const params = new URL(req.url).searchParams;
     const unitId = params.get("unitId");

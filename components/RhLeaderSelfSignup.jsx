@@ -95,18 +95,18 @@ export default function RhLeaderSelfSignup() {
     <main className="auth-page">
       <div className="auth-shell rh-self-register">
         <header className="auth-brand">
-          <img src="/logo_v2.png" alt="26fit" width="94" height="51" />
+          <img src="/velora-one-logo.svg" alt="Velora One" width="94" height="51" />
           <div>
-            <strong>Central 26Fit</strong>
-            <small>Cadastro da liderança RH</small>
+            <strong>Velora One</strong>
+            <small>Cadastro de acesso RH</small>
           </div>
         </header>
         {step === "email" && (
           <>
-            <h1>Ativar meu cadastro de líder</h1>
+            <h1>Ativar meu cadastro RH</h1>
             <p>
-              Seu nome e e-mail precisam ter sido pré-cadastrados pela gestão. A criação da senha
-              não libera o acesso automaticamente.
+              Seu nome e e-mail precisam ter sido pré-cadastrados pela gestão. O acesso é concedido
+              após a verificação do e-mail e conforme as permissões autorizadas.
             </p>
             <form onSubmit={validate}>
               <label>
@@ -200,8 +200,8 @@ export default function RhLeaderSelfSignup() {
             <CheckCircle2 size={40} />
             <h1>E-mail verificado!</h1>
             <p>
-              Seu cadastro foi validado. A equipe de RH precisa vincular sua unidade e ativar seu
-              perfil antes de liberar o acesso.
+              Seu e-mail foi verificado. Faça login para continuar; o acesso depende das permissões
+              e, para líderes, das unidades vinculadas.
             </p>
             <Link href="/auth/sign-in" className="btn">
               Ir para o login <ArrowRight size={16} />
