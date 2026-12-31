@@ -383,7 +383,12 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
     </div>
   );
 }
-export default function LeaderWorkspace({ leaderName = "" }) {
+export default function LeaderWorkspace({ leaderName = "", canUtilities = false }) {
+  const visibleGroups = sectionGroups.map(([label, items]) => [
+    label,
+    items.filter((item) => item[0] !== "medidores" || canUtilities),
+  ]);
+  const visibleSections = visibleGroups.flatMap(([, items]) => items);
   const [tab, setTab] = useState("painel");
   const [unitId, setUnitId] = useState("");
   const [payload, setPayload] = useState(null);
@@ -418,7 +423,7 @@ export default function LeaderWorkspace({ leaderName = "" }) {
     setTab(id);
     setMobileOpen(false);
   }
-  const selected = sections.find((x) => x[0] === tab) || sections[0];
+  const selected = visibleSections.find((x) => x[0] === tab) || sections[0];
   return (
     <section className="leader-management rh-leader-layout">
       {mobileOpen && (
@@ -459,7 +464,7 @@ export default function LeaderWorkspace({ leaderName = "" }) {
           </button>
         </div>
         <nav className="rh-side-links leader-nav-groups" aria-label="Ferramentas da unidade">
-          {sectionGroups.map(([label, items]) => (
+          {visibleGroups.map(([label, items]) => (
             <div className="leader-nav-group" key={label}>
               <div className="rh-side-section-label">{label}</div>
               {items.map(([id, title, description, Icon]) => (
@@ -600,7 +605,7 @@ export default function LeaderWorkspace({ leaderName = "" }) {
                   gap: 12,
                 }}
               >
-                {sections
+                {visibleSections
                   .filter((x) =>
                     [
                       "demandas",
@@ -716,7 +721,7 @@ export default function LeaderWorkspace({ leaderName = "" }) {
         {tab === "compras" && <RhPurchaseSheet />}
         {tab === "ponto" && <RhWeeklyPoint supervisor={false} />}
         {tab === "aulas" && <RhClassManagement supervisor={false} />}
-        {tab === "medidores" && <RhUtilityReadings supervisor={false} />}
+        {canUtilities && tab === "medidores" && <RhUtilityReadings supervisor={false} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={false} />}
         {tab === "ferias" && <RhVacationRequests supervisor={false} />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={false} />}

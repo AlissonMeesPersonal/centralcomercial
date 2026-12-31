@@ -8,7 +8,13 @@ const normalize = (text) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-export default function RhUnitSelector({ units = [], value = [], onChange, disabled = false }) {
+export default function RhUnitSelector({
+  units = [],
+  value = [],
+  onChange,
+  disabled = false,
+  subject = "líder",
+}) {
   const [query, setQuery] = useState("");
   const selected = new Set(value);
   const filtered = useMemo(() => {
@@ -27,13 +33,13 @@ export default function RhUnitSelector({ units = [], value = [], onChange, disab
     onChange([...next]);
   };
   return (
-    <section className="rh-unit-selector" aria-label="Selecionar unidades do líder">
+    <section className="rh-unit-selector" aria-label={"Selecionar unidades do " + subject}>
       <div className="rh-unit-selector-head">
         <div className="rh-unit-selector-heading">
           <Building2 size={19} />
           <span>
             <strong>Unidades autorizadas</strong>
-            <small>Escolha as unidades que este líder poderá acessar.</small>
+            <small>Escolha as unidades que este {subject} poderá acessar.</small>
           </span>
         </div>
         <span className="rh-unit-selector-count">{selected.size} selecionada(s)</span>

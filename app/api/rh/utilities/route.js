@@ -1,10 +1,9 @@
+import { respond, validCompetence, isUuid } from "../../../../lib/rh-classes";
 import {
-  rhContext,
-  respond,
-  unitAuthorized,
-  validCompetence,
-  isUuid,
-} from "../../../../lib/rh-classes";
+  utilityContext,
+  utilityUnits,
+  utilityUnitAuthorized,
+} from "../../../../lib/utility-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_PHOTO = 3_000_000;
@@ -43,25 +42,13 @@ function photoMime(bytes) {
     return "image/webp";
   return null;
 }
-async function permittedUnits(ctx) {
-  const all = await ctx.sql.query(
-    "SELECT DISTINCT ON (id) id,name FROM (SELECT id,payload->>'name' AS name FROM cc_unit_seed UNION ALL SELECT id,payload->>'name' AS name FROM cc_unit_records) t WHERE name IS NOT NULL ORDER BY id,name",
-  );
-  if (ctx.supervisor) return all.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  const rows = await ctx.sql.query(
-    "SELECT unit_id FROM cc_team_unit_assignments WHERE lower(email)=$1",
-    [ctx.access.email],
-  );
-  const allowed = new Set(rows.map((r) => r.unit_id));
-  return all.filter((u) => allowed.has(u.id)).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-}
 export async function GET(req) {
   try {
-    const ctx = await rhContext("utilities");
+    const ctx = await utilityContext();
     if (ctx.error) return ctx.error;
     const month = new URL(req.url).searchParams.get("month") || todaySP().slice(0, 7);
     if (!validCompetence(month)) return respond({ error: "Mês inválido." }, 422);
-    const units = await permittedUnits(ctx);
+    const units = await utilityUnits(ctx);
     const ids = units.map((u) => u.id);
     if (!ids.length)
       return respond({
@@ -121,15 +108,15 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     if (!originOK(req)) return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext("utilities");
+    const ctx = await utilityContext();
     if (ctx.error) return ctx.error;
     const ctype = req.headers.get("content-type") || "";
     if (ctype.includes("application/json")) {
       if (!ctx.supervisor)
-        return respond({ error: "Somente o RH pode configurar medidores." }, 403);
+        return respond({ error: "Somente a Coordenação Regional pode configurar medidores." }, 403);
       const body = await req.json();
       const unitId = String(body.unitId || "");
-      if (!(await unitAuthorized(ctx, unitId)))
+      if (!(await utilityUnitAuthorized(ctx, unitId)))
         return respond({ error: "Unidade não autorizada." }, 403);
       if (body.action === "add_meter") {
         const kind = String(body.kind || "");
@@ -181,7 +168,7 @@ export async function POST(req) {
       "SELECT id,unit_id,active FROM cc_rh_utility_meters WHERE id=$1",
       [meterId],
     );
-    if (!meter.length || !meter[0].active || !(await unitAuthorized(ctx, meter[0].unit_id)))
+    if (!meter.length || !meter[0].active || !(await utilityUnitAuthorized(ctx, meter[0].unit_id)))
       return respond({ error: "Medidor não autorizado." }, 403);
     const photo = form.get("photo");
     if (!photo || typeof photo.arrayBuffer !== "function" || !photo.size || photo.size > MAX_PHOTO)
@@ -200,7 +187,10 @@ export async function POST(req) {
     );
     if (!inserted.length)
       return respond(
-        { error: "Este medidor já possui leitura nesta data. Solicite revisão ao RH." },
+        {
+          error:
+            "Este medidor já possui leitura nesta data. Solicite revisão à Coordenação Regional.",
+        },
         409,
       );
     return respond({ ok: true, id: inserted[0].id }, 201);

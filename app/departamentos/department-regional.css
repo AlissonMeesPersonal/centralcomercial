@@ -1,0 +1,13 @@
+@media (min-width: 1000px) {
+  .department-hub .department-cards {
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+  }
+}
+.department-modal .rh-unit-selector {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+.department-grants > p {
+  grid-column: 1 / -1;
+}

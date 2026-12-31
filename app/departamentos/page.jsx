@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import "./department-regional.css";
 import { getPlatformAccess } from "../../lib/access";
 import DepartmentHub from "../../components/DepartmentHub";
 import { AccessPending } from "../../components/AccessPending";
@@ -26,6 +27,7 @@ export default async function DepartmentsPage() {
         }
       />
     );
+  if (access.role === "regional" && access.departments?.regional) redirect("/regional");
   if (access.role === "lider" && access.departments?.rh) redirect("/lider");
   if (!access.departments?.commercial && !access.departments?.rh)
     return <AccessPending state="pending" />;
@@ -37,6 +39,7 @@ export default async function DepartmentsPage() {
       canManage={canManage}
       canCommercial={!!access.departments.commercial}
       canRh={!!access.departments.rh}
+      canRegional={!!access.departments.regional}
     />
   );
 }

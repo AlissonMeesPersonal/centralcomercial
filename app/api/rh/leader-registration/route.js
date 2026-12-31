@@ -20,13 +20,13 @@ export async function POST(request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || normalized.length > 255)
       return respond({ error: "Informe um e-mail válido." }, 422);
     const rows = await database().query(
-      "SELECT m.name FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND d.rh=true AND NOT d.commercial LEFT JOIN cc_rh_manager_access g ON g.email=lower(m.email) WHERE lower(m.email)=$1 AND ((m.role='lider' AND m.status='suspended' AND m.activation_pending) OR (m.role='colaborador' AND m.status='active' AND g.enabled)) LIMIT 1",
+      "SELECT m.name FROM cc_team_members m JOIN cc_department_access d ON lower(d.email)=lower(m.email) AND NOT d.commercial LEFT JOIN cc_rh_manager_access g ON g.email=lower(m.email) WHERE lower(m.email)=$1 AND ((d.rh AND ((m.role='lider' AND m.status='suspended' AND m.activation_pending) OR (m.role='colaborador' AND m.status='active' AND g.enabled))) OR (d.regional AND NOT d.rh AND m.role='colaborador' AND m.status='active' AND cardinality(d.regional_unit_ids)>0)) LIMIT 1",
       [normalized],
     );
     if (!rows.length)
       return respond(
         {
-          error: "Cadastro ainda não autorizado pelo RH. Solicite o pré-cadastro à sua liderança.",
+          error: "Cadastro ainda não autorizado. Solicite o pré-cadastro à sua gestão.",
         },
         403,
       );

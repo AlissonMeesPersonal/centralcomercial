@@ -24,6 +24,7 @@ export default async function Page() {
         }
       />
     );
+  if (access.role === "regional" && access.departments?.regional) redirect("/regional");
   if (access.role === "lider" && access.departments?.rh) redirect("/lider");
   if (
     (["developer", "admin"].includes(access.role) && access.departments?.commercial) ||
