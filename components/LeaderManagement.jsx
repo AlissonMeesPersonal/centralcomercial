@@ -7,7 +7,6 @@ import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhVacationNotifications from "./RhVacationNotifications";
 import RhWeeklyPoint from "./RhWeeklyPoint";
-import RhUtilityReadings from "./RhUtilityReadings";
 import RhPurchaseSheet from "./RhPurchaseSheet";
 import RhUnitSelector from "./RhUnitSelector";
 import {
@@ -30,7 +29,6 @@ import {
   ClipboardCheck,
   FileHeart,
   ArrowLeftRight,
-  Droplets,
   ShoppingCart,
 } from "lucide-react";
 
@@ -189,12 +187,6 @@ export default function LeaderManagement({ accessRole }) {
       icon: ShoppingCart,
     },
     {
-      id: "utilidades",
-      label: "Água e energia",
-      description: "Leituras e fotos dos medidores",
-      icon: Droplets,
-    },
-    {
       id: "atestados",
       label: "Atestados",
       description: "Envio e conferência pelo RH",
@@ -233,7 +225,6 @@ export default function LeaderManagement({ accessRole }) {
     rotina: "weekly_point",
     coletivas: "classes_read",
     compras: "purchases",
-    utilidades: "utilities",
     atestados: "certificates",
     ferias: "vacations",
     documentos: "library",
@@ -446,7 +437,6 @@ export default function LeaderManagement({ accessRole }) {
           />
         )}
         {tab === "compras" && <RhPurchaseSheet supervisor={!!data?.isSupervisor} />}
-        {tab === "utilidades" && <RhUtilityReadings supervisor={!!data?.isSupervisor} />}
         {tab === "atestados" && <RhMedicalCertificates supervisor={!!data?.isSupervisor} />}
         {tab === "ferias" && <RhVacationRequests supervisor={!!data?.isSupervisor} />}
         {tab === "documentos" && <RhSupportLibrary isSupervisor={!!data?.isSupervisor} />}

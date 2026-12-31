@@ -83,7 +83,10 @@ export default function RhUtilityReadings({ supervisor = false }) {
       cache: "no-store",
     });
     const body = await res.json();
-    if (!res.ok) throw Error(body.error || "Não foi possível carregar as leituras.");
+    if (!res.ok) {
+      setData(null);
+      throw Error(body.error || "Não foi possível carregar as leituras.");
+    }
     setData(body);
     setUnitId((old) => (body.units.some((u) => u.id === old) ? old : body.units[0]?.id || ""));
     return body;
@@ -263,6 +266,18 @@ export default function RhUtilityReadings({ supervisor = false }) {
       setBusy(false);
     }
   }
+  const regionalOverview =
+    supervisor && data?.isSupervisor
+      ? (data.units || []).map((unit) => {
+          const active = (data.meters || []).filter((m) => m.unit_id === unit.id && m.active);
+          const readingMeters = new Set((data.readings || []).map((r) => r.meter_id));
+          return {
+            ...unit,
+            meters: active.length,
+            withReading: active.filter((m) => readingMeters.has(m.id)).length,
+          };
+        })
+      : [];
   return (
     <section className="rh-utilities">
       <div className="panel" style={{ padding: 22, marginBottom: 16 }}>
@@ -276,11 +291,12 @@ export default function RhUtilityReadings({ supervisor = false }) {
           }}
         >
           <div>
-            <span className="eyebrow">26FIT · CONTROLE OPERACIONAL</span>
+            <span className="eyebrow">VELORA ONE · CONTROLE OPERACIONAL</span>
             <h2 style={{ margin: "8px 0" }}>Água e energia</h2>
             <p style={{ margin: 0 }}>
-              Informe a numeração do medidor e anexe uma foto. Acompanhe o consumo semanal e mensal
-              por unidade.
+              {supervisor
+                ? "Acompanhe o consumo, as evidências e os medidores das unidades sob sua responsabilidade."
+                : "Informe a numeração do medidor e anexe uma foto. Acompanhe o consumo semanal e mensal por unidade."}
             </p>
           </div>
           <button
@@ -320,6 +336,64 @@ export default function RhUtilityReadings({ supervisor = false }) {
           </label>
         </div>
       </div>
+      {regionalOverview.length > 0 && (
+        <section className="panel regional-overview" style={{ padding: 20, marginBottom: 16 }}>
+          <div className="regional-overview-heading">
+            <div>
+              <h3>Panorama da região</h3>
+              <p>Medidores ativos com pelo menos uma leitura na competência selecionada.</p>
+            </div>
+            <strong>{regionalOverview.length} unidade(s)</strong>
+          </div>
+          <div className="regional-overview-stats">
+            <div>
+              <small>Com todos os medidores lidos</small>
+              <strong>
+                {regionalOverview.filter((u) => u.meters > 0 && u.withReading === u.meters).length}
+              </strong>
+            </div>
+            <div>
+              <small>Com medidores sem leitura</small>
+              <strong>{regionalOverview.filter((u) => u.meters > u.withReading).length}</strong>
+            </div>
+            <div>
+              <small>Sem medidores ativos</small>
+              <strong>{regionalOverview.filter((u) => u.meters === 0).length}</strong>
+            </div>
+          </div>
+          <div className="regional-overview-list" aria-label="Situação das unidades">
+            {regionalOverview.map((u) => (
+              <button
+                type="button"
+                key={u.id}
+                className={"regional-unit-status" + (unitId === u.id ? " active" : "")}
+                onClick={() => setUnitId(u.id)}
+                aria-pressed={unitId === u.id}
+              >
+                <strong>{u.name}</strong>
+                <small>
+                  {u.meters
+                    ? u.withReading + " de " + u.meters + " medidores lidos"
+                    : "Sem medidores ativos"}
+                </small>
+                <span
+                  className={
+                    u.meters && u.withReading === u.meters
+                      ? "regional-complete"
+                      : "regional-pending"
+                  }
+                >
+                  {u.meters && u.withReading === u.meters
+                    ? "Todos lidos"
+                    : u.meters
+                      ? "A conferir"
+                      : "Configurar"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {error && (
         <div role="alert" className="validation">
           <AlertTriangle size={17} />
@@ -377,7 +451,10 @@ export default function RhUtilityReadings({ supervisor = false }) {
               <h3>Registrar leitura</h3>
               <p>O número deve corresponder exatamente ao visor. A fotografia é obrigatória.</p>
               {meters.length === 0 ? (
-                <p>Nenhum medidor cadastrado nesta unidade. Solicite o cadastro ao RH.</p>
+                <p>
+                  Nenhum medidor cadastrado nesta unidade. Solicite o cadastro à Coordenação
+                  Regional.
+                </p>
               ) : (
                 <form onSubmit={uploadReading} style={{ display: "grid", gap: 14 }}>
                   <label className="field">

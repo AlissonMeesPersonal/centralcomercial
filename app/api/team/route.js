@@ -163,7 +163,7 @@ const QUERIES = {
 
 async function isProtectedRh(sql, email) {
   const rows = await sql.query(
-    `SELECT 1 FROM cc_department_access WHERE lower(email)=$1 AND rh AND NOT commercial
+    `SELECT 1 FROM cc_department_access WHERE lower(email)=$1 AND ((rh AND NOT commercial) OR regional)
     UNION SELECT 1 FROM cc_rh_manager_access WHERE email=$1 LIMIT 1`,
     [email],
   );
@@ -499,7 +499,7 @@ export async function POST(request) {
     const sql = database();
 
     if (await isProtectedRh(sql, normalizeEmail(data.email)))
-      return fail("Gerencie os acessos do RH pelo departamento de RH.", 403);
+      return fail("Gerencie este acesso na página Departamentos.", 403);
     if (data.action === "resend_invitation") {
       return resendInvitation(data, access, sql);
     }
@@ -560,7 +560,7 @@ export async function PATCH(request) {
     }
 
     if (await isProtectedRh(sql, email))
-      return fail("Gerencie os acessos do RH pelo departamento de RH.", 403);
+      return fail("Gerencie este acesso na página Departamentos.", 403);
     const target = targets[0];
 
     if (!canInviteRole(access.role, target.role)) {

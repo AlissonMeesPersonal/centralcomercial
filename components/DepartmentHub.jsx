@@ -12,11 +12,19 @@ import {
   Settings,
   History,
   X,
+  Droplets,
 } from "lucide-react";
+import RhUnitSelector from "./RhUnitSelector";
 import { RH_PERMISSIONS, RH_KEYS } from "../lib/rh-permissions.mjs";
 
-export default function DepartmentHub({ canManage, canCommercial = true, canRh = true }) {
+export default function DepartmentHub({
+  canManage,
+  canCommercial = true,
+  canRh = true,
+  canRegional = false,
+}) {
   const [users, setUsers] = useState([]),
+    [units, setUnits] = useState([]),
     [loading, setLoading] = useState(false),
     [saving, setSaving] = useState(false);
   const [error, setError] = useState(""),
@@ -47,6 +55,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
     try {
       const data = await call("/api/departments");
       setUsers(data.users || []);
+      setUnits(data.units || []);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -61,16 +70,26 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
     (u) =>
       (u.name + " " + u.email + " " + u.company).toLowerCase().includes(search.toLowerCase()) &&
       (filter === "all" ||
-        (filter === "rh_admin" ? u.rh_manager : u.role === filter && !u.rh_manager)) &&
+        (filter === "regional"
+          ? u.regional
+          : filter === "rh_admin"
+            ? u.rh_manager
+            : u.role === filter && !u.rh_manager && !u.regional)) &&
       (status === "all" || status === u.status) &&
       (department === "all" || u[department]),
   );
   function open(u) {
     setError("");
     setHistory(null);
-    setModal({ ...u, permissions: u.rh_permissions || [], rhManager: u.rh_manager });
+    setModal({
+      ...u,
+      permissions: (u.rh_permissions || []).filter((key) => RH_KEYS.includes(key)),
+      rhManager: u.rh_manager,
+      regional: !!u.regional,
+      regionalUnits: u.regional_unit_ids || [],
+    });
   }
-  function add() {
+  function add(regional = false) {
     setError("");
     setHistory(null);
     setModal({
@@ -78,9 +97,11 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
       name: "",
       email: "",
       commercial: false,
-      rh: true,
-      rhManager: true,
-      permissions: [...RH_KEYS],
+      rh: !regional,
+      rhManager: !regional,
+      regional,
+      regionalUnits: [],
+      permissions: regional ? [] : [...RH_KEYS],
       status: "active",
     });
   }
@@ -97,7 +118,9 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
         commercial: modal.commercial,
         rh: modal.rh,
         rhManager: modal.rhManager,
-        permissions: modal.permissions,
+        permissions: modal.regional ? [] : modal.permissions,
+        regional: modal.regional,
+        regionalUnits: modal.regional ? modal.regionalUnits : [],
         status: modal.status,
       });
       setNotice(
@@ -170,6 +193,18 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
               </span>
             </a>
           )}
+          {canRegional && (
+            <a href="/regional">
+              <div className="department-card-icon">
+                <Droplets size={28} />
+              </div>
+              <h2>Coordenação Regional</h2>
+              <p>Controle de água e energia, medidores, evidências e consumo por unidade.</p>
+              <span>
+                Acessar Coordenação Regional <ArrowRight size={18} />
+              </span>
+            </a>
+          )}
         </div>
         {canManage && (
           <section className="panel department-admin">
@@ -184,8 +219,11 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                 <button className="btn secondary" onClick={load} disabled={loading}>
                   <RefreshCcw size={15} /> Atualizar
                 </button>
-                <button className="btn" onClick={add}>
+                <button className="btn" onClick={() => add(false)}>
                   <UserPlus size={15} /> Pré-cadastrar gestor RH
+                </button>
+                <button className="btn" onClick={() => add(true)}>
+                  <UserPlus size={15} /> Pré-cadastrar coordenador regional
                 </button>
               </div>
             </div>
@@ -217,6 +255,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                 <option value="all">Todos os perfis</option>
                 {[
                   ["rh_admin", "Gestor de RH"],
+                  ["regional", "Coordenador regional"],
                   ["admin", "Administrador"],
                   ["gestor", "Gestor"],
                   ["lider", "Líder"],
@@ -235,6 +274,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                 <option value="all">Departamentos</option>
                 <option value="rh">RH</option>
                 <option value="commercial">Comercial</option>
+                <option value="regional">Coordenação Regional</option>
               </select>
               <select
                 aria-label="Status"
@@ -257,6 +297,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                       "Comercial",
                       "RH",
                       "Gestor de RH",
+                      "Regional",
                       "Ações",
                     ].map((t) => (
                       <th key={t}>{t}</th>
@@ -272,7 +313,11 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                       </td>
                       <td>{u.company}</td>
                       <td>
-                        {u.rh_manager ? "Gestor de RH" : u.role}
+                        {u.regional
+                          ? "Coordenador regional"
+                          : u.rh_manager
+                            ? "Gestor de RH"
+                            : u.role}
                         <small>
                           {u.status === "suspended"
                             ? "Bloqueado"
@@ -284,6 +329,9 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                       <td>{u.commercial ? "Sim" : "Não"}</td>
                       <td>{u.rh ? "Sim" : "Não"}</td>
                       <td>{u.rh_manager ? "Sim" : "Não"}</td>
+                      <td>
+                        {u.regional ? (u.regional_unit_ids || []).length + " unidade(s)" : "Não"}
+                      </td>
                       <td>
                         <div className="department-actions">
                           <button className="btn secondary" onClick={() => open(u)}>
@@ -317,7 +365,13 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
           >
             <form onSubmit={save}>
               <div className="section-title">
-                <h3>{modal.new ? "Pré-cadastrar Gestor de RH" : modal.name}</h3>
+                <h3>
+                  {modal.new
+                    ? modal.regional
+                      ? "Pré-cadastrar coordenador regional"
+                      : "Pré-cadastrar Gestor de RH"
+                    : modal.name}
+                </h3>
                 <button
                   type="button"
                   aria-label="Fechar"
@@ -357,7 +411,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                     <input
                       type="checkbox"
                       checked={modal.commercial}
-                      disabled={modal.rhManager}
+                      disabled={modal.rhManager || modal.regional}
                       onChange={(e) => edit({ commercial: e.target.checked })}
                     />{" "}
                     Comercial
@@ -366,7 +420,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                     <input
                       type="checkbox"
                       checked={modal.rh}
-                      disabled={modal.rhManager}
+                      disabled={modal.rhManager || modal.regional}
                       onChange={(e) => edit({ rh: e.target.checked })}
                     />{" "}
                     RH
@@ -375,7 +429,7 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                     <input
                       type="checkbox"
                       checked={modal.rhManager}
-                      disabled={modal.role !== "colaborador"}
+                      disabled={modal.role !== "colaborador" || modal.regional}
                       onChange={(e) =>
                         edit(
                           e.target.checked
@@ -387,6 +441,27 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                     Gestor de RH
                   </label>
                   <label>
+                    <input
+                      type="checkbox"
+                      checked={modal.regional}
+                      disabled={modal.role !== "colaborador"}
+                      onChange={(e) =>
+                        edit(
+                          e.target.checked
+                            ? {
+                                regional: true,
+                                rh: false,
+                                commercial: false,
+                                rhManager: false,
+                                permissions: [],
+                              }
+                            : { regional: false, regionalUnits: [] },
+                        )
+                      }
+                    />{" "}
+                    Coordenação Regional
+                  </label>
+                  <label>
                     Situação
                     <select value={modal.status} onChange={(e) => edit({ status: e.target.value })}>
                       <option value="active">Ativo</option>
@@ -394,6 +469,22 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
                     </select>
                   </label>
                 </div>
+              )}
+              {modal.regional && (
+                <fieldset className="department-grants">
+                  <legend>Unidades da região</legend>
+                  <p>
+                    O coordenador só pode consultar, configurar e exportar água e energia destas
+                    unidades.
+                  </p>
+                  <RhUnitSelector
+                    units={units}
+                    value={modal.regionalUnits}
+                    onChange={(regionalUnits) => edit({ regionalUnits })}
+                    disabled={saving}
+                    subject="coordenador"
+                  />
+                </fieldset>
               )}
               {modal.rhManager && (
                 <fieldset className="department-grants">
@@ -424,7 +515,11 @@ export default function DepartmentHub({ canManage, canCommercial = true, canRh =
               <button
                 className="btn"
                 type="submit"
-                disabled={saving || (!modal.rh && !modal.commercial)}
+                disabled={
+                  saving ||
+                  (!modal.rh && !modal.commercial && !modal.regional) ||
+                  (modal.regional && !modal.regionalUnits.length)
+                }
               >
                 <Save size={15} />
                 {saving ? "Salvando..." : "Salvar permissões"}

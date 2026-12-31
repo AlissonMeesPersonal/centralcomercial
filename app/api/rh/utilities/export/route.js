@@ -1,15 +1,17 @@
 import ExcelJS from "exceljs";
-import { rhContext, respond, validCompetence } from "../../../../../lib/rh-classes";
+import { respond, validCompetence } from "../../../../../lib/rh-classes";
+import { utilityContext, utilityUnits } from "../../../../../lib/utility-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(req) {
   try {
-    const ctx = await rhContext("utilities");
+    const ctx = await utilityContext();
     if (ctx.error) return ctx.error;
     if (!ctx.supervisor)
-      return respond({ error: "Exportação exclusiva da supervisão do RH." }, 403);
+      return respond({ error: "Exportação exclusiva da Coordenação Regional." }, 403);
     const month = new URL(req.url).searchParams.get("month");
     if (!validCompetence(month)) return respond({ error: "Mês inválido." }, 422);
+    const ids = (await utilityUnits(ctx)).map((unit) => unit.id);
     const records = await ctx.sql.query(
       `SELECT m.id AS meter_id,m.unit_id,m.kind,m.label,m.tariff_per_unit,
     COALESCE(u.name,m.unit_id) AS unit_name,
@@ -24,8 +26,9 @@ export async function GET(req) {
     LEFT JOIN cc_rh_utility_readings r ON r.meter_id=m.id AND
       r.measured_on>=($1||'-01')::date AND
       r.measured_on<(($1||'-01')::date+INTERVAL '1 month')
+    WHERE m.unit_id=ANY($2::text[])
     ORDER BY unit_name,m.kind,m.label,r.measured_on`,
-      [month],
+      [month, ids],
     );
     const prior = await ctx.sql.query(
       `SELECT m.id AS meter_id,x.value::text AS value
@@ -33,12 +36,12 @@ export async function GET(req) {
      SELECT value FROM cc_rh_utility_readings
      WHERE meter_id=m.id AND measured_on<($1||'-01')::date
      ORDER BY measured_on DESC LIMIT 1
-    ) x ON true`,
-      [month],
+    ) x ON true WHERE m.unit_id=ANY($2::text[])`,
+      [month, ids],
     );
     const previous = new Map(prior.map((x) => [x.meter_id, Number(x.value)]));
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "Central Comercial 26Fit";
+    workbook.creator = "Velora One";
     const ws = workbook.addWorksheet("Leituras", { views: [{ state: "frozen", ySplit: 1 }] });
     ws.columns = [
       { header: "Unidade", key: "unit", width: 28 },

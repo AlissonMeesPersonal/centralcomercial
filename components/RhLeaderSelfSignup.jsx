@@ -98,12 +98,12 @@ export default function RhLeaderSelfSignup() {
           <img src="/velora-one-logo.svg" alt="Velora One" width="94" height="51" />
           <div>
             <strong>Velora One</strong>
-            <small>Cadastro de acesso RH</small>
+            <small>Cadastro de acesso</small>
           </div>
         </header>
         {step === "email" && (
           <>
-            <h1>Ativar meu cadastro RH</h1>
+            <h1>Ativar meu cadastro</h1>
             <p>
               Seu nome e e-mail precisam ter sido pré-cadastrados pela gestão. O acesso é concedido
               após a verificação do e-mail e conforme as permissões autorizadas.
@@ -117,7 +117,7 @@ export default function RhLeaderSelfSignup() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value.trim().toLowerCase())}
-                  placeholder="lider@26fit.com.br"
+                  placeholder="usuario@empresa.com.br"
                 />
               </label>
               <button className="btn" disabled={busy}>

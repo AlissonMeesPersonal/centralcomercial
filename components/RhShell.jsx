@@ -51,7 +51,7 @@ export default function RhShell({
             <small>{subtitle}</small>
           </div>
         </div>
-        <nav aria-label="Acesso do RH" className="rh-actions">
+        <nav aria-label="Conta e departamentos" className="rh-actions">
           {canSwitch && (
             <a href="/departamentos" className="btn secondary">
               <Layers3 size={16} /> Departamentos
