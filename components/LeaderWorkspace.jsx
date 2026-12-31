@@ -21,6 +21,7 @@ import {
   Building2,
   Activity,
   FileText,
+  FileSpreadsheet,
 } from "lucide-react";
 import RhWeeklyPoint from "./RhWeeklyPoint";
 import RhClassManagement from "./RhClassManagement";
@@ -31,18 +32,35 @@ import RhMedicalCertificates from "./RhMedicalCertificates";
 import RhVacationRequests from "./RhVacationRequests";
 import RhSupportLibrary from "./RhSupportLibrary";
 import RhLeaderClassChecklist from "./RhLeaderClassChecklist";
-const sections = [
-  ["painel", "Meu painel", "Resumo da unidade", LayoutDashboard],
-  ["demandas", "Minhas demandas", "Tarefas e prazos", ListTodo],
-  ["manutencao", "Manutenção", "Solicitações e acompanhamento", Wrench],
-  ["compras", "Solicitação de compras", "Gerar e compartilhar Excel", ShoppingCart],
-  ["ponto", "Rotina de ponto", "Conferência semanal", ClipboardCheck],
-  ["aulas", "Aulas coletivas", "Folhas-ponto e notas fiscais", CalendarDays],
-  ["medidores", "Água e energia", "Leituras e fotografias", Droplets],
-  ["atestados", "Atestados", "Envio de justificativas", FileHeart],
-  ["ferias", "Solicitação de férias", "Acompanhar solicitações", FileText],
-  ["documentos", "Documentos de apoio", "Manuais e orientações", BookOpen],
+const sectionGroups = [
+  [
+    "Visão geral",
+    [
+      ["painel", "Meu painel", "Resumo da unidade", LayoutDashboard],
+      ["demandas", "Minhas demandas", "Tarefas e prazos", ListTodo],
+    ],
+  ],
+  [
+    "Operações",
+    [
+      ["manutencao", "Manutenção", "Solicitações e acompanhamento", Wrench],
+      ["orcamentos", "Orçamentos", "Comparar prestadores e gerar Excel", FileSpreadsheet],
+      ["compras", "Solicitação de compras", "Gerar e compartilhar Excel", ShoppingCart],
+      ["medidores", "Água e energia", "Leituras e fotografias", Droplets],
+    ],
+  ],
+  [
+    "Pessoas e RH",
+    [
+      ["ponto", "Rotina de ponto", "Conferência semanal", ClipboardCheck],
+      ["aulas", "Aulas coletivas", "Folhas-ponto e notas fiscais", CalendarDays],
+      ["atestados", "Atestados", "Envio de justificativas", FileHeart],
+      ["ferias", "Solicitação de férias", "Acompanhar solicitações", FileText],
+    ],
+  ],
+  ["Recursos", [["documentos", "Documentos de apoio", "Manuais e orientações", BookOpen]]],
 ];
+const sections = sectionGroups.flatMap(([, items]) => items);
 const priorities = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente" };
 const categories = {
   geral: "Geral",
@@ -365,7 +383,7 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
     </div>
   );
 }
-export default function LeaderWorkspace() {
+export default function LeaderWorkspace({ leaderName = "" }) {
   const [tab, setTab] = useState("painel");
   const [unitId, setUnitId] = useState("");
   const [payload, setPayload] = useState(null);
@@ -440,23 +458,27 @@ export default function LeaderWorkspace() {
             <X size={19} />
           </button>
         </div>
-        <div className="rh-side-section-label">MINHA UNIDADE</div>
-        <nav className="rh-side-links" aria-label="Ferramentas da unidade">
-          {sections.map(([id, title, description, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              className={"rh-side-link" + (tab === id ? " active" : "")}
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => navigate(id)}
-            >
-              <Icon size={19} strokeWidth={1.8} />
-              <span>
-                <strong>{title}</strong>
-                <small>{description}</small>
-              </span>
-              {tab === id && <ChevronRight size={16} className="rh-side-chevron" />}
-            </button>
+        <nav className="rh-side-links leader-nav-groups" aria-label="Ferramentas da unidade">
+          {sectionGroups.map(([label, items]) => (
+            <div className="leader-nav-group" key={label}>
+              <div className="rh-side-section-label">{label}</div>
+              {items.map(([id, title, description, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={"rh-side-link" + (tab === id ? " active" : "")}
+                  aria-current={tab === id ? "page" : undefined}
+                  onClick={() => navigate(id)}
+                >
+                  <Icon size={19} strokeWidth={1.8} />
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{description}</small>
+                  </span>
+                  {tab === id && <ChevronRight size={16} className="rh-side-chevron" />}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="rh-side-footer">
@@ -580,9 +602,15 @@ export default function LeaderWorkspace() {
               >
                 {sections
                   .filter((x) =>
-                    ["demandas", "manutencao", "compras", "ponto", "aulas", "medidores"].includes(
-                      x[0],
-                    ),
+                    [
+                      "demandas",
+                      "manutencao",
+                      "orcamentos",
+                      "compras",
+                      "ponto",
+                      "aulas",
+                      "medidores",
+                    ].includes(x[0]),
                   )
                   .map(([id, label, description, Icon]) => (
                     <button
@@ -660,7 +688,23 @@ export default function LeaderWorkspace() {
             </section>
           </div>
         )}
-        {tab === "manutencao" && <MaintenanceQuoteGenerator />}
+        {tab === "manutencao" && (
+          <section className="panel leader-quote-shortcut">
+            <div className="leader-quote-shortcut-icon">
+              <FileSpreadsheet size={25} />
+            </div>
+            <div>
+              <h2>Precisa comparar prestadores?</h2>
+              <p>Monte a planilha de orçamentos e encaminhe pelo WhatsApp para avaliação.</p>
+            </div>
+            <button type="button" className="btn secondary" onClick={() => navigate("orcamentos")}>
+              Abrir orçamentos <ChevronRight size={16} />
+            </button>
+          </section>
+        )}
+        {tab === "orcamentos" && (
+          <MaintenanceQuoteGenerator key={unitId} unit={unit} requesterName={leaderName} />
+        )}
         {(tab === "demandas" || tab === "manutencao") && (
           <TaskView
             data={payload}
