@@ -85,3 +85,32 @@
 .regional-pending {
   color: #ad611f;
 }
+
+/* Distinguish each utility even without relying on color. */
+.regional-meter-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+.regional-meter-counts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.regional-meter-counts .regional-meter-water {
+  color: #145783;
+  background: #e6f3ff;
+  border-color: #9fc5e3;
+}
+.regional-meter-counts .regional-meter-electricity {
+  color: #80501a;
+  background: #fff1d6;
+  border-color: #e7c282;
+}

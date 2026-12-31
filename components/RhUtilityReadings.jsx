@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { buildUtilityOverview } from "../lib/utility-meter-overview.mjs";
 import {
   Droplets,
   Zap,
@@ -268,15 +269,7 @@ export default function RhUtilityReadings({ supervisor = false }) {
   }
   const regionalOverview =
     supervisor && data?.isSupervisor
-      ? (data.units || []).map((unit) => {
-          const active = (data.meters || []).filter((m) => m.unit_id === unit.id && m.active);
-          const readingMeters = new Set((data.readings || []).map((r) => r.meter_id));
-          return {
-            ...unit,
-            meters: active.length,
-            withReading: active.filter((m) => readingMeters.has(m.id)).length,
-          };
-        })
+      ? buildUtilityOverview(data.units || [], data.meters || [], data.readings || [])
       : [];
   return (
     <section className="rh-utilities">
@@ -371,6 +364,14 @@ export default function RhUtilityReadings({ supervisor = false }) {
                 aria-pressed={unitId === u.id}
               >
                 <strong>{u.name}</strong>
+                <div className="regional-meter-counts">
+                  <span className="regional-meter-water">
+                    <Droplets size={14} aria-hidden="true" /> Água: {u.water}
+                  </span>
+                  <span className="regional-meter-electricity">
+                    <Zap size={14} aria-hidden="true" /> Energia: {u.electricity}
+                  </span>
+                </div>
                 <small>
                   {u.meters
                     ? u.withReading + " de " + u.meters + " medidores lidos"
