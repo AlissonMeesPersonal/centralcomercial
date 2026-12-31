@@ -1,3 +1,4 @@
+import { brandedSender } from "../../../lib/emails/velora-mail.mjs";
 import { createPublicKey, verify as verifySignature } from "node:crypto";
 import { renderAuthEmail } from "../../../lib/emails/central-auth";
 
@@ -64,7 +65,8 @@ async function verifyNeonSignature(raw, headers) {
   return payload;
 }
 export async function POST(request) {
-  if (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM) return reject(503);
+  const from = brandedSender(process.env.AUTH_EMAIL_FROM);
+  if (!process.env.RESEND_API_KEY || !from) return reject(503);
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 65536) return reject(413);
   let raw;
@@ -117,7 +119,7 @@ export async function POST(request) {
         "Idempotency-Key": "neon-auth-" + event.event_id,
       },
       body: JSON.stringify({
-        from: process.env.AUTH_EMAIL_FROM,
+        from,
         to: [to],
         subject: message.subject,
         html: message.html,

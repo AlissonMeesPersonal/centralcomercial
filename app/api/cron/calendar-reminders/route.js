@@ -1,3 +1,4 @@
+import { brandedSender } from "../../../../lib/emails/velora-mail.mjs";
 import { createHash } from "node:crypto";
 import { database } from "../../../../lib/db";
 import { reminderEmail } from "../../../../lib/emails/calendar-reminder";
@@ -8,7 +9,7 @@ const cache = { "Cache-Control": "no-store" };
 export async function GET(request) {
   const secret = process.env.CRON_SECRET;
   const apiKey = process.env.RESEND_API_KEY,
-    from = process.env.AUTH_EMAIL_FROM;
+    from = brandedSender(process.env.AUTH_EMAIL_FROM);
   // Antes de configurar um remetente verificado e o segredo do cron,
   // a rotina permanece desligada; a interface não promete envio.
   if (!secret || !apiKey || !from)
@@ -21,7 +22,7 @@ export async function GET(request) {
   try {
     const sql = database();
     const recipients = await sql.query(
-      "SELECT e.id,e.kind,e.title,e.starts_at,e.unit_id,e.revision,person.email,CASE WHEN (e.starts_at AT TIME ZONE 'America/Sao_Paulo')::date=(now() AT TIME ZONE 'America/Sao_Paulo')::date THEN 'hoje' ELSE 'amanha' END AS reminder_type,COALESCE(u.payload->>'name',e.unit_id,'Rede 26fit') AS unit_name FROM cc_calendar_events e CROSS JOIN LATERAL (SELECT lower(e.owner_email) AS email UNION SELECT lower(a.email) FROM cc_calendar_attendees a WHERE a.event_id=e.id) person LEFT JOIN cc_team_members member ON lower(member.email)=person.email LEFT JOIN cc_hidden_developers hidden ON lower(hidden.email)=person.email LEFT JOIN cc_unit_seed u ON u.id=e.unit_id WHERE e.status='agendado' AND e.starts_at>now() AND (e.starts_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (now() AT TIME ZONE 'America/Sao_Paulo')::date+1 AND (member.status='active' OR hidden.email IS NOT NULL) ORDER BY e.starts_at LIMIT 120",
+      "SELECT e.id,e.kind,e.title,e.starts_at,e.unit_id,e.revision,person.email,CASE WHEN (e.starts_at AT TIME ZONE 'America/Sao_Paulo')::date=(now() AT TIME ZONE 'America/Sao_Paulo')::date THEN 'hoje' ELSE 'amanha' END AS reminder_type,COALESCE(u.payload->>'name',e.unit_id,'Rede') AS unit_name FROM cc_calendar_events e CROSS JOIN LATERAL (SELECT lower(e.owner_email) AS email UNION SELECT lower(a.email) FROM cc_calendar_attendees a WHERE a.event_id=e.id) person LEFT JOIN cc_team_members member ON lower(member.email)=person.email LEFT JOIN cc_hidden_developers hidden ON lower(hidden.email)=person.email LEFT JOIN cc_unit_seed u ON u.id=e.unit_id WHERE e.status='agendado' AND e.starts_at>now() AND (e.starts_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (now() AT TIME ZONE 'America/Sao_Paulo')::date+1 AND (member.status='active' OR hidden.email IS NOT NULL) ORDER BY e.starts_at LIMIT 120",
     );
     // A concorrência limitada evita estouro de execução no plano padrão
     // sem exigir uma conexão SQL persistente entre funções serverless.

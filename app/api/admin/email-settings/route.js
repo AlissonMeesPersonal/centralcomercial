@@ -1,3 +1,4 @@
+import { brandedSender } from "../../../../lib/emails/velora-mail.mjs";
 import { createHash } from "node:crypto";
 import { getAccess } from "../../../../lib/access";
 import { database } from "../../../../lib/db";
@@ -14,15 +15,10 @@ const HEADERS = {
 };
 const reply = (data, status = 200) => Response.json(data, { status, headers: HEADERS });
 const isAdmin = (a) => a.signedIn && a.allowed && ["developer", "admin"].includes(a.role);
-const fromValid = (value) => {
-  if (!value || value.length > 250 || /[\r\n]/.test(value)) return false;
-  const address = value.match(/(?:^|<)([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>?$/)?.[1];
-  return !!address;
-};
 const state = () => {
-  const sender = String(process.env.AUTH_EMAIL_FROM || "").trim();
+  const sender = brandedSender(process.env.AUTH_EMAIL_FROM);
   const provider = Boolean(process.env.RESEND_API_KEY);
-  const from = fromValid(sender);
+  const from = Boolean(sender);
   const cron = Boolean(process.env.CRON_SECRET);
   return {
     provider,
@@ -51,7 +47,7 @@ function diagnoseProviderError(status, payload) {
     return {
       code,
       error:
-        "O Resend recusou o domínio ou remetente (HTTP 403). Em Resend → Domains, confirme que 26fit.com.br está verificado e com envio habilitado.",
+        "O Resend recusou o domínio ou remetente (HTTP 403). Em Resend → Domains, confirme que o domínio do remetente está verificado e com envio habilitado.",
     };
   if (
     status === 403 &&
@@ -151,9 +147,9 @@ export async function POST(request) {
     testDate.setUTCHours(15, 0, 0, 0);
     const mail = reminderEmail({
       kind: "reuniao",
-      title: "TESTE — Notificações da Central Comercial",
+      title: "TESTE — Notificações da Velora One",
       startsAt: testDate.toISOString(),
-      unitName: "Rede 26fit",
+      unitName: "Unidade de demonstração",
       when: "amanha",
     });
     try {

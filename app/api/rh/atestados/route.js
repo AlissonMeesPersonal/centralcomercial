@@ -1,3 +1,4 @@
+import { APP_URL, brandedSender, renderVeloraMail } from "../../../../lib/emails/velora-mail.mjs";
 import { notifyLeaderDecision } from "../../../../lib/emails/rh-decision";
 import { rhContext, respond, unitAuthorized, isUuid } from "../../../../lib/rh-classes";
 
@@ -50,22 +51,26 @@ async function sendNotice(ctx, entry) {
   );
   const emails = [...new Set(recipients.map((r) => r.email).filter(Boolean))];
   if (!emails.length) return "no_recipient";
-  if (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM) return "not_configured";
-  const escape = (x) =>
-    String(x ?? "").replace(
-      /[&<>"']/g,
-      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-    );
+  const from = brandedSender(process.env.AUTH_EMAIL_FROM);
+  if (!process.env.RESEND_API_KEY || !from) return "not_configured";
   const units = await ctx.sql.query(
     "SELECT payload->>'name' AS name FROM cc_unit_seed WHERE id=$1 UNION SELECT payload->>'name' AS name FROM cc_unit_records WHERE id=$1 LIMIT 1",
     [entry.unit_id],
   );
-  const html =
-    '<div style="font:14px Arial,sans-serif;color:#25313b"><h2>26Fit | RH</h2><p>Um novo atestado foi encaminhado pelo portal.</p><p><b>Unidade:</b> ' +
-    escape(units[0]?.name || entry.unit_id) +
-    "</p><p><b>Enviado por:</b> " +
-    escape(ctx.access.email) +
-    '</p><p>Os dados e o documento devem ser consultados apenas no ambiente autenticado do RH.</p><p><a href="https://centralcomercial-eta.vercel.app/rh">Abrir Portal RH</a></p></div>';
+  const mail = renderVeloraMail({
+    department: "Recursos Humanos",
+    title: "Novo atestado recebido",
+    status: "Em análise",
+    tone: "warning",
+    lead: "Um novo atestado foi encaminhado pelo portal.",
+    fields: [
+      { label: "Unidade", value: units[0]?.name || entry.unit_id },
+      { label: "Enviado por", value: ctx.access.email },
+    ],
+    actionLabel: "Abrir Gestão de RH",
+    actionUrl: APP_URL + "/rh",
+    footer: "Por segurança, consulte os dados e documentos somente no ambiente autenticado do RH.",
+  });
   try {
     const result = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -74,10 +79,9 @@ async function sendNotice(ctx, entry) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.AUTH_EMAIL_FROM,
+        from,
         to: emails,
-        subject: "26Fit RH | Novo atestado recebido",
-        html,
+        ...mail,
       }),
     });
     return result.ok ? "sent" : "failed";
