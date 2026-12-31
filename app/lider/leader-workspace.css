@@ -1,0 +1,154 @@
+/* Gestão da unidade: ferramentas agrupadas e orçamento separado das demandas. */
+.leader-nav-groups {
+  gap: 15px;
+  padding-bottom: 20px;
+}
+.leader-nav-group {
+  display: grid;
+  gap: 3px;
+}
+.leader-nav-group .rh-side-section-label {
+  color: #a5aeb7;
+  padding: 6px 12px 6px;
+  text-transform: uppercase;
+}
+.leader-nav-group .rh-side-link {
+  min-height: 49px;
+  padding: 9px 12px;
+}
+.leader-nav-group .rh-side-link small {
+  font-size: 11px;
+  color: #a4aeb8;
+}
+.leader-quote-shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px;
+  padding: 18px;
+  margin-bottom: 18px;
+}
+.leader-quote-shortcut-icon {
+  color: #d97724;
+  background: #f28b341a;
+  padding: 12px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.leader-quote-shortcut > div:nth-child(2) {
+  flex: 1 1 220px;
+}
+.leader-quote-shortcut h2 {
+  margin: 0 0 5px;
+  font-size: 16px;
+}
+.leader-quote-shortcut p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.leader-quotes {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.leader-quote-panel {
+  padding: clamp(15px, 2.5vw, 24px);
+}
+.leader-quote-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.leader-quote-panel p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  opacity: 0.82;
+}
+.leader-quote-form {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+.leader-quote-form:disabled {
+  opacity: 0.75;
+}
+.leader-quote-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  margin-top: 16px;
+}
+.leader-quote-full {
+  grid-column: 1 / -1;
+}
+.leader-quote-row {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #9ba5af55;
+  border-radius: 12px;
+  padding: 15px;
+}
+.leader-quote-row-head,
+.leader-quote-panel-head,
+.leader-quote-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.leader-quote-row-head strong {
+  font-size: 14px;
+}
+.leader-quote-row-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.leader-quote-row details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
+.leader-quote-value {
+  background: #f28b3414;
+  border: 1px solid #f28b3455;
+  border-radius: 12px;
+  padding: 14px;
+}
+.leader-quote-value strong {
+  font-size: 22px;
+  display: block;
+}
+.leader-quote-status {
+  border-radius: 10px;
+  padding: 12px 15px;
+  border: 1px solid #17864966;
+  background: #1786490e;
+}
+.leader-quote-status[role="alert"] {
+  border-color: #be3b2b88;
+  background: #be3b2b10;
+}
+.leader-quote-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.leader-quote-buttons .btn {
+  justify-content: center;
+}
+@media (max-width: 560px) {
+  .leader-quote-row-fields {
+    grid-template-columns: 1fr;
+  }
+  .leader-quote-buttons,
+  .leader-quote-buttons .btn,
+  .leader-quote-shortcut .btn {
+    width: 100%;
+  }
+}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import "./leader-workspace.css";
 import { getPlatformAccess } from "../../lib/access";
 import { AccessPending } from "../../components/AccessPending";
 import RhShell from "../../components/RhShell";
@@ -37,7 +38,7 @@ export default async function UnitLeaderPage() {
       title="Gestão da Unidade"
       subtitle="Velora One • Operações"
     >
-      <LeaderWorkspace />
+      <LeaderWorkspace leaderName={access.name || ""} />
     </RhShell>
   );
 }
