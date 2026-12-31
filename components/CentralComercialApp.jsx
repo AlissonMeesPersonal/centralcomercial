@@ -502,9 +502,9 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     let next = "Visão geral";
-    const microsoftReturn = params.has("ms") && params.get("section") === "calendar";
+    const calendarLink = params.get("section") === "calendar";
     const reminderReturn = params.has("reminder");
-    if (microsoftReturn || reminderReturn) {
+    if (calendarLink || reminderReturn) {
       next = "Calendário";
     } else {
       try {

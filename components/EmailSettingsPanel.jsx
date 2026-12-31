@@ -133,6 +133,14 @@ export default function EmailSettingsPanel() {
         </button>
         <a
           className="cc-email-provider-link"
+          href="/api/email-preview?type=vacation_rejected"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Prévia do novo e-mail de RH <ExternalLink size={14} />
+        </a>
+        <a
+          className="cc-email-provider-link"
           href="https://resend.com/domains"
           target="_blank"
           rel="noopener noreferrer"

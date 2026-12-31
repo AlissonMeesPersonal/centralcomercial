@@ -1,3 +1,4 @@
+import { brandedSender, dateOnlyISO, vacationEmail } from "../../../../lib/emails/velora-mail.mjs";
 import { rhContext, respond, unitAuthorized, isUuid } from "../../../../lib/rh-classes";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -5,11 +6,6 @@ const clean = (x) =>
   String(x || "")
     .trim()
     .replace(/\s+/g, " ");
-const escape = (x) =>
-  String(x ?? "").replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-  );
 function dateOk(value) {
   if (typeof value !== "string" || !/^20\d\d-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(value))
     return false;
@@ -25,9 +21,9 @@ function originOk(request) {
 function serialized(row) {
   return {
     ...row,
-    requested_start: String(row.requested_start).slice(0, 10),
-    requested_end: String(row.requested_end).slice(0, 10),
-    hire_date: row.hire_date ? String(row.hire_date).slice(0, 10) : null,
+    requested_start: dateOnlyISO(row.requested_start),
+    requested_end: dateOnlyISO(row.requested_end),
+    hire_date: dateOnlyISO(row.hire_date),
   };
 }
 async function unitList(ctx) {
@@ -43,28 +39,10 @@ async function unitList(ctx) {
   return units.filter((u) => ids.has(u.id));
 }
 async function sendEmail({ to, event, unit, employee, start, end, reason }) {
-  if (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM) return "not_configured";
+  const from = brandedSender(process.env.AUTH_EMAIL_FROM);
+  if (!process.env.RESEND_API_KEY || !from) return "not_configured";
   if (!to?.length) return "no_recipient";
-  const title =
-    event === "submitted"
-      ? "Nova solicitação de férias"
-      : event === "approved"
-        ? "Solicitação de férias aprovada"
-        : "Solicitação de férias recusada";
-  const html =
-    '<main style="font-family:Arial,sans-serif;max-width:600px;padding:24px;color:#25313c"><h2 style="color:#dd8443">26Fit | Gestão de RH</h2><h3>' +
-    escape(title) +
-    "</h3><p><strong>Unidade:</strong> " +
-    escape(unit) +
-    "</p><p><strong>Colaborador:</strong> " +
-    escape(employee) +
-    "</p><p><strong>Período solicitado:</strong> " +
-    escape(start) +
-    " até " +
-    escape(end) +
-    "</p>" +
-    (reason ? "<p><strong>Parecer RH:</strong> " + escape(reason) + "</p>" : "") +
-    '<p>Confira os detalhes no painel autenticado do RH.</p><a href="https://centralcomercial-eta.vercel.app/rh">Acessar o portal 26Fit</a></main>';
+  const mail = vacationEmail({ event, unit, employee, start, end, reason });
   try {
     const result = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -73,10 +51,9 @@ async function sendEmail({ to, event, unit, employee, start, end, reason }) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.AUTH_EMAIL_FROM,
+        from,
         to,
-        subject: "26Fit RH | " + title,
-        html,
+        ...mail,
       }),
     });
     return result.ok ? "sent" : "failed";
@@ -99,8 +76,8 @@ async function notify(ctx, request, event) {
     [request.unit_id],
   );
   const unit = units[0]?.name || request.unit_id;
-  const start = String(request.requested_start).slice(0, 10),
-    end = String(request.requested_end).slice(0, 10);
+  const start = dateOnlyISO(request.requested_start),
+    end = dateOnlyISO(request.requested_end);
   let delivery = "no_recipient";
   if (recipients.length) {
     for (const email of recipients) {

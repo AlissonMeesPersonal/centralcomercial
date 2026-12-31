@@ -1,3 +1,9 @@
+import {
+  APP_URL,
+  brandedSender,
+  formatCompetence,
+  renderVeloraMail,
+} from "../../../../lib/emails/velora-mail.mjs";
 import { database } from "../../../../lib/db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +24,7 @@ export async function GET(request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== "Bearer " + secret)
     return response({ error: "Não autorizado." }, 401);
-  const sender = process.env.AUTH_EMAIL_FROM,
+  const sender = brandedSender(process.env.AUTH_EMAIL_FROM),
     apiKey = process.env.RESEND_API_KEY;
   const today = bdate();
   const [year, month, day] = today.split("-").map(Number);
@@ -94,18 +100,34 @@ export async function GET(request) {
     }
     if (!pending.length || !recipients.length)
       return response({ sent: 0, pendingUnits: pending.length, recipients: recipients.length });
-    const escape = (v) =>
-      String(v ?? "").replace(
-        /[&<>"']/g,
-        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-      );
-    const rows = pending
-      .map(
-        (u) =>
-          `<tr><td style="padding:10px;border-bottom:1px solid #eee">${escape(u.unit)}</td><td style="padding:10px;border-bottom:1px solid #eee">${u.registered ? u.missing + " de " + u.registered + " professor(es)" : "Professores não cadastrados"}</td><td style="padding:10px;border-bottom:1px solid #eee">Dia ${u.due}</td></tr>`,
-      )
-      .join("");
-    const html = `<div style="font-family:Arial,sans-serif;max-width:700px;margin:auto;color:#29333d"><h2 style="color:#dd843a">26Fit | Pendências de aulas coletivas</h2><p>Competência ${competence}. Existem <strong>${pending.length} unidade(s)</strong> com documentação mensal pendente.</p><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Unidade</th><th align="left">Situação</th><th align="left">Prazo</th></tr></thead><tbody>${rows}</tbody></table><p>Consulte o painel do RH para conferir as folhas-ponto, notas fiscais e solicitações de correção.</p><a href="https://centralcomercial-eta.vercel.app/rh">Acessar o painel</a></div>`;
+    const mail = renderVeloraMail({
+      department: "Recursos Humanos",
+      title: "Pendências de aulas coletivas",
+      subject:
+        "Velora One | RH · " +
+        pending.length +
+        " unidade(s) pendentes — " +
+        formatCompetence(competence),
+      status: "Ação necessária",
+      tone: "warning",
+      lead: "Existem " + pending.length + " unidade(s) com documentação mensal pendente.",
+      fields: [
+        { label: "Competência", value: formatCompetence(competence) },
+        ...pending.map((u) => ({
+          label: u.unit,
+          value:
+            (u.registered
+              ? u.missing + " de " + u.registered + " professor(es) pendentes"
+              : "Professores não cadastrados") +
+            " · Prazo: dia " +
+            u.due,
+        })),
+      ],
+      actionLabel: "Conferir pendências",
+      actionUrl: APP_URL + "/rh",
+      footer:
+        "Consulte o painel do RH para conferir as folhas-ponto, notas fiscais e solicitações de correção.",
+    });
     let sent = 0,
       failed = 0;
     for (const user of recipients) {
@@ -125,8 +147,7 @@ export async function GET(request) {
           body: JSON.stringify({
             from: sender,
             to: [user.email],
-            subject: "26Fit RH | " + pending.length + " unidade(s) pendentes — " + competence,
-            html,
+            ...mail,
           }),
         });
         if (!result.ok) throw Error("resend failed");
