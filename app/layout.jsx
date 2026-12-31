@@ -1,5 +1,6 @@
 import "./globals.css";
 import "@neondatabase/auth-ui/css";
+import "./velora-design.css";
 import { Providers } from "./providers";
 export const metadata = {
   title: { default: "Velora One | Gestão Integrada", template: "Velora One | %s" },

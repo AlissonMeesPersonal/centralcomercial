@@ -1,0 +1,865 @@
+/* Velora One — shared visual system.
+   Operational screens remain light with high-contrast dark navigation.
+   Auth keeps its established dark identity. No layout or authorization logic here. */
+:root {
+  --velora-canvas: #e9eef3;
+  --velora-surface: #ffffff;
+  --velora-inset: #f2f5f8;
+  --velora-line: #cbd5df;
+  --velora-input-line: #aebdcb;
+  --velora-ink: #222e3c;
+  --velora-muted: #526377;
+  --velora-navy: #202b36;
+  --velora-accent: #f58a36;
+  --velora-accent-ink: #8b420b;
+  --velora-blue: #326baa;
+  --velora-green: #24764c;
+  --velora-amber: #9b5c0e;
+  --velora-red: #b33f3c;
+  --velora-shadow: 0 2px 6px #172b3e0a, 0 8px 22px #172b3e08;
+  --bg: var(--velora-canvas);
+  --surface: var(--velora-surface);
+  --line: var(--velora-line);
+  --text: var(--velora-ink);
+  --muted: var(--velora-muted);
+}
+
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public) {
+  color: var(--velora-ink);
+  background: var(--velora-canvas);
+  color-scheme: light;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.shell .workspace,
+.rh-app .rh-leader-layout {
+  background: var(--velora-canvas);
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public)
+  :is(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid #c96518;
+  outline-offset: 3px;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public) .panel,
+.access-page .access-panel {
+  background: var(--velora-surface);
+  color: var(--velora-ink);
+  border: 1px solid var(--velora-line);
+  border-radius: 14px;
+  box-shadow: var(--velora-shadow);
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public) .panel > :is(h2, h3),
+:is(.shell, .rh-app, .department-hub) .section-title h3 {
+  font-size: 19px;
+  font-weight: 760;
+  line-height: 1.3;
+  letter-spacing: -0.35px;
+  color: var(--velora-ink);
+}
+:is(.shell, .rh-app, .department-hub) .panel > .section-title {
+  border-bottom: 1px solid var(--velora-line);
+  padding-bottom: 13px;
+  flex-wrap: wrap;
+}
+:is(.shell, .rh-app, .department-hub) .section-title p,
+:is(.shell, .rh-app, .department-hub) .panel > p,
+.rh-app
+  :is(
+    .rh-weekly-header,
+    .rh-closing-heading,
+    .rh-vacation-heading,
+    .rh-medical-panel-title,
+    .rh-weekly-checktitle
+  )
+  p {
+  color: var(--velora-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public) .field > span {
+  font-size: 13px;
+  color: var(--velora-muted);
+  font-weight: 720;
+  line-height: 1.35;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public)
+  :is(.field, .drawer-content, .form-section)
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+    select,
+    textarea
+  ),
+.department-hub
+  :is(.department-filters, .department-modal)
+  :is(input:not([type="checkbox"]), select, textarea) {
+  color: var(--velora-ink);
+  border-color: var(--velora-input-line);
+  background-color: var(--velora-inset);
+  font-size: 14px;
+  line-height: 1.45;
+  min-height: 40px;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public)
+  :is(.field, .drawer-content, .form-section)
+  :is(input, textarea)::placeholder {
+  color: #64778b;
+  opacity: 1;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public)
+  :is(.field, .drawer-content, .form-section)
+  :is(input, select, textarea):focus,
+.department-hub :is(.department-filters, .department-modal) :is(input, select, textarea):focus {
+  border-color: #d77325;
+  box-shadow: 0 0 0 3px #f58a3629;
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public) .btn {
+  font-size: 13px;
+  font-weight: 750;
+  min-height: 42px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public)
+  .btn:not(.secondary):not(.danger):not(.delete):not(.ghost) {
+  background: var(--velora-accent);
+  border-color: #da731f;
+  color: #282016;
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public)
+  .btn:not(.secondary):not(.danger):not(.delete):not(.ghost):hover:not(:disabled) {
+  background: #ffa252;
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public) .btn.secondary {
+  background: #fff;
+  color: #34485b;
+  border-color: var(--velora-input-line);
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public)
+  .btn.secondary:hover:not(:disabled) {
+  background: #e4ebf1;
+}
+:is(.shell, .rh-app, .department-hub, .access-page, .cc-op-public) .btn:disabled {
+  opacity: 0.72;
+}
+:is(.shell, .rh-app, .department-hub)
+  :is(.tag, .badge, .leader-status, .rh-closing-pill, .rh-vacation-state) {
+  font-weight: 750;
+  font-size: 11px;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public)
+  :is(.table-wrap, .department-user-table, .churn-table-wrap, .cc-black-table-wrap) {
+  border-radius: 10px;
+  border: 1px solid var(--velora-line);
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public) table {
+  color: var(--velora-ink);
+  font-size: 13px;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public) table th {
+  background-color: #dfe7ee;
+  color: #34485b;
+  font-size: 12px;
+  font-weight: 750;
+  border-bottom-color: #b7c6d2;
+}
+:is(.shell, .rh-app, .department-hub, .cc-op-public) table td {
+  border-bottom-color: #dbe2e9;
+}
+:is(.shell, .rh-app, .department-hub) table tbody tr:nth-child(even) {
+  background-color: #f5f7fa;
+}
+:is(.shell, .rh-app, .department-hub) table tbody tr:hover {
+  background-color: #eaf0f6;
+}
+:is(.shell, .rh-app, .department-hub) :is(.empty, .rh-weekly-empty) {
+  color: var(--velora-muted);
+  font-size: 13px;
+}
+:is(.shell, .rh-app, .department-hub)
+  :is(.drawer, .department-modal, .rh-weekly-modal, .rh-class-preview-modal, .cc-agenda-modal) {
+  background-color: var(--velora-surface);
+  color: var(--velora-ink);
+  border: 1px solid var(--velora-line);
+  box-shadow: 0 20px 60px #13243540;
+}
+
+/* Unified navigation — dark sidebars and high-contrast selected item. */
+.shell .sidebar,
+.rh-app .rh-side-menu {
+  background: #20252b;
+}
+.shell .sidebar-caption,
+.rh-app .rh-side-section-label {
+  color: #b5c0cb;
+  font-size: 11px;
+  letter-spacing: 0.9px;
+}
+.shell .nav-item,
+.rh-app .rh-side-link {
+  color: #d0d7df;
+  font-weight: 650;
+  border: 1px solid transparent;
+}
+.shell .nav-item.active,
+.rh-app .rh-side-link.active {
+  background: #483526;
+  color: #ffffff;
+  border-color: #81522f;
+  box-shadow: inset 3px 0 0 var(--velora-accent);
+}
+.rh-app .rh-side-link strong {
+  font-size: 13px;
+}
+.rh-app .rh-side-link small {
+  font-size: 11px;
+  color: #b9c3ce;
+}
+.shell .topbar {
+  background: #20252b;
+  border-bottom: 3px solid var(--velora-accent);
+  color: #f6f8fa;
+}
+.shell .topbar .top-left,
+.shell .topbar .top-left strong,
+.shell .topbar .top-left .crumb {
+  color: #e5edf5;
+  font-size: 13px;
+}
+.shell .topbar .top-actions > .btn,
+.rh-app .rh-actions .btn {
+  background: #333d47;
+  color: #fff;
+  border-color: #64717d;
+}
+.shell .topbar .top-actions > .btn:hover,
+.rh-app .rh-actions .btn:hover {
+  background: #475665;
+}
+.shell .topbar .icon-button,
+.shell .topbar .mobile-menu {
+  color: #e3eaf1;
+}
+.shell .topbar .icon-button:hover {
+  background: #3b4854;
+}
+.rh-app .rh-brand strong,
+.department-hub .department-hub-header strong {
+  font-size: 20px;
+  font-weight: 780;
+}
+.rh-app .rh-brand small,
+.department-hub .department-hub-header small {
+  font-size: 12px;
+}
+
+/* Module headers. Keep the leader-specific hero already shipped. */
+.shell .main .heading-row,
+.rh-app .leader-management:not(.leader-design) .leader-heading,
+.regional-workspace .regional-heading,
+.department-hub .department-intro {
+  background: linear-gradient(115deg, #202b36, #303d4a 72%, #3c3a36);
+  border: 1px solid #3e4a56;
+  border-left: 4px solid var(--velora-accent);
+  border-radius: 15px;
+  padding: clamp(18px, 2.2vw, 28px);
+  gap: 18px;
+  color: #fff;
+  box-shadow: var(--velora-shadow);
+}
+.shell .main .heading-row h1,
+.shell .main .heading-row h2,
+.rh-app .leader-management:not(.leader-design) .leader-heading h1,
+.regional-workspace .regional-heading h1,
+.department-hub .department-intro h1 {
+  color: #fff !important; /* Overrides legacy hard-coded light-surface title rule. */
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  margin: 0 0 6px;
+}
+.shell .main .heading-row p,
+.rh-app .leader-management:not(.leader-design) .leader-heading p,
+.regional-workspace .regional-heading p,
+.department-hub .department-intro p {
+  color: #d4dfe9;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+.shell .main .heading-row .eyebrow,
+.rh-app .leader-management:not(.leader-design) .leader-heading .eyebrow {
+  color: #ffc38e;
+  font-size: 11px;
+  font-weight: 800;
+}
+:is(.shell .main .heading-row, .rh-app .leader-management:not(.leader-design) .leader-heading)
+  .btn.secondary {
+  color: #fff;
+  background: #3c4854;
+  border-color: #788795;
+}
+:is(.shell .main .heading-row, .rh-app .leader-management:not(.leader-design) .leader-heading)
+  .btn.secondary:hover {
+  background: #4d5a67;
+}
+
+/* Shared metric rhythm and semantic accents (matched to actual labels). */
+.shell
+  :is(
+    .kpi,
+    .churn-kpi,
+    .cc-black-kpi,
+    .audit-stat,
+    .archive-overview > div,
+    .directory-summary > div
+  ),
+.rh-app
+  :is(
+    .leader-overview,
+    .rh-weekly-metrics,
+    .rh-class-metrics,
+    .rh-closing-metrics,
+    .rh-medical-stats,
+    .rh-vacation-metrics,
+    .regional-overview-stats,
+    .utility-metrics
+  )
+  > div {
+  background: var(--velora-surface);
+  color: var(--velora-ink);
+  border: 1px solid var(--velora-line);
+  border-top: 3px solid var(--metric-tone, var(--velora-blue));
+  border-radius: 12px;
+  box-shadow: var(--velora-shadow);
+}
+.shell
+  :is(
+    .kpi,
+    .churn-kpi,
+    .cc-black-kpi,
+    .audit-stat,
+    .archive-overview > div,
+    .directory-summary > div
+  )
+  :is(small, span):not(.tag),
+.rh-app
+  :is(
+    .leader-overview,
+    .rh-weekly-metrics,
+    .rh-class-metrics,
+    .rh-closing-metrics,
+    .rh-medical-stats,
+    .rh-vacation-metrics,
+    .regional-overview-stats,
+    .utility-metrics
+  )
+  > div
+  > :is(small, span) {
+  color: var(--velora-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.shell .kpi > div strong,
+.rh-app
+  :is(
+    .leader-overview,
+    .rh-weekly-metrics,
+    .rh-class-metrics,
+    .rh-closing-metrics,
+    .rh-medical-stats,
+    .rh-vacation-metrics,
+    .regional-overview-stats,
+    .utility-metrics
+  )
+  > div
+  > strong {
+  color: var(--velora-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.shell .kpi > span svg,
+.rh-app
+  :is(
+    .rh-weekly-metrics,
+    .rh-closing-metrics,
+    .rh-medical-stats,
+    .rh-vacation-metrics,
+    .regional-overview-stats,
+    .utility-metrics
+  )
+  > div
+  > svg {
+  color: var(--metric-tone, var(--velora-blue));
+}
+.shell .kpi:nth-child(2) {
+  --metric-tone: var(--velora-red);
+}
+.shell .kpi:nth-child(3),
+.rh-app :is(.rh-weekly-metrics, .rh-class-metrics, .rh-closing-metrics) > div:nth-child(3),
+.rh-app .rh-medical-stats > div:first-child,
+.rh-app .regional-overview-stats > div:nth-child(2) {
+  --metric-tone: var(--velora-amber);
+}
+.rh-app :is(.rh-weekly-metrics, .rh-class-metrics, .rh-medical-stats) > div:nth-child(2),
+.rh-app .rh-closing-metrics > div:nth-child(4),
+.rh-app .regional-overview-stats > div:first-child {
+  --metric-tone: var(--velora-green);
+}
+.rh-app .rh-medical-stats > div:nth-child(3) {
+  --metric-tone: var(--velora-red);
+}
+
+/* Department cards use explicit module tones, independent of visibility/order. */
+.department-hub .department-hub-body {
+  padding-top: 32px;
+}
+.department-hub .department-intro {
+  margin-bottom: 22px;
+}
+.department-hub .department-cards > a {
+  padding: 25px;
+  min-height: 215px;
+  border: 1px solid var(--velora-line);
+  border-top: 4px solid var(--department-tone, #c76521);
+  box-shadow: var(--velora-shadow);
+}
+.department-hub .department-cards > a[href="/comercial"] {
+  --department-tone: #b75a19;
+  --department-tint: #fff0df;
+}
+.department-hub .department-cards > a[href="/rh"] {
+  --department-tone: #326baa;
+  --department-tint: #e8f1fb;
+}
+.department-hub .department-cards > a[href="/regional"] {
+  --department-tone: #24766b;
+  --department-tint: #e3f3ef;
+}
+.department-hub .department-card-icon {
+  background: var(--department-tint, #fff0df);
+  color: var(--department-tone, #b75a19);
+}
+.department-hub .department-cards h2 {
+  font-size: 22px;
+  font-weight: 780;
+  color: var(--velora-ink);
+}
+.department-hub .department-cards p {
+  color: var(--velora-muted);
+  font-size: 14px;
+}
+.department-hub .department-cards a > span {
+  color: var(--department-tone, #b75a19);
+  font-size: 13px;
+}
+.department-hub .department-filters {
+  padding: 14px;
+  background: #eaf0f5;
+  border: 1px solid var(--velora-line);
+  border-radius: 11px;
+  margin-bottom: 15px;
+}
+.department-hub .department-search {
+  background: #fff;
+  border-color: var(--velora-input-line);
+  margin: 0;
+}
+.department-hub .department-search input {
+  min-height: 24px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+.department-hub .department-modal .department-grants {
+  background: var(--velora-inset);
+  border-color: var(--velora-line);
+}
+.department-hub .department-user-table td small {
+  color: var(--velora-muted);
+  font-size: 12px;
+}
+.department-hub .department-user-table td {
+  font-size: 13px;
+}
+
+/* RH and Regional: distinct selectable units and grouped forms. */
+.rh-app .rh-unit-selector {
+  background: var(--velora-inset);
+  border-color: var(--velora-line);
+}
+.rh-app :is(.rh-unit-selector-item, .rh-weekly-unit, .regional-unit-status) {
+  border-color: var(--velora-input-line);
+  background: #f6f8fb;
+  color: var(--velora-ink);
+}
+.rh-app :is(.rh-unit-selector-item.selected, .rh-weekly-unit.active, .regional-unit-status.active) {
+  background: #fff0df;
+  border-color: #d68a4c;
+  box-shadow: inset 3px 0 #e18a3e;
+}
+.rh-app :is(.rh-unit-selector-item, .rh-weekly-unit, .regional-unit-status) small {
+  color: var(--velora-muted);
+  opacity: 1;
+}
+.rh-app :is(.rh-weekly-header, .rh-closing-heading, .rh-vacation-heading) {
+  background: var(--velora-surface);
+  border: 1px solid var(--velora-line);
+  border-radius: 12px;
+  padding: 17px;
+  box-shadow: var(--velora-shadow);
+}
+.rh-app :is(.rh-weekly-header, .rh-closing-heading, .rh-vacation-heading) h2 {
+  color: var(--velora-ink);
+  font-weight: 770;
+  font-size: 21px;
+}
+.rh-app .rh-weekly-task {
+  border-color: var(--velora-line);
+}
+.rh-app .rh-weekly-task small {
+  color: var(--velora-muted);
+}
+.rh-app .rh-weekly-task:has(input:checked) {
+  background: #edf7ef;
+  border-color: #84b996;
+}
+.rh-app .rh-utilities .utility-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.rh-app .regional-overview {
+  border-top: 3px solid #24766b;
+}
+.rh-app .regional-overview-heading h3 {
+  font-size: 20px;
+  font-weight: 780;
+}
+.rh-app .regional-overview-heading p {
+  color: var(--velora-muted);
+}
+.rh-app .regional-complete {
+  color: var(--velora-green);
+}
+.rh-app .regional-pending {
+  color: var(--velora-amber);
+}
+
+/* Public/auth routes keep their respective light/dark visual treatments. */
+.access-page .access-panel,
+.cc-op-public > .panel {
+  border-top: 4px solid var(--velora-accent);
+}
+.access-page .access-panel h1 {
+  color: var(--velora-ink);
+}
+.access-page .access-panel :is(p, small) {
+  font-size: 14px;
+  color: var(--velora-muted);
+}
+.auth-page .rh-self-register {
+  border-color: #536170;
+}
+.auth-page .rh-self-register :is(h1, label) {
+  color: #f1f6fb;
+}
+.auth-page .rh-self-register :is(p, small) {
+  color: #c3ced9;
+}
+.auth-page .rh-self-register form input {
+  background: #17212b;
+  border-color: #617284;
+  color: #f1f6fb;
+}
+.auth-page .rh-self-register form input:focus-visible {
+  outline: 2px solid #f58a36;
+  outline-offset: 2px;
+}
+.velora-auth .velora-auth__form-shell label {
+  color: #eef3f9;
+  font-size: 14px;
+  font-weight: 700;
+}
+.velora-auth .velora-auth__form-shell input::placeholder {
+  color: #a7b5c5 !important;
+}
+.velora-auth .velora-auth__form-shell :is(input:not([type="checkbox"]), select) {
+  border-color: #586b7e !important;
+}
+.velora-auth .velora-auth__form-shell :is(input:not([type="checkbox"]), select):focus {
+  border-color: #ff9c50 !important;
+}
+
+@media (max-width: 760px) {
+  .shell .main .heading-row,
+  .rh-app .leader-management:not(.leader-design) .leader-heading {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .department-hub .department-hub-body {
+    padding-top: 18px;
+  }
+  .department-hub .department-admin {
+    padding: 15px;
+  }
+  .department-hub .department-filters {
+    padding: 10px;
+  }
+  .department-hub .department-actions {
+    width: 100%;
+  }
+  .department-hub .department-actions .btn {
+    white-space: normal;
+    text-align: center;
+  }
+  .rh-app .rh-utilities .panel {
+    min-width: 0;
+  }
+  .rh-app .rh-utilities table {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .nav-item,
+  .rh-app .rh-side-link,
+  .department-hub .department-cards > a {
+    transition: none;
+  }
+}
+.rh-app .rh-side-brand-symbol {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  flex: none;
+}
+.rh-app .utility-metric-label {
+  color: var(--velora-muted);
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+
+/* Dense operational screens: visible search controls and distinct individual cards. */
+.shell
+  :is(
+    .filters,
+    .churn-filters,
+    .directory-filters,
+    .archive-filters,
+    .audit-filters,
+    .cc-black-filters
+  ),
+.rh-app :is(.rh-library-filters, .rh-medical-filters, .rh-vacation-filters) {
+  background: #e1e9f0;
+  border: 1px solid var(--velora-line);
+  padding: 12px;
+  border-radius: 11px;
+}
+.shell
+  :is(
+    .filters,
+    .churn-filters,
+    .directory-filters,
+    .archive-filters,
+    .audit-filters,
+    .cc-black-filters
+  )
+  :is(input:not([type="checkbox"]), select),
+.rh-app
+  :is(.rh-library-filters, .rh-medical-filters, .rh-vacation-filters)
+  :is(input:not([type="checkbox"]), select) {
+  border-color: var(--velora-input-line);
+  color: var(--velora-ink);
+  font-size: 13px;
+}
+.shell .tab-list button {
+  color: #53677a;
+  font-size: 13px;
+  font-weight: 650;
+}
+.shell .tab-list button.active {
+  color: var(--velora-ink);
+  border-bottom-color: #d87323;
+}
+.shell :is(.task-card, .campaign-card, .learning-card),
+.rh-app .rh-library-card {
+  border: 1px solid var(--velora-line);
+  box-shadow: var(--velora-shadow);
+}
+.shell :is(.campaign-card, .learning-card) h3,
+.rh-app .rh-library-card h3 {
+  font-size: 17px;
+  font-weight: 760;
+  color: var(--velora-ink);
+}
+.shell :is(.campaign-card, .learning-card) p,
+.rh-app .rh-library-card p {
+  font-size: 13px;
+  color: var(--velora-muted);
+}
+.shell .weekly-info strong {
+  font-size: 14px;
+}
+.shell .weekly-info small,
+.shell .weekly-row > .due,
+.rh-app .rh-library-file-pill {
+  color: var(--velora-muted);
+  font-size: 12px;
+}
+.rh-app .rh-closing-tabs button {
+  border-color: var(--velora-input-line);
+  font-size: 13px;
+}
+.rh-app .rh-vacation-metrics > div:first-child {
+  --metric-tone: var(--velora-amber);
+}
+.rh-app .rh-vacation-metrics > div:nth-child(2) {
+  --metric-tone: var(--velora-green);
+}
+.rh-app .rh-vacation-metrics > div:nth-child(3) {
+  --metric-tone: var(--velora-red);
+}
+.department-hub .department-user-table .department-access,
+.department-hub .department-user-table .department-status {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.department-hub .department-access.granted,
+.department-hub .department-status.active {
+  background: #e2f2e8;
+  color: #216341;
+}
+.department-hub .department-access.denied {
+  background: #e8edf2;
+  color: #526377;
+}
+.department-hub .department-status.pending {
+  background: #fff0d5;
+  color: #85500b;
+}
+.department-hub .department-status.blocked {
+  background: #fbe5e4;
+  color: #a32d2d;
+}
+.department-hub .department-filters .department-search input {
+  min-height: 24px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Explicit auth palette: the provider's card must not switch to white
+   while its labels and fields are using the dark Velora treatment. */
+.velora-auth .velora-auth__form-shell {
+  --neon-background: #171e28;
+  --neon-foreground: #eff4f9;
+  --neon-card: #202a36;
+  --neon-card-foreground: #eff4f9;
+  --neon-popover: #202a36;
+  --neon-popover-foreground: #eff4f9;
+  --neon-primary: #ff933f;
+  --neon-primary-foreground: #262019;
+  --neon-secondary: #354454;
+  --neon-secondary-foreground: #eef5fb;
+  --neon-muted: #303c49;
+  --neon-muted-foreground: #c1cedb;
+  --neon-accent: #394858;
+  --neon-accent-foreground: #f4f7fa;
+  --neon-border: #536476;
+  --neon-input: #62758a;
+  --neon-ring: #ff9c50;
+  --neon-destructive: #ff9391;
+  --neon-destructive-foreground: #ff9391;
+  color-scheme: dark;
+}
+.velora-auth .velora-auth__form-shell [data-slot="card"] {
+  background: #202a36;
+  color: #eff4f9;
+  border-color: #536476;
+}
+.velora-auth .velora-auth__form-shell [data-slot="card-title"] {
+  font-size: 22px;
+  font-weight: 780;
+  line-height: 1.3;
+}
+.velora-auth .velora-auth__form-shell [data-slot="card-description"] {
+  color: #c1cedb;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.velora-auth .velora-auth__form-shell button[type="submit"] {
+  background: #ff933f;
+  color: #262019;
+}
+.velora-auth
+  .velora-auth__form-shell
+  :is(.cc-invite-signup, .cc-signup-verify)
+  :is(h1, h2, p, label) {
+  color: #eef4f9;
+}
+.velora-auth .velora-auth__form-shell :is(.cc-otp-resend, .cc-auth-already a) {
+  color: #ffc18b;
+}
+.velora-auth .auth-password-eye-wrap {
+  position: relative;
+}
+.velora-auth .auth-password-eye-wrap > input {
+  padding-right: 46px !important;
+}
+.velora-auth .auth-password-eye-wrap > .auth-password-eye-control {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9d5e2;
+}
+.shell .topbar .cc-reminder-permission-help {
+  color: #ffc18e;
+}
+.shell .topbar .cc-reminder-permission-error {
+  color: #ffb0ad;
+}
+.shell .main .panel > .section-title p,
+.shell .cc-overview-eyebrow,
+.rh-app .rh-weekly-ranking-head p,
+.rh-app .rh-weekly-checktitle p {
+  color: var(--velora-muted);
+}
+.shell .hero h2 {
+  font-weight: 760;
+}
+.shell .cc-overview-churn {
+  border-color: var(--velora-line);
+  box-shadow: var(--velora-shadow);
+}
+.rh-app .rh-utilities .panel h2,
+.rh-app
+  :is(
+    .rh-weekly-checktitle,
+    .rh-weekly-ranking-head,
+    .rh-medical-panel-title,
+    .rh-vacation-cardtitle
+  )
+  h3 {
+  font-size: 19px;
+  font-weight: 760;
+  color: var(--velora-ink);
+}
+.rh-app .rh-utilities .eyebrow,
+.rh-app .rh-weekly-header .eyebrow {
+  color: var(--velora-muted);
+  font-size: 11px;
+}

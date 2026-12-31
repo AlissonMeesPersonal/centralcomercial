@@ -416,24 +416,17 @@ export default function RhUtilityReadings({ supervisor = false }) {
         </div>
       ) : (
         <>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))",
-              gap: 14,
-              marginBottom: 16,
-            }}
-          >
+          <div className="utility-metrics">
             <div className="panel" style={{ padding: 18 }}>
-              <div style={{ opacity: 0.7, fontSize: 13 }}>Leituras no mês</div>
+              <div className="utility-metric-label">Leituras no mês</div>
               <strong style={{ fontSize: 26 }}>{totalRecords}</strong>
             </div>
             <div className="panel" style={{ padding: 18 }}>
-              <div style={{ opacity: 0.7, fontSize: 13 }}>Medidores cadastrados</div>
+              <div className="utility-metric-label">Medidores cadastrados</div>
               <strong style={{ fontSize: 26 }}>{meters.length}</strong>
             </div>
             <div className="panel" style={{ padding: 18 }}>
-              <div style={{ opacity: 0.7, fontSize: 13 }}>Competência</div>
+              <div className="utility-metric-label">Competência</div>
               <strong style={{ fontSize: 19, textTransform: "capitalize" }}>
                 {monthLabel(month)}
               </strong>
@@ -442,7 +435,7 @@ export default function RhUtilityReadings({ supervisor = false }) {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
+              gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 300px),1fr))",
               gap: 16,
               alignItems: "start",
             }}

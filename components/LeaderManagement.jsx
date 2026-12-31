@@ -321,7 +321,13 @@ export default function LeaderManagement({ accessRole }) {
         aria-label="Menu lateral do RH"
       >
         <div className="rh-side-header">
-          <div className="rh-side-mark">26</div>
+          <img
+            className="rh-side-brand-symbol"
+            src="/velora-one-symbol.svg"
+            alt=""
+            width="42"
+            height="42"
+          />
           <div>
             <strong>26fit</strong>
             <small>Gestão de RH</small>
