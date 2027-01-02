@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { hasWorkspaceTab, grantedWorkspaceTabs } from "../../../lib/workspace-tabs.mjs";
 import { getAccess } from "../../../lib/access";
 import { database } from "../../../lib/db";
 
@@ -131,18 +132,24 @@ function checkOrigin(request) {
   return !origin || origin === new URL(request.url).origin;
 }
 async function getData(sql, access, units) {
+  const core = hasWorkspaceTab(access, "com_planejamento");
+  const history = hasWorkspaceTab(access, "com_historico");
   const [taskRows, campaignRows] = await Promise.all([
-    sql.query(
-      "SELECT id,payload,unit_id,revision,created_by,updated_at FROM cc_commercial_tasks ORDER BY updated_at DESC,id LIMIT 7000",
-    ),
-    sql.query(
-      "SELECT id,payload,revision,created_by,updated_at FROM cc_commercial_campaigns ORDER BY updated_at DESC,id LIMIT 1200",
-    ),
+    core || history
+      ? sql.query(
+          "SELECT id,payload,unit_id,revision,created_by,updated_at FROM cc_commercial_tasks ORDER BY updated_at DESC,id LIMIT 7000",
+        )
+      : [],
+    core
+      ? sql.query(
+          "SELECT id,payload,revision,created_by,updated_at FROM cc_commercial_campaigns ORDER BY updated_at DESC,id LIMIT 1200",
+        )
+      : [],
   ]);
   const visibleRows = taskRows.filter((r) =>
     allowedTask(access, { ...r.payload, unitId: r.unit_id, createdBy: r.created_by }, units),
   );
-  const tasks = visibleRows
+  const tasks = (core ? visibleRows : [])
     .filter((r) => !r.payload?.deletedAt)
     .map((r) => ({
       ...r.payload,
@@ -151,17 +158,18 @@ async function getData(sql, access, units) {
       syncRevision: r.revision,
       createdBy: r.created_by,
     }));
-  const deletedTasks = manager(access)
-    ? visibleRows
-        .filter((r) => !!r.payload?.deletedAt)
-        .map((r) => ({
-          ...r.payload,
-          id: r.id,
-          unitId: r.unit_id,
-          syncRevision: r.revision,
-          createdBy: r.created_by,
-        }))
-    : [];
+  const deletedTasks =
+    history && manager(access)
+      ? visibleRows
+          .filter((r) => !!r.payload?.deletedAt)
+          .map((r) => ({
+            ...r.payload,
+            id: r.id,
+            unitId: r.unit_id,
+            syncRevision: r.revision,
+            createdBy: r.created_by,
+          }))
+      : [];
   const taskCampaigns = new Set(tasks.map((t) => t.campaignId).filter(Boolean));
   const campaigns = campaignRows
     .filter(
@@ -177,7 +185,8 @@ async function getData(sql, access, units) {
     tasks,
     deletedTasks,
     campaigns,
-    counts: { tasks: taskRows.length, campaigns: campaignRows.length },
+    counts: { tasks: core ? taskRows.length : 0, campaigns: core ? campaignRows.length : 0 },
+    tabs: grantedWorkspaceTabs(access).filter((key) => key.startsWith("com_")),
     role: access.role,
     assignedUnitIds: [...units],
   };
@@ -212,6 +221,11 @@ export async function POST(request) {
       return error("Conteúdo inválido.", 400);
     }
     const action = data?.action;
+    if (
+      !hasWorkspaceTab(access, "com_planejamento") ||
+      (action === "merge_legacy" && !hasWorkspaceTab(access, "com_config"))
+    )
+      return error("Ferramenta não autorizada.", 403);
     const sql = database();
     const units = manager(access) ? new Set() : await unitAssignment(sql, access.email);
     if (action === "merge_legacy") {

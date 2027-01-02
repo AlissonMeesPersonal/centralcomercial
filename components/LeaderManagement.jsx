@@ -38,7 +38,7 @@ const days = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domi
 const fmt = (date) =>
   date ? new Date(date).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—";
 
-export default function LeaderManagement({ accessRole }) {
+export default function LeaderManagement({ accessRole, initialPermissions = [] }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,10 +47,16 @@ export default function LeaderManagement({ accessRole }) {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [supervisorEmail, setSupervisorEmail] = useState("");
-  const [tab, setTab] = useState("rotina");
+  const [requestedTab, setTab] = useState("rotina");
+  const permissions = data?.permissions || initialPermissions;
+  const permitted = (key) => permissions.includes(key);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [monthlyPending, setMonthlyPending] = useState(false);
   useEffect(() => {
+    if (!permitted("classes_read")) {
+      setMonthlyPending(false);
+      return;
+    }
     let active = true;
     const now = new Date();
     const pts = new Intl.DateTimeFormat("en-US", {
@@ -93,7 +99,7 @@ export default function LeaderManagement({ accessRole }) {
     return () => {
       active = false;
     };
-  }, [tab]);
+  }, [requestedTab, permissions]);
 
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
@@ -120,6 +126,7 @@ export default function LeaderManagement({ accessRole }) {
       );
       setError("");
     } catch (err) {
+      setData(null);
       setError(err.message || "Não foi possível consultar os dados.");
     } finally {
       setLoading(false);
@@ -127,6 +134,17 @@ export default function LeaderManagement({ accessRole }) {
   }, []);
   useEffect(() => {
     refresh();
+    const update = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const timer = setInterval(update, 60000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [refresh]);
 
   const checks = useMemo(() => new Map((data?.checks || []).map((x) => [x.unit_id, x])), [data]);
@@ -231,17 +249,15 @@ export default function LeaderManagement({ accessRole }) {
     config: "units_config",
     usuarios: "leaders_read",
   };
-  const visibleNavigation = navigation.filter(
-    (item) => !data?.permissions || data.permissions.includes(permissionByTab[item.id]),
-  );
+  const visibleNavigation = navigation.filter((item) => permitted(permissionByTab[item.id]));
+  const tab = visibleNavigation.some((item) => item.id === requestedTab)
+    ? requestedTab
+    : visibleNavigation[0]?.id || "none";
   const selectTab = (id) => {
+    if (!visibleNavigation.some((item) => item.id === id)) return;
     setTab(id);
     setMobileNavOpen(false);
   };
-  useEffect(() => {
-    if (data && !visibleNavigation.some((item) => item.id === tab))
-      setTab(visibleNavigation[0]?.id || "none");
-  }, [data, tab]);
   const checkedCount = (data?.units || []).filter((u) => checks.has(u.id)).length;
   const classesCount = (data?.units || []).filter((u) => configs.get(u.id)?.classes_enabled).length;
   const request = async (method, body) => {
@@ -416,9 +432,11 @@ export default function LeaderManagement({ accessRole }) {
         {data && !data.isSupervisor && (
           <RhLeaderClassChecklist onOpenClasses={() => selectTab("coletivas")} />
         )}
-        <div className="rh-vacation-alert-row">
-          <RhVacationNotifications onOpenVacation={() => selectTab("ferias")} />
-        </div>
+        {permitted("vacations") && (
+          <div className="rh-vacation-alert-row">
+            <RhVacationNotifications onOpenVacation={() => selectTab("ferias")} />
+          </div>
+        )}
         <div className="heading-row leader-heading">
           <div>
             <div className="eyebrow">26FIT • GESTÃO DE PONTO</div>

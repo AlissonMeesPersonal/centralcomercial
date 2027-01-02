@@ -23,7 +23,7 @@ const canManage = (access, event) =>
 
 export async function GET(request) {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn) return error("Faça login.", 401);
     if (!access.allowed) return error("Acesso não autorizado.", 403);
     const url = new URL(request.url);
@@ -70,7 +70,7 @@ export async function POST(request) {
     if (!originOk(request)) return error("Origem não autorizada.", 403);
     if (Number(request.headers.get("content-length") || 0) > 6000)
       return error("Dados excedem o tamanho permitido.", 413);
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn) return error("Faça login.", 401);
     if (!access.allowed) return error("Acesso não autorizado.", 403);
     let body;
@@ -113,7 +113,7 @@ export async function PATCH(request) {
     if (!originOk(request)) return error("Origem não autorizada.", 403);
     if (Number(request.headers.get("content-length") || 0) > 6500)
       return error("Dados excedem o tamanho permitido.", 413);
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn) return error("Faça login.", 401);
     if (!access.allowed) return error("Acesso não autorizado.", 403);
     let body;
@@ -164,7 +164,7 @@ export async function DELETE(request) {
     if (!originOk(request)) return error("Origem não autorizada.", 403);
     if (Number(request.headers.get("content-length") || 0) > 2000)
       return error("Solicitação excessiva.", 413);
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn) return error("Faça login.", 401);
     if (!access.allowed) return error("Acesso não autorizado.", 403);
     let body;

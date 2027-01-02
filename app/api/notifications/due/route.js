@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.allowed) return Response.json({ error: "Acesso não autorizado." }, { status: 403 });
     const events = (await dueCalendarEvents({ beforeMinutes: 2, afterMinutes: 15 }))
       .filter((event) => canSeeDueEvent(access, event))

@@ -18,7 +18,7 @@ export async function GET(request) {
   let outcome = "error",
     stage = "session";
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.allowed) throw Error("Sessão inválida.");
     // O estado de autorização fica separado do verificador PKCE, sem JSON no cookie.
     // Usa novos nomes para descartar cookies quebrados de tentativas anteriores.

@@ -12,7 +12,7 @@ const originOK = (request) =>
   !request.headers.get("origin") || request.headers.get("origin") === new URL(request.url).origin;
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.allowed) return json({ error: "Acesso não autorizado." }, 403);
     const all = await database().query(
       "SELECT owner_email,microsoft_email,microsoft_name,connected_at,last_synced_at,last_error FROM cc_microsoft_calendar_connections ORDER BY connected_at DESC",
@@ -46,7 +46,7 @@ export async function GET() {
 export async function POST(request) {
   if (!originOK(request)) return json({ error: "Origem não autorizada." }, 403);
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.allowed) return json({ error: "Acesso não autorizado." }, 403);
     const body = await request.json().catch(() => ({}));
     if (body.action !== "sync") return json({ error: "Ação inválida." }, 422);
@@ -73,7 +73,7 @@ export async function POST(request) {
 export async function DELETE(request) {
   if (!originOK(request)) return json({ error: "Origem não autorizada." }, 403);
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.allowed) return json({ error: "Acesso não autorizado." }, 403);
     // Exclusão apenas da própria conexão, com remoção dos eventos importados por FK.
     await database().query("DELETE FROM cc_microsoft_calendar_connections WHERE owner_email=$1", [

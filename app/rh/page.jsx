@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getPlatformAccess } from "../../lib/access";
+import { RH_KEYS, hasRhPermission } from "../../lib/rh-permissions.mjs";
 import LeaderManagement from "../../components/LeaderManagement";
 import RhShell from "../../components/RhShell";
 import { AccessPending } from "../../components/AccessPending";
@@ -35,7 +36,10 @@ export default async function RhPage() {
       name={access.name || "Equipe RH"}
       canSwitch={!!access.departments?.commercial}
     >
-      <LeaderManagement accessRole={access.role} />
+      <LeaderManagement
+        accessRole={access.role}
+        initialPermissions={RH_KEYS.filter((key) => hasRhPermission(access, key))}
+      />
     </RhShell>
   );
 }

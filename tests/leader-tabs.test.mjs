@@ -15,6 +15,7 @@ const leader = { role: "lider", allowed: true, departments: { rh: true, commerci
 const owner = { role: "developer", allowed: true, departments: { rh: true, commercial: true } };
 const manager = {
   role: "rh_admin",
+  workspaceTabs: null,
   allowed: true,
   departments: { rh: true },
   rhPermissions: ["weekly_point", "unit_demands"],

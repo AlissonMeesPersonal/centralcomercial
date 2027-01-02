@@ -57,7 +57,7 @@ async function linkOwner(request) {
 }
 export async function GET(request) {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_levantamento");
     if (!admin(access)) return fail("Acesso restrito à administração.", 403);
     const sql = database();
     const [reports, links, multifilialReports] = await Promise.all([
@@ -89,7 +89,7 @@ export async function POST(request) {
       const owner = await linkOwner(request);
       let actor = owner?.label;
       if (!owner) {
-        const access = await getAccess();
+        const access = await getAccess("com_levantamento");
         if (!admin(access)) return fail("Link inválido, expirado ou acesso não autorizado.", 403);
         actor = access.email;
       }
@@ -163,7 +163,7 @@ export async function POST(request) {
       const owner = await linkOwner(request);
       let actor = owner?.label;
       if (!owner) {
-        const access = await getAccess();
+        const access = await getAccess("com_levantamento");
         if (!admin(access)) return fail("Link inválido, expirado ou acesso não autorizado.", 403);
         actor = access.email;
       }
@@ -191,7 +191,7 @@ export async function POST(request) {
         sales: daily.reduce((n, x) => n + x.sales, 0),
       });
     }
-    const access = await getAccess();
+    const access = await getAccess("com_levantamento");
     if (!admin(access)) return fail("Acesso restrito à administração.", 403);
     if (body.action === "create_link") {
       const label = String(body.label || "Assistente comercial")

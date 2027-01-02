@@ -1,4 +1,5 @@
 import { database } from "../../../lib/unit-db";
+import { hasWorkspaceTab, grantedWorkspaceTabs } from "../../../lib/workspace-tabs.mjs";
 import { getAccess } from "../../../lib/access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function GET() {
     const access = await getAccess();
     if (!access.signedIn)
       return Response.json({ error: "Entre na sua conta." }, { status: 401, headers });
-    if (!access.allowed)
+    if (!access.allowed || !grantedWorkspaceTabs(access).some((k) => k.startsWith("com_")))
       return Response.json({ error: "Acesso não autorizado." }, { status: 403, headers });
     const sql = database();
     const seed = await sql.query("SELECT id,payload FROM cc_unit_seed ORDER BY id");
@@ -45,22 +46,24 @@ export async function GET() {
       ...unit,
       churnCode: byCode.get(unit.id) ?? null,
     }));
-    const visible = ["developer", "admin", "gestor"].includes(access.role)
-      ? full
-      : full.map((x) => ({
-          id: x.id,
-          name: x.name,
-          city: x.city,
-          state: x.state,
-          region: x.region,
-          type: x.type,
-          status: x.status,
-          siteUrl: x.siteUrl,
-          source: x.source,
-          demo: false,
-          revision: x.revision,
-          churnCode: x.churnCode,
-        }));
+    const visible =
+      hasWorkspaceTab(access, "com_unidades") &&
+      ["developer", "admin", "gestor"].includes(access.role)
+        ? full
+        : full.map((x) => ({
+            id: x.id,
+            name: x.name,
+            city: x.city,
+            state: x.state,
+            region: x.region,
+            type: x.type,
+            status: x.status,
+            siteUrl: x.siteUrl,
+            source: x.source,
+            demo: false,
+            revision: x.revision,
+            churnCode: x.churnCode,
+          }));
     return Response.json({ units: visible, total: map.size, shared: true }, { headers });
   } catch {
     return Response.json({ error: "Banco de unidades indisponível" }, { status: 503, headers });

@@ -9,7 +9,7 @@ export const revalidate = 0;
 export async function GET(request) {
   let access;
   try {
-    access = await getAccess();
+    access = await getAccess("com_config");
   } catch {
     return new Response("Prévia indisponível.", { status: 503 });
   }

@@ -73,7 +73,7 @@ export async function GET(request) {
         [competence],
       ),
       sql.query(
-        "SELECT DISTINCT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(m.email)=lower(s.email) WHERE m.status='active' AND EXISTS(SELECT 1 FROM cc_department_access ld WHERE lower(ld.email)=lower(m.email) AND ld.rh) AND NOT EXISTS(SELECT 1 FROM cc_rh_manager_access lg WHERE lg.email=lower(m.email)) UNION SELECT g.email FROM cc_rh_manager_access g JOIN cc_team_members gm ON gm.email=g.email JOIN cc_department_access gd ON gd.email=g.email WHERE g.enabled AND gm.status='active' AND gm.role='colaborador' AND gd.rh AND g.permissions ? 'classes_read'",
+        "SELECT DISTINCT s.email FROM cc_leader_supervisors s JOIN cc_team_members m ON lower(m.email)=lower(s.email) WHERE m.status='active' AND (m.workspace_tabs IS NULL OR 'rh_aulas'=ANY(m.workspace_tabs)) AND EXISTS(SELECT 1 FROM cc_department_access ld WHERE lower(ld.email)=lower(m.email) AND ld.rh) AND NOT EXISTS(SELECT 1 FROM cc_rh_manager_access lg WHERE lg.email=lower(m.email)) UNION SELECT g.email FROM cc_rh_manager_access g JOIN cc_team_members gm ON gm.email=g.email JOIN cc_department_access gd ON gd.email=g.email WHERE g.enabled AND gm.status='active' AND (gm.workspace_tabs IS NULL OR 'rh_aulas'=ANY(gm.workspace_tabs)) AND gm.role='colaborador' AND gd.rh AND g.permissions ? 'classes_read'",
       ),
     ]);
     const pending = [];

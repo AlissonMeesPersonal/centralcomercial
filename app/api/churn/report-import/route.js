@@ -229,7 +229,7 @@ export async function POST(request) {
     if (origin && origin !== new URL(request.url).origin) return err("Origem não autorizada.", 403);
     if (Number(request.headers.get("content-length") || 0) > 6 * 1024 * 1024)
       return err("Arquivo excede o limite.", 413);
-    const access = await getAccess();
+    const access = await getAccess("com_churn");
     if (!access.signedIn) return err("Faça login.", 401);
     if (!access.allowed || !["developer", "admin", "gestor"].includes(access.role))
       return err("Somente a gestão pode importar relatórios da rede.", 403);

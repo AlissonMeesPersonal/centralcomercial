@@ -8,7 +8,7 @@ const fmt = (v) =>
   v ? new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
 const digits = (value) => String(value || "").replace(/\D/g, "");
 export async function GET(request) {
-  const access = await getAccess();
+  const access = await getAccess("com_leads");
   if (!canManageLeads(access))
     return Response.json({ error: "Acesso restrito à gestão comercial." }, { status: 403 });
   const url = new URL(request.url),

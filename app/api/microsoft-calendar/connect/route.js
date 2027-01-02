@@ -5,7 +5,7 @@ import { configured, redirectUri, scopes } from "../../../../lib/microsoft-calen
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(request) {
-  const access = await getAccess();
+  const access = await getAccess("com_planejamento");
   if (!access.signedIn || !access.allowed)
     return NextResponse.redirect(new URL("/auth/sign-in", request.url));
   if (!configured()) return NextResponse.redirect(new URL("/?ms=not_configured", request.url));

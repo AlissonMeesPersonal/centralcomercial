@@ -21,7 +21,7 @@ const headers = {
 };
 
 export async function GET(request) {
-  const access = await getAccess();
+  const access = await getAccess("com_planejamento");
   if (!access.signedIn) return Response.json({ error: "Faça login." }, { status: 401 });
   if (!access.allowed) return Response.json({ error: "Perfil não autorizado." }, { status: 403 });
   const sql = database();

@@ -97,7 +97,7 @@ function diagnoseProviderError(status, payload) {
 
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_config");
     if (!isAdmin(access))
       return reply({ error: "Acesso restrito à administração." }, access.signedIn ? 403 : 401);
     const last = await database()
@@ -116,7 +116,7 @@ export async function POST(request) {
   try {
     if (request.headers.get("origin") !== new URL(request.url).origin)
       return reply({ error: "Origem não autorizada." }, 403);
-    const access = await getAccess();
+    const access = await getAccess("com_config");
     if (!isAdmin(access))
       return reply({ error: "Acesso restrito à administração." }, access.signedIn ? 403 : 401);
     const settings = state();

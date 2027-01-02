@@ -16,7 +16,7 @@ const keyOf = (row) => row.unitId + "|" + row.month;
 
 export async function POST(request) {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_churn");
     if (!access.signedIn) return fail("Entre na Central Comercial para importar planilhas.", 401);
     if (!access.allowed || !["developer", "admin", "gestor"].includes(access.role))
       return fail("Seu perfil não permite importar dados de churn.", 403);

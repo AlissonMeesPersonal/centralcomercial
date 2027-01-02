@@ -39,7 +39,7 @@ export async function GET(request) {
     const events = await dueCalendarEvents({ beforeMinutes: 5, afterMinutes: 0.5 });
     if (!events.length) return Response.json({ processed: 0, sent: 0 }, { headers: noStore });
     const subscriptions = await sql.query(
-      "SELECT s.id,s.owner_email,s.endpoint,s.p256dh,s.auth,CASE WHEN d.email IS NOT NULL THEN 'developer' ELSE m.role END AS role FROM cc_push_subscriptions s LEFT JOIN cc_hidden_developers d ON lower(d.email)=lower(s.owner_email) LEFT JOIN cc_team_members m ON lower(m.email)=lower(s.owner_email) AND m.status='active' WHERE d.email IS NOT NULL OR m.email IS NOT NULL ORDER BY s.created_at DESC LIMIT 120",
+      "SELECT s.id,s.owner_email,s.endpoint,s.p256dh,s.auth,CASE WHEN d.email IS NOT NULL THEN 'developer' ELSE m.role END AS role FROM cc_push_subscriptions s LEFT JOIN cc_hidden_developers d ON lower(d.email)=lower(s.owner_email) LEFT JOIN cc_team_members m ON lower(m.email)=lower(s.owner_email) AND m.status='active' WHERE d.email IS NOT NULL OR (m.email IS NOT NULL AND (m.workspace_tabs IS NULL OR 'com_planejamento'=ANY(m.workspace_tabs)) AND COALESCE((SELECT commercial FROM cc_department_access da WHERE lower(da.email)=lower(m.email) LIMIT 1),true)) ORDER BY s.created_at DESC LIMIT 120",
     );
     let sent = 0,
       failed = 0,

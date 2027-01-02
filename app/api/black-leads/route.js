@@ -11,7 +11,7 @@ const originOK = (request) =>
   !request.headers.get("origin") || request.headers.get("origin") === new URL(request.url).origin;
 export async function GET(request) {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_leads");
     if (!canManageLeads(access)) return fail("Acesso restrito à gestão comercial.", 403);
     const params = new URL(request.url).searchParams;
     const unit = String(params.get("unit") || "")
@@ -69,7 +69,7 @@ export async function POST(request) {
     if (!originOK(request)) return fail("Origem não autorizada.", 403);
     if (Number(request.headers.get("content-length") || 0) > 750000)
       return fail("Lote acima do limite de 750 KB.", 413);
-    const access = await getAccess();
+    const access = await getAccess("com_leads");
     if (!canManageLeads(access)) return fail("Acesso restrito à gestão comercial.", 403);
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") return fail("Solicitação inválida.", 400);
