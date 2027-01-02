@@ -10,6 +10,7 @@ import {
 const manager = {
   allowed: true,
   role: "rh_admin",
+  workspaceTabs: null,
   departments: { rh: true, commercial: false },
   rhPermissions: ["leaders_read", "weekly_point"],
 };

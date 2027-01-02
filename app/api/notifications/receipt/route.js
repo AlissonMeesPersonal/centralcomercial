@@ -61,7 +61,7 @@ export async function POST(request) {
 // ou dados de outros usuários. Só mostra as etapas de cada envio.
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access?.allowed)
       return Response.json({ error: "Acesso não autorizado." }, { status: 403, headers: cache });
     const rows = await database().query(

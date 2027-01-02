@@ -1,3 +1,4 @@
+import { hasWorkspaceTab } from "../../../lib/workspace-tabs.mjs";
 import { getAccess } from "../../../lib/access";
 import { database } from "../../../lib/db";
 
@@ -44,7 +45,7 @@ const expectedStatus = (action) =>
 
 export async function GET(request) {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_historico");
     if (!access.signedIn) return error("Faça login para consultar o histórico.", 401);
     if (!access.allowed || !managers.includes(access.role))
       return error("Acesso ao histórico restrito à gestão.", 403);
@@ -122,6 +123,8 @@ export async function POST(request) {
       body.unitId === null || body.unitId === undefined ? null : String(body.unitId).trim();
     if (!allowedModules.includes(module) || !allowedActions.includes(action))
       return error("Tipo de ação não permitido.", 422);
+    if (!hasWorkspaceTab(access, module === "configuracoes" ? "com_config" : "com_planejamento"))
+      return error("Ferramenta não autorizada.", 403);
     if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(eventId))
       return error("Identificador de evento inválido.", 422);
     if (

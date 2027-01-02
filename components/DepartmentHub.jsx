@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import RhUnitSelector from "./RhUnitSelector";
 import { LEADER_TABS, LEADER_TAB_KEYS, validLeaderTabs } from "../lib/leader-tabs.mjs";
+import {
+  WORKSPACE_TABS,
+  eligibleWorkspaceTabs,
+  grantedWorkspaceTabs,
+  memberWorkspaceAccess,
+} from "../lib/workspace-tabs.mjs";
 import { RH_PERMISSIONS, RH_KEYS } from "../lib/rh-permissions.mjs";
 
 export default function DepartmentHub({
@@ -138,13 +144,20 @@ export default function DepartmentHub({
       setSaving(false);
     }
   }
-  function openTabs(u) {
+  function openTabs(u, kind = "leader") {
     setError("");
     setNotice("");
     setTabModal({
       name: u.name,
       email: u.email,
-      tabs: validLeaderTabs(u.leader_tabs) ? [...u.leader_tabs] : [],
+      kind,
+      keys: kind === "leader" ? LEADER_TAB_KEYS : eligibleWorkspaceTabs(memberWorkspaceAccess(u)),
+      tabs:
+        kind === "leader"
+          ? validLeaderTabs(u.leader_tabs)
+            ? [...u.leader_tabs]
+            : []
+          : grantedWorkspaceTabs(memberWorkspaceAccess(u)),
     });
   }
   async function saveTabs(e) {
@@ -153,11 +166,17 @@ export default function DepartmentHub({
     setSaving(true);
     setError("");
     try {
-      await call("/api/departments/leader-tabs", "PATCH", {
-        email: tabModal.email,
-        tabs: tabModal.tabs,
-      });
-      setNotice("Ferramentas do líder atualizadas. As alterações já são aplicadas no servidor.");
+      await call(
+        tabModal.kind === "leader"
+          ? "/api/departments/leader-tabs"
+          : "/api/departments/workspace-tabs",
+        "PATCH",
+        {
+          email: tabModal.email,
+          tabs: tabModal.tabs,
+        },
+      );
+      setNotice("Ferramentas do usuário atualizadas. As alterações já são aplicadas no servidor.");
       setTabModal(null);
       await load();
     } catch (e) {
@@ -411,6 +430,17 @@ export default function DepartmentHub({
                               {LEADER_TAB_KEYS.length})
                             </button>
                           )}
+                          {eligibleWorkspaceTabs(memberWorkspaceAccess(u)).length > 0 && (
+                            <button
+                              className="btn secondary"
+                              aria-label={"Configurar abas de " + u.name}
+                              onClick={() => openTabs(u, "workspace")}
+                            >
+                              <ShieldCheck size={14} /> Abas{u.role === "lider" ? " de gestão" : ""}{" "}
+                              ({grantedWorkspaceTabs(memberWorkspaceAccess(u)).length}/
+                              {eligibleWorkspaceTabs(memberWorkspaceAccess(u)).length})
+                            </button>
+                          )}
                           <button
                             className="btn secondary"
                             aria-label={"Histórico de " + u.name}
@@ -608,12 +638,14 @@ export default function DepartmentHub({
             className="department-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Abas do líder"
+            aria-label="Abas do usuário"
           >
             <form onSubmit={saveTabs}>
               <div className="section-title">
                 <div>
-                  <h3>Ferramentas do líder</h3>
+                  <h3>
+                    {tabModal.kind === "leader" ? "Ferramentas do líder" : "Ferramentas do usuário"}
+                  </h3>
                   <p>
                     {tabModal.name} · {tabModal.email}
                   </p>
@@ -632,17 +664,17 @@ export default function DepartmentHub({
                 </button>
               </div>
               <p>
-                Libere apenas as ferramentas que este líder irá utilizar durante os testes. As
-                permissões de unidade continuam valendo.
+                Libere as ferramentas que o usuário irá utilizar. As permissões do perfil,
+                departamento e unidade continuam valendo.
               </p>
               <fieldset className="department-grants">
                 <legend>
-                  Abas liberadas ({tabModal.tabs.length}/{LEADER_TAB_KEYS.length})
+                  Abas liberadas ({tabModal.tabs.length}/{tabModal.keys.length})
                 </legend>
                 <label>
-                  <input type="checkbox" checked disabled /> Meu painel (sempre disponível)
+                  <input type="checkbox" checked disabled /> Acesso inicial (sempre disponível)
                 </label>
-                {Object.entries(LEADER_TABS).map(([key, label]) => (
+                {tabModal.keys.map((key) => (
                   <label key={key}>
                     <input
                       type="checkbox"
@@ -656,7 +688,7 @@ export default function DepartmentHub({
                         }));
                       }}
                     />
-                    {label}
+                    {(tabModal.kind === "leader" ? LEADER_TABS : WORKSPACE_TABS)[key]}
                   </label>
                 ))}
               </fieldset>
@@ -665,7 +697,7 @@ export default function DepartmentHub({
                   type="button"
                   className="btn secondary"
                   disabled={saving}
-                  onClick={() => setTabModal((m) => ({ ...m, tabs: [...LEADER_TAB_KEYS] }))}
+                  onClick={() => setTabModal((m) => ({ ...m, tabs: [...m.keys] }))}
                 >
                   Liberar todas
                 </button>

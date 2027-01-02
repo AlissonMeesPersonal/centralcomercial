@@ -47,7 +47,7 @@ const isSameOrigin = (request) => {
 };
 
 async function authorise() {
-  const access = await getAccess();
+  const access = await getAccess("com_equipe");
 
   if (!access.signedIn) {
     return { error: fail("Faça login para gerenciar a equipe.", 401) };

@@ -10,6 +10,7 @@ import { canUseRhModule, RH_KEYS, validGrants, isPlatformOwner } from "../lib/rh
 const regional = {
   allowed: true,
   role: "regional",
+  workspaceTabs: null,
   departments: { regional: true, rh: false, commercial: false },
 };
 const leader = {

@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn) return Response.json({ error: "Faça login." }, { status: 401 });
     if (!access.allowed) return Response.json({ error: "Acesso não autorizado." }, { status: 403 });
     const members = await database().query(

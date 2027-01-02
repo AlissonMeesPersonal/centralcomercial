@@ -15,7 +15,7 @@ const safeNumber = (n) => (n === null || n === undefined ? null : Number(n));
 
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_churn");
     if (!access.signedIn) return fail("Faça login na Central Comercial.", 401);
     if (!access.allowed || !["developer", "admin", "gestor", "lider"].includes(access.role)) {
       return fail("Sem permissão para consultar o churn.", 403);

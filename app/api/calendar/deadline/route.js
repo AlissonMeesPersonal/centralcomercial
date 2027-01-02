@@ -10,7 +10,7 @@ export async function POST(request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin)
       return fail("Origem não autorizada.", 403);
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn) return fail("Faça login.", 401);
     if (!access.allowed) return fail("Conta não autorizada.", 403);
     if (Number(request.headers.get("content-length") || 0) > 3500)

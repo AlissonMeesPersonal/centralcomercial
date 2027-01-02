@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getPlatformAccess } from "../../lib/access";
+import { grantedWorkspaceTabs } from "../../lib/workspace-tabs.mjs";
 import CentralComercialApp from "../../components/CentralComercialApp";
 import { AccessPending } from "../../components/AccessPending";
 export const metadata = { title: "Gestão Comercial", alternates: { canonical: "/comercial" } };
@@ -29,6 +30,7 @@ export default async function ComercialPage() {
   if (!access.departments?.commercial) redirect(access.departments?.rh ? "/rh" : "/");
   return (
     <CentralComercialApp
+      initialTabs={grantedWorkspaceTabs(access).filter((k) => k.startsWith("com_"))}
       accessRole={access.role}
       userEmail={access.email}
       leaderSupervisor={!!access.leaderSupervisor}

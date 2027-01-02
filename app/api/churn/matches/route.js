@@ -6,7 +6,7 @@ export const revalidate = 0;
 const headers = { "Cache-Control": "private,no-store", Vary: "Cookie" };
 const fail = (message, status) => Response.json({ error: message }, { status, headers });
 async function authorize() {
-  const access = await getAccess();
+  const access = await getAccess("com_churn");
   return access;
 }
 export async function GET() {

@@ -10,7 +10,7 @@ const headers = {
 };
 export async function GET() {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_planejamento");
     if (!access.signedIn)
       return Response.json(
         { error: "Faça login para selecionar unidades." },

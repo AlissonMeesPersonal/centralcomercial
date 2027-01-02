@@ -39,10 +39,11 @@ export async function GET(request) {
       return send({ history });
     }
     const users = await sql.query(
-      `SELECT m.email,m.name,m.role,m.status,m.leader_tabs,COALESCE(d.commercial,true) commercial,
+      `SELECT m.email,m.name,m.role,m.status,m.leader_tabs,m.workspace_tabs,COALESCE(d.commercial,true) commercial,
         COALESCE(d.rh,m.role='admin') rh,COALESCE(g.enabled,false) rh_manager,
         COALESCE(g.permissions,'[]'::jsonb) rh_permissions,COALESCE(d.regional,false) regional,
         COALESCE(d.regional_unit_ids,'{}'::text[]) regional_unit_ids,'26Fit' company,
+        EXISTS(SELECT 1 FROM cc_leader_supervisors s WHERE lower(s.email)=lower(m.email)) leader_supervisor,
         EXISTS(SELECT 1 FROM neon_auth."user" a WHERE lower(a.email)=lower(m.email) AND a."emailVerified"=true) verified
         FROM cc_team_members m LEFT JOIN cc_department_access d ON lower(d.email)=lower(m.email)
         LEFT JOIN cc_rh_manager_access g ON g.email=lower(m.email)

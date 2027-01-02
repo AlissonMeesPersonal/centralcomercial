@@ -1,7 +1,12 @@
 import { hasLeaderTab } from "../../../lib/leader-tabs.mjs";
 import { getRhAccess } from "../../../lib/access";
 import { database } from "../../../lib/db";
-import { isPlatformOwner, isRhSupervisor, hasRhPermission } from "../../../lib/rh-permissions.mjs";
+import {
+  isPlatformOwner,
+  isRhSupervisor,
+  hasRhPermission,
+  RH_KEYS,
+} from "../../../lib/rh-permissions.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,7 +61,12 @@ async function unitsFor({ sql, access, supervisor }) {
   const rows = await sql.query(
     "SELECT id,payload->>'name' AS name FROM cc_unit_seed UNION SELECT id,payload->>'name' AS name FROM cc_unit_records ORDER BY name",
   );
-  if (supervisor && (ctxPermission(access, "leaders_read") || access.role !== "rh_admin"))
+  if (
+    supervisor &&
+    (ctxPermission(access, "leaders_read") ||
+      ctxPermission(access, "units_config") ||
+      ctxPermission(access, "weekly_point"))
+  )
     return rows;
   if (supervisor) return [];
   const assigned = await sql.query(
@@ -77,13 +87,16 @@ export async function GET() {
     const today = brazilDate();
     const week = monday(today);
     const [config, checks, leadership, supervisors] = await Promise.all([
-      ids.length
+      ids.length &&
+      (!supervisor ||
+        ctxPermission(ctx.access, "units_config") ||
+        ctxPermission(ctx.access, "weekly_point"))
         ? sql.query(
             "SELECT unit_id,classes_enabled,monthly_due_day,weekly_review_weekday FROM cc_leader_unit_config WHERE unit_id=ANY($1::text[])",
             [ids],
           )
         : [],
-      ids.length
+      ids.length && (!supervisor || ctxPermission(ctx.access, "weekly_point"))
         ? sql.query(
             "SELECT unit_id,reviewed_at,reviewed_by,notes FROM cc_leader_weekly_checks WHERE unit_id=ANY($1::text[]) AND week_start=$2::date",
             [ids, week],
@@ -106,7 +119,7 @@ export async function GET() {
       supervisors,
       isSupervisor: supervisor,
       canAppoint: false,
-      permissions: ctx.access.role === "rh_admin" ? ctx.access.rhPermissions : null,
+      permissions: RH_KEYS.filter((key) => ctxPermission(ctx.access, key)),
       today,
       week,
       storageReady: false,

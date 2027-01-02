@@ -30,7 +30,11 @@ export default async function RegionalPage() {
         }
       />
     );
-  if (!managesUtilities(access)) redirect("/");
+  if (!(
+    access.role === "developer" ||
+    (access.role === "regional" && access.departments?.regional)
+  ))
+    redirect("/");
   return (
     <RhShell
       email={access.email}
@@ -46,7 +50,14 @@ export default async function RegionalPage() {
             <p>Gerencie medidores, consumo e evidências das unidades autorizadas.</p>
           </div>
         </header>
-        <RhUtilityReadings supervisor />
+        {managesUtilities(access) ? (
+          <RhUtilityReadings supervisor />
+        ) : (
+          <p className="panel" style={{ padding: 24 }}>
+            Nenhuma ferramenta liberada. Aguarde a administração liberar o controle de água e
+            energia.
+          </p>
+        )}
       </div>
     </RhShell>
   );

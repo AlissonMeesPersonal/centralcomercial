@@ -1,4 +1,5 @@
 "use client";
+import { COMMERCIAL_NAV_TAB } from "../lib/workspace-tabs.mjs";
 import UnitsManager from "./UnitsManager";
 import TeamManagement from "./TeamManagement";
 import CampaignUnitSelector from "./CampaignUnitSelector";
@@ -394,7 +395,12 @@ function TaskCard({
     </article>
   );
 }
-export default function Home({ accessRole, userEmail, leaderSupervisor = false }) {
+export default function Home({
+  accessRole,
+  userEmail,
+  leaderSupervisor = false,
+  initialTabs = [],
+}) {
   const canManageTasks = ["developer", "admin", "gestor"].includes(accessRole);
   const [ready, setReady] = useState(false),
     [units, setUnits] = useState([]),
@@ -418,8 +424,21 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
   const [legacyCounts, setLegacyCounts] = useState({ tasks: 0, campaigns: 0 });
   const [assignedUnitIds, setAssignedUnitIds] = useState([]);
   const [legacyIssue, setLegacyIssue] = useState("");
-  const [nav, setNav] = useState("Visão geral"),
-    [view, setView] = useState("Kanban"),
+  const [enabledTabs, setEnabledTabs] = useState(initialTabs);
+  const allowedNav = (name) =>
+    enabledTabs.includes(COMMERCIAL_NAV_TAB[name]) &&
+    (name !== "Churn das unidades" ||
+      ["developer", "admin", "gestor", "lider"].includes(accessRole)) &&
+    (name !== "Histórico" || ["developer", "admin", "gestor"].includes(accessRole)) &&
+    (name !== "Levantamento comercial" || ["developer", "admin"].includes(accessRole)) &&
+    (name !== "Black Friday • Leads" || ["developer", "admin", "gestor"].includes(accessRole)) &&
+    (!["Gerenciar unidades", "Configurações", "Equipe"].includes(name) ||
+      ["developer", "admin", "gestor"].includes(accessRole));
+  const [requestedNav, setNav] = useState("Visão geral");
+  const nav = allowedNav(requestedNav)
+    ? requestedNav
+    : NAV.find(([name]) => allowedNav(name))?.[0] || "Meu painel";
+  const [view, setView] = useState("Kanban"),
     [filter, setFilter] = useState({
       q: "",
       unit: "",
@@ -583,7 +602,18 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
       });
       let payload = await response.json().catch(() => ({}));
       if (!response.ok) throw Error(payload.error || "Falha ao carregar dados compartilhados.");
-      if (firstLoad && !initialRemoteRef.current) {
+      if (Array.isArray(payload.tabs)) {
+        const changed = payload.tabs.join(",") !== enabledTabs.join(",");
+        if (changed) {
+          setDrawer(null);
+          setSelectedDeleted(null);
+          setCampaignDraft(null);
+          setDetailCamp(null);
+          setUnits(seedData().units);
+        }
+        setEnabledTabs(payload.tabs);
+      }
+      if (firstLoad && !initialRemoteRef.current && payload.tabs?.includes("com_planejamento")) {
         initialRemoteRef.current = true;
         // Importação automática e não destrutiva SOMENTE na primeira carga de
         // uma conta administradora com o banco ainda vazio. O arquivo local
@@ -600,6 +630,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
             (x) => x && !x.demo && x.title?.trim(),
           );
           if (
+            payload.tabs?.includes("com_config") &&
             ["developer", "admin"].includes(accessRole) &&
             Number(payload.counts?.tasks || 0) === 0 &&
             Number(payload.counts?.campaigns || 0) === 0 &&
@@ -658,6 +689,12 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
       setReady(true);
       setSyncState({ status: "ready", error: "", lastAt: new Date().toISOString() });
     } catch (e) {
+      setEnabledTabs([]);
+      setTasks([]);
+      setCampaigns([]);
+      setDeletedTasks([]);
+      setDrawer(null);
+      setSelectedDeleted(null);
       setSyncState((x) => ({
         status: "error",
         error: e.message || "Neon indisponível",
@@ -680,7 +717,13 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
       }
     };
     const connect = () => {
-      if (document.visibilityState !== "visible" || drawer || source) return;
+      if (
+        document.visibilityState !== "visible" ||
+        drawer ||
+        source ||
+        !enabledTabs.includes("com_planejamento")
+      )
+        return;
       if (typeof EventSource === "undefined") return;
       source = new EventSource("/api/commercial/events");
       // A cada reconexão consultamos a base, inclusive após queda da internet.
@@ -699,13 +742,13 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
     };
     const onFocus = () => {
       connect();
-      if (!drawer) void refreshShared(false);
+      void refreshShared(false);
     };
     connect();
     // Verificação de segurança para navegadores sem SSE, cortes de conexão
     // e atualizações que possam ocorrer enquanto uma gravação está em andamento.
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && !drawer) void refreshShared(false);
+      if (document.visibilityState === "visible") void refreshShared(false);
     }, 15000);
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
@@ -715,9 +758,11 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [ready, drawer]);
+  }, [ready, drawer, enabledTabs.join(",")]);
   // Telefones e informações internas vêm da API protegida; nunca entram no armazenamento local.
   const privateUnitFields = new Set([
+    "address",
+    "mapUrl",
     "leader",
     "leaderContact",
     "coordinator",
@@ -737,7 +782,10 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
     );
   }
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !enabledTabs.length) {
+      setUnits([]);
+      return;
+    }
     const controller = new AbortController();
     fetch("/api/internal-units", {
       cache: "no-store",
@@ -752,7 +800,9 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
         if (!Array.isArray(payload.units) || payload.units.length < 83)
           throw Error("Cadastro interno incompleto");
         setUnits((previous) => {
-          const byId = new Map(mergeOfficialUnits(previous).map((unit) => [unit.id, unit]));
+          const byId = new Map(
+            mergeOfficialUnits(previous.map(publicUnitForStorage)).map((unit) => [unit.id, unit]),
+          );
           for (const incoming of payload.units) {
             if (!incoming || typeof incoming.id !== "string") continue;
             const old = byId.get(incoming.id) || {};
@@ -784,7 +834,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
         if (e.name !== "AbortError") setInternalDirectoryState("error");
       });
     return () => controller.abort();
-  }, [ready]);
+  }, [ready, enabledTabs.join(",")]);
   // O localStorage antigo fica intocado para recuperação/migração manual.
   // A fonte oficial dos dados comerciais agora é a API compartilhada do Neon.
   const normalizeSearch = (v) =>
@@ -837,6 +887,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
     setTimeout(() => setToast(""), 3600);
   }
   function moveNav(n) {
+    if (!allowedNav(n)) return;
     setNav(n);
     setMobile(false);
   }
@@ -1583,17 +1634,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
         )}
         <div className="sidebar-caption">ESPAÇO DE TRABALHO</div>
         <nav>
-          {NAV.filter(
-            ([name]) =>
-              (name !== "Churn das unidades" ||
-                ["developer", "admin", "gestor", "lider"].includes(accessRole)) &&
-              (name !== "Histórico" || ["developer", "admin", "gestor"].includes(accessRole)) &&
-              (name !== "Levantamento comercial" || ["developer", "admin"].includes(accessRole)) &&
-              (name !== "Black Friday • Leads" ||
-                ["developer", "admin", "gestor"].includes(accessRole)) &&
-              (!["Gerenciar unidades", "Configurações", "Equipe"].includes(name) ||
-                ["developer", "admin", "gestor"].includes(accessRole)),
-          ).map(([name, Icon]) => (
+          {NAV.filter(([name]) => allowedNav(name)).map(([name, Icon]) => (
             <button
               key={name}
               className={"nav-item " + (nav === name ? "active" : "")}
@@ -1637,19 +1678,23 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
             </span>
           </div>
           <div className="top-actions">
-            <DailyDemandReminder
-              tasks={tasks}
-              ready={ready}
-              userEmail={userEmail}
-              onOpenTask={openTask}
-            />
-            <ReminderCenter onOpenReminder={openReminder} />
-            <CalendarAlertsBell
-              tasks={tasks}
-              pending={pending}
-              onCalendar={() => moveNav("Calendário")}
-              onApprovals={() => quickFilter({ stage: "Aguardando aprovação" })}
-            />
+            {enabledTabs.includes("com_planejamento") && (
+              <>
+                <DailyDemandReminder
+                  tasks={tasks}
+                  ready={ready}
+                  userEmail={userEmail}
+                  onOpenTask={openTask}
+                />
+                <ReminderCenter onOpenReminder={openReminder} />
+                <CalendarAlertsBell
+                  tasks={tasks}
+                  pending={pending}
+                  onCalendar={() => moveNav("Calendário")}
+                  onApprovals={() => quickFilter({ stage: "Aguardando aprovação" })}
+                />
+              </>
+            )}
             <button
               type="button"
               className="btn secondary"
@@ -1664,7 +1709,13 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
           </div>
         </header>
         <main className="main">
-          {legacyIssue && (
+          {nav === "Meu painel" && (
+            <div className="panel" style={{ padding: 24 }}>
+              <h1>Meu painel</h1>
+              <p>Nenhuma ferramenta comercial liberada. Aguarde liberação pela administração.</p>
+            </div>
+          )}
+          {enabledTabs.includes("com_planejamento") && legacyIssue && (
             <div className="cc-sync-warning">
               <AlertTriangle size={17} />
               <span>{legacyIssue}</span>
@@ -1722,7 +1773,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
                   </div>
                 </div>
               </div>
-              {["developer", "admin", "gestor", "lider"].includes(accessRole) && (
+              {allowedNav("Churn das unidades") && (
                 <ChurnOverview onOpen={() => moveNav("Churn das unidades")} />
               )}
               <div className="kpis">
@@ -2848,24 +2899,25 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
                     <Button onClick={exportLegacyBrowser} kind="secondary">
                       <Download size={16} /> Exportar dados antigos do navegador
                     </Button>
-                    {["developer", "admin"].includes(accessRole) && (
-                      <>
-                        <label className="btn secondary file-label">
-                          <Upload size={16} /> Importar JSON
-                          <input
-                            type="file"
-                            accept=".json,application/json"
-                            onChange={(e) => {
-                              importData(e.target.files?.[0]);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                        <Button kind="secondary" onClick={importLegacyBrowser}>
-                          <RotateCcw size={16} /> Migrar dados deste navegador
-                        </Button>
-                      </>
-                    )}
+                    {enabledTabs.includes("com_planejamento") &&
+                      ["developer", "admin"].includes(accessRole) && (
+                        <>
+                          <label className="btn secondary file-label">
+                            <Upload size={16} /> Importar JSON
+                            <input
+                              type="file"
+                              accept=".json,application/json"
+                              onChange={(e) => {
+                                importData(e.target.files?.[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <Button kind="secondary" onClick={importLegacyBrowser}>
+                            <RotateCcw size={16} /> Migrar dados deste navegador
+                          </Button>
+                        </>
+                      )}
                   </div>
                 </section>
                 <section className="panel">
@@ -2898,7 +2950,7 @@ export default function Home({ accessRole, userEmail, leaderSupervisor = false }
           {toast}
         </div>
       )}
-      {selectedDeleted && (
+      {enabledTabs.includes("com_historico") && selectedDeleted && (
         <div
           className="overlay"
           onMouseDown={(e) => {

@@ -14,7 +14,7 @@ const error = (message, status) => Response.json({ error: message }, { status, h
 
 export async function GET(request) {
   try {
-    const access = await getAccess();
+    const access = await getAccess("com_churn");
     if (!access.signedIn) return error("Entre na Central Comercial.", 401);
     if (!access.allowed || !["developer", "admin", "gestor", "lider"].includes(access.role))
       return error("Você não possui acesso aos indicadores de churn.", 403);

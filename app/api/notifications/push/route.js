@@ -18,7 +18,7 @@ const acceptableKey = (value, min, max) =>
   /^[A-Za-z0-9_+/-]+={0,2}$/.test(value);
 
 export async function GET() {
-  const access = await getAccess();
+  const access = await getAccess("com_planejamento");
   if (!access.allowed) return reply({ error: "Acesso não autorizado." }, 403);
   return reply({
     configured: pushConfigured(),
@@ -28,7 +28,7 @@ export async function GET() {
 
 export async function POST(request) {
   if (!sameOrigin(request)) return reply({ error: "Origem não autorizada." }, 403);
-  const access = await getAccess();
+  const access = await getAccess("com_planejamento");
   if (!access.allowed) return reply({ error: "Acesso não autorizado." }, 403);
   if (!pushConfigured()) return reply({ error: "Notificações ainda não estão configuradas." }, 503);
   if (Number(request.headers.get("content-length") || 0) > 5500)
@@ -68,7 +68,7 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   if (!sameOrigin(request)) return reply({ error: "Origem não autorizada." }, 403);
-  const access = await getAccess();
+  const access = await getAccess("com_planejamento");
   if (!access.allowed) return reply({ error: "Acesso não autorizado." }, 403);
   let data;
   try {

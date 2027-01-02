@@ -12,7 +12,7 @@ export async function GET() {
   if (process.env.VERCEL_ENV !== "production")
     return err("Ambiente sem acesso administrativo.", 403);
   try {
-    const u = await getEditor();
+    const u = await getEditor("com_unidades");
     return Response.json(
       {
         signedIn: u.signedIn,
@@ -29,7 +29,7 @@ export async function GET() {
 export async function POST(request) {
   if (process.env.VERCEL_ENV !== "production") return err("Ambiente sem permissão.", 403);
   try {
-    const editor = await getEditor();
+    const editor = await getEditor("com_unidades");
     if (!editor.signedIn) return err("É necessário entrar na conta para editar.", 401);
     if (!editor.canEdit) return err("Seu perfil não permite editar unidades.", 403);
     if (Number(request.headers.get("content-length") || 0) > 30000)

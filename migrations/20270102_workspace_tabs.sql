@@ -1,0 +1,3 @@
+ALTER TABLE cc_team_members ADD COLUMN IF NOT EXISTS workspace_tabs text[];
+ALTER TABLE cc_team_members ALTER COLUMN workspace_tabs SET DEFAULT '{}'::text[];
+ALTER TABLE cc_team_members ADD CONSTRAINT cc_team_members_workspace_tabs_valid CHECK (workspace_tabs IS NULL OR (workspace_tabs <@ ARRAY['rh_ponto','rh_aulas','rh_compras','rh_atestados','rh_ferias','rh_documentos','rh_unidades','rh_lideres','rh_demandas','com_planejamento','com_leads','com_levantamento','com_unidades','com_churn','com_historico','com_equipe','com_config','regional_medidores']::text[] AND array_position(workspace_tabs,NULL) IS NULL));
