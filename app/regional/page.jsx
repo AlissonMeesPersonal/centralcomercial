@@ -30,10 +30,9 @@ export default async function RegionalPage() {
         }
       />
     );
-  if (!(
-    access.role === "developer" ||
-    (access.role === "regional" && access.departments?.regional)
-  ))
+  if (
+    !(access.role === "developer" || (access.role === "regional" && access.departments?.regional))
+  )
     redirect("/");
   return (
     <RhShell
