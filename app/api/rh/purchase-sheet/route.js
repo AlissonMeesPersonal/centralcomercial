@@ -21,6 +21,24 @@ const slug = (s) =>
     .replace(/^_|_$/g, "")
     .slice(0, 80);
 const edge = { style: "thin", color: { argb: "FFCBD1D8" } };
+export async function GET() {
+  try {
+    const ctx = await rhContext("purchases");
+    if (ctx.error) return ctx.error;
+    const units = await ctx.sql.query(
+      `SELECT DISTINCT ON(id) id,name FROM (
+        SELECT id,payload->>'name' AS name FROM cc_unit_seed
+        UNION ALL SELECT id,payload->>'name' AS name FROM cc_unit_records
+      ) u WHERE name IS NOT NULL AND ($1::boolean OR EXISTS (
+        SELECT 1 FROM cc_team_unit_assignments a WHERE lower(a.email)=$2 AND a.unit_id=u.id
+      )) ORDER BY id,name`,
+      [ctx.supervisor, ctx.access.email],
+    );
+    return respond({ units: units.sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) });
+  } catch {
+    return respond({ error: "Não foi possível carregar suas unidades." }, 503);
+  }
+}
 export async function POST(req) {
   try {
     const origin = req.headers.get("origin");

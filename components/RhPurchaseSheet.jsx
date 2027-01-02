@@ -34,7 +34,7 @@ export default function RhPurchaseSheet({ supervisor = false }) {
   const [busy, setBusy] = useState(false);
   const [generated, setGenerated] = useState(null);
   const load = useCallback(async () => {
-    const response = await fetch("/api/rh/weekly-point", {
+    const response = await fetch("/api/rh/purchase-sheet", {
       credentials: "same-origin",
       cache: "no-store",
     });

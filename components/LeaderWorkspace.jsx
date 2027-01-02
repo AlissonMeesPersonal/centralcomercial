@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard,
   ListTodo,
@@ -135,7 +135,7 @@ function SectionHeading({ icon: Icon, title, description, action, tone = "" }) {
     </header>
   );
 }
-function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
+function TaskView({ data, unitId, onChange, maintenanceOnly = false, canMaintenance = false }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState(maintenanceOnly ? "manutencao" : "geral");
@@ -146,7 +146,7 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
   const [success, setSuccess] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const filtered = (data?.tasks || []).filter(
-    (x) => x.unit_id === unitId && (!maintenanceOnly || x.category === "manutencao"),
+    (x) => x.unit_id === unitId && (maintenanceOnly ? x.category === "manutencao" : canMaintenance || x.category !== "manutencao"),
   );
   async function action(payload) {
     setBusy(true);
@@ -272,11 +272,13 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
                 <label className="field leader-task-category">
                   <span>Categoria</span>
                   <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                    {Object.entries(categories).map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
+                    {Object.entries(categories)
+                      .filter(([v]) => v !== "manutencao" || canMaintenance)
+                      .map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
                   </select>
                 </label>
               )}
@@ -477,40 +479,99 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false }) {
     </div>
   );
 }
-export default function LeaderWorkspace({ leaderName = "", canUtilities = false }) {
-  const visibleGroups = sectionGroups.map(([label, items]) => [
-    label,
-    items.filter((item) => item[0] !== "medidores" || canUtilities),
-  ]);
+export default function LeaderWorkspace({ leaderName = "", initialTabs = [] }) {
+  const [tabs, setTabs] = useState(initialTabs);
+  const visibleGroups = sectionGroups
+    .map(([label, items]) => [
+      label,
+      items.filter((item) => item[0] === "painel" || tabs.includes(item[0])),
+    ])
+    .filter(([, items]) => items.length > 0);
   const visibleSections = visibleGroups.flatMap(([, items]) => items);
-  const [tab, setTab] = useState("painel");
+  const [requestedTab, setTab] = useState("painel");
+  const tab = visibleSections.some((x) => x[0] === requestedTab) ? requestedTab : "painel";
   const [unitId, setUnitId] = useState("");
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const refresh = useCallback(async () => {
-    const response = await fetch("/api/lider/demandas", {
+  const accessKey = useRef("");
+  const requestVersion = useRef(0);
+  const refresh = useCallback(async (accessOnly = false) => {
+    const version = ++requestVersion.current;
+    const response = await fetch("/api/lider/context", {
       credentials: "same-origin",
       cache: "no-store",
     });
-    const result = await response.json();
-    if (!response.ok) throw Error(result.error || "Não foi possível consultar a unidade.");
-    setPayload(result);
-    setUnitId((old) => (result.units.some((u) => u.id === old) ? old : result.units[0]?.id || ""));
+    const context = await response.json();
+    if (version !== requestVersion.current) return;
+    if (!response.ok) {
+      setTabs([]);
+      setPayload(null);
+      setTab("painel");
+      accessKey.current = "";
+      throw Error(context.error || "Não foi possível consultar suas permissões.");
+    }
+    const allowed = context.tabs || [];
+    const nextKey = JSON.stringify([allowed, context.units.map((u) => u.id)]);
+    const changed = accessKey.current !== nextKey;
+    setTabs(allowed);
+    setTab((old) => (allowed.includes(old) ? old : "painel"));
+    setUnitId((old) =>
+      context.units.some((u) => u.id === old) ? old : context.units[0]?.id || "",
+    );
+    if (changed) setPayload({ ...context, tasks: [], photos: [] });
+    if (accessOnly && !changed) return;
+    if (!allowed.includes("demandas") && !allowed.includes("manutencao")) {
+      accessKey.current = nextKey;
+      setPayload({ ...context, tasks: [], photos: [] });
+      setError("");
+      return;
+    }
+    const res = await fetch("/api/lider/demandas", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const result = await res.json();
+    if (version !== requestVersion.current) return;
+    if (!res.ok) {
+      accessKey.current = "";
+      setPayload({ ...context, tasks: [], photos: [] });
+      throw Error(result.error || "Não foi possível consultar as demandas.");
+    }
+    accessKey.current = nextKey;
+    setPayload({ ...result, units: context.units });
     setError("");
   }, []);
   useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") refresh(true).catch((e) => setError(e.message));
+    };
     refresh().catch((e) => setError(e.message));
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    const timer = window.setInterval(check, 60000);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
+  const canDemand = tabs.includes("demandas");
+  const canMaintenance = tabs.includes("manutencao");
+  const canUtilities = tabs.includes("medidores");
   const tasks = useMemo(
-    () => payload?.tasks.filter((x) => x.unit_id === unitId) || [],
-    [payload, unitId],
+    () =>
+      payload?.tasks.filter(
+        (x) => x.unit_id === unitId && (x.category === "manutencao" ? canMaintenance : canDemand),
+      ) || [],
+    [payload, unitId, canMaintenance, canDemand],
   );
   const late = tasks.filter(
     (x) => x.status !== "concluida" && x.due_on && payload?.today && x.due_on < payload.today,
   );
   const unit = payload?.units.find((x) => x.id === unitId);
   function navigate(id) {
+    if (id !== "painel" && !tabs.includes(id)) return;
     setTab(id);
     setMobileOpen(false);
   }
@@ -600,7 +661,9 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
           </button>
           <span>{selected[1]}</span>
         </div>
-        <RhLeaderClassChecklist onOpenClasses={() => navigate("aulas")} />
+        {tabs.includes("aulas") && (
+          <RhLeaderClassChecklist onOpenClasses={() => navigate("aulas")} />
+        )}
         {tab === "painel" && late.length > 0 && (
           <div
             role="status"
@@ -621,8 +684,12 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
               <strong>{late.length} demanda(s) com prazo vencido.</strong> Confira e atualize as
               atividades pendentes.
             </span>
-            <button type="button" className="btn secondary" onClick={() => navigate("demandas")}>
-              Ver demandas
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={() => navigate(canDemand ? "demandas" : "manutencao")}
+            >
+              {canDemand ? "Ver demandas" : "Ver manutenção"}
             </button>
           </div>
         )}
@@ -686,26 +753,24 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
             <section className="panel" style={{ padding: 22 }}>
               <h2 style={{ margin: "0 0 7px" }}>Organize sua rotina em um só lugar</h2>
               <p style={{ margin: 0, opacity: 0.72 }}>
-                Acompanhe as pendências de {unit?.name || "sua unidade"}, registre demandas e acesse
-                as ferramentas operacionais.
+                Bem-vindo(a), {leaderName || "líder"}. Utilize as ferramentas liberadas pela
+                administração para a gestão de {unit?.name || "sua unidade"}.
               </p>
             </section>
-            <TaskMetrics tasks={tasks} today={payload?.today} loading={!payload} />
+            {(canDemand || canMaintenance) && (
+              <TaskMetrics tasks={tasks} today={payload?.today} loading={!payload} />
+            )}
             <section className="panel" style={{ padding: 22 }}>
               <h2 style={{ margin: "0 0 15px" }}>Acesso rápido</h2>
+              {!tabs.length && (
+                <p role="status">
+                  Novas ferramentas serão disponibilizadas aqui conforme a administração liberar as
+                  etapas de teste.
+                </p>
+              )}
               <div className="leader-quick-grid">
                 {visibleSections
-                  .filter((x) =>
-                    [
-                      "demandas",
-                      "manutencao",
-                      "orcamentos",
-                      "compras",
-                      "ponto",
-                      "aulas",
-                      "medidores",
-                    ].includes(x[0]),
-                  )
+                  .filter((x) => x[0] !== "painel")
                   .map(([id, label, description, Icon]) => (
                     <button
                       type="button"
@@ -723,63 +788,63 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
                   ))}
               </div>
             </section>
-            <section className="panel" style={{ padding: 22 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  alignItems: "center",
-                }}
-              >
-                <h2 style={{ margin: 0 }}>Prioridades da unidade</h2>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => navigate("demandas")}
+            {(canDemand || canMaintenance) && (
+              <section className="panel" style={{ padding: 22 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    alignItems: "center",
+                  }}
                 >
-                  Ver todas <ChevronRight size={16} />
-                </button>
-              </div>
-              {!tasks.length ? (
-                <p style={{ marginTop: 15 }}>
-                  Ainda não há demandas. Utilize “Minhas demandas” para criar a primeira.
-                </p>
-              ) : (
-                <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
-                  {tasks
-                    .filter((x) => x.status !== "concluida")
-                    .slice(0, 6)
-                    .map((x) => (
-                      <div
-                        key={x.id}
-                        style={{
-                          padding: 12,
-                          border: "1px solid #e5e7eb",
-                          borderRadius: 10,
-                          display: "flex",
-                          justifyContent: "space-between",
-                          gap: 8,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div>
-                          <strong>{x.title}</strong>
-                          <div style={{ fontSize: 12, opacity: 0.7 }}>
-                            {priorities[x.priority]} · {formatDate(x.due_on)}
-                          </div>
-                        </div>
-                        <span className={"leader-status-badge leader-status-" + x.status}>
-                          {statuses[x.status]}
-                        </span>
-                      </div>
-                    ))}
+                  <h2 style={{ margin: 0 }}>Prioridades da unidade</h2>
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => navigate(canDemand ? "demandas" : "manutencao")}
+                  >
+                    Ver todas <ChevronRight size={16} />
+                  </button>
                 </div>
-              )}
-            </section>
+                {!tasks.length ? (
+                  <p style={{ marginTop: 15 }}>Ainda não há registros nesta unidade.</p>
+                ) : (
+                  <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
+                    {tasks
+                      .filter((x) => x.status !== "concluida")
+                      .slice(0, 6)
+                      .map((x) => (
+                        <div
+                          key={x.id}
+                          style={{
+                            padding: 12,
+                            border: "1px solid #e5e7eb",
+                            borderRadius: 10,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: 8,
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div>
+                            <strong>{x.title}</strong>
+                            <div style={{ fontSize: 12, opacity: 0.7 }}>
+                              {priorities[x.priority]} · {formatDate(x.due_on)}
+                            </div>
+                          </div>
+                          <span className={"leader-status-badge leader-status-" + x.status}>
+                            {statuses[x.status]}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         )}
-        {tab === "manutencao" && (
+        {tab === "manutencao" && tabs.includes("orcamentos") && (
           <section className="panel leader-quote-shortcut">
             <div className="leader-quote-shortcut-icon">
               <FileSpreadsheet size={25} />
@@ -802,11 +867,12 @@ export default function LeaderWorkspace({ leaderName = "", canUtilities = false 
         )}
         {(tab === "demandas" || tab === "manutencao") && (
           <TaskView
-            key={tab}
+            key={tab + ":" + canMaintenance}
             data={payload}
             unitId={unitId}
             onChange={refresh}
             maintenanceOnly={tab === "manutencao"}
+            canMaintenance={canMaintenance}
           />
         )}
         {tab === "compras" && <RhPurchaseSheet />}

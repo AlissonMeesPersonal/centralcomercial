@@ -1,3 +1,4 @@
+import { taskScope } from "../../../../../lib/leader-tabs.mjs";
 import ExcelJS from "exceljs";
 import { rhContext, respond, unitAuthorized } from "../../../../../lib/rh-classes";
 export const runtime = "nodejs";
@@ -18,6 +19,9 @@ export async function GET(req) {
     const unitId = params.get("unitId");
     const kind = params.get("type") || "all";
     if (!["all", "manutencao"].includes(kind)) return respond({ error: "Tipo inválido." }, 422);
+    const scope = taskScope(ctx.access);
+    if (kind === "all" ? !scope.general : !scope.maintenance)
+      return respond({ error: "Exportação não autorizada." }, 403);
     if (!(await unitAuthorized(ctx, unitId)))
       return respond({ error: "Unidade não autorizada." }, 403);
     const units = await ctx.sql.query(
@@ -29,8 +33,9 @@ export async function GET(req) {
       `SELECT title,description,category,priority,status,due_on::text AS due_on,
       created_at::text AS created_at,created_by,assigned_to
     FROM cc_unit_work_tasks WHERE unit_id=$1 AND ($2='all' OR category='manutencao')
+    AND (($3::boolean AND category<>'manutencao') OR ($4::boolean AND category='manutencao'))
     ORDER BY status,due_on NULLS LAST,created_at DESC LIMIT 1000`,
-      [unitId, kind],
+      [unitId, kind, scope.general, scope.maintenance],
     );
     const book = new ExcelJS.Workbook();
     book.creator = "Velora One";

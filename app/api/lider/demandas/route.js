@@ -1,3 +1,4 @@
+import { taskCategoryAllowed, taskScope } from "../../../../lib/leader-tabs.mjs";
 import {
   rhContext,
   respond,
@@ -54,15 +55,17 @@ export async function GET(req) {
     if (unitId && !allowedIds.includes(unitId))
       return respond({ error: "Unidade não autorizada." }, 403);
     const ids = unitId ? [unitId] : allowedIds;
+    const scope = taskScope(ctx.access);
     const tasks = ids.length
       ? await ctx.sql.query(
           `SELECT id,unit_id,title,description,category,priority,status,due_on::text AS due_on,
      created_by,assigned_to,created_at,updated_at,completed_at
      FROM cc_unit_work_tasks WHERE unit_id=ANY($1::text[])
+       AND (($2::boolean AND category<>'manutencao') OR ($3::boolean AND category='manutencao'))
      ORDER BY CASE status WHEN 'pendente' THEN 0 WHEN 'andamento' THEN 1 ELSE 2 END,
        CASE priority WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 ELSE 2 END,
        due_on NULLS LAST,created_at DESC LIMIT 500`,
-          [ids],
+          [ids, scope.general, scope.maintenance],
         )
       : [];
     const taskIds = tasks.map((x) => x.id);
@@ -109,6 +112,8 @@ export async function POST(req) {
         !dateValid(due)
       )
         return respond({ error: "Confira o título, categoria, prioridade e data." }, 422);
+      if (!taskCategoryAllowed(ctx.access, category))
+        return respond({ error: "Categoria não liberada para esta conta." }, 403);
       if (assigned && assigned !== ctx.access.email && !ctx.supervisor)
         return respond({ error: "O líder pode atribuir demandas apenas à própria conta." }, 403);
       const target = assigned || ctx.access.email;
@@ -135,6 +140,8 @@ export async function POST(req) {
         [id, unitId],
       );
       if (!before.length) return respond({ error: "Demanda não encontrada nesta unidade." }, 404);
+      if (!taskCategoryAllowed(ctx.access, before[0].category))
+        return respond({ error: "Categoria não liberada para esta conta." }, 403);
       if (
         !ctx.supervisor &&
         before[0].assigned_to &&
