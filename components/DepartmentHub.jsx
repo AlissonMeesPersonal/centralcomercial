@@ -402,7 +402,11 @@ export default function DepartmentHub({
                             <Settings size={14} /> Editar
                           </button>
                           {u.role === "lider" && (
-                            <button className="btn secondary" aria-label={"Liberar abas de " + u.name} onClick={() => openTabs(u)}>
+                            <button
+                              className="btn secondary"
+                              aria-label={"Liberar abas de " + u.name}
+                              onClick={() => openTabs(u)}
+                            >
                               <ShieldCheck size={14} /> Abas ({(u.leader_tabs || []).length}/
                               {LEADER_TAB_KEYS.length})
                             </button>

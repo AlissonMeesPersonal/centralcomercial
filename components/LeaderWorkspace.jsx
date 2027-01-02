@@ -146,7 +146,11 @@ function TaskView({ data, unitId, onChange, maintenanceOnly = false, canMaintena
   const [success, setSuccess] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const filtered = (data?.tasks || []).filter(
-    (x) => x.unit_id === unitId && (maintenanceOnly ? x.category === "manutencao" : canMaintenance || x.category !== "manutencao"),
+    (x) =>
+      x.unit_id === unitId &&
+      (maintenanceOnly
+        ? x.category === "manutencao"
+        : canMaintenance || x.category !== "manutencao"),
   );
   async function action(payload) {
     setBusy(true);
