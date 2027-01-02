@@ -1,3 +1,4 @@
+import { hasLeaderTab } from "../../../lib/leader-tabs.mjs";
 import { getRhAccess } from "../../../lib/access";
 import { database } from "../../../lib/db";
 import { isPlatformOwner, isRhSupervisor, hasRhPermission } from "../../../lib/rh-permissions.mjs";
@@ -32,7 +33,7 @@ async function context() {
   if (!access.signedIn || !access.allowed) return { error: fail("Acesso não autorizado.", 403) };
   const sql = database();
   const supervisor = isRhSupervisor(access);
-  if (!supervisor && access.role !== "lider")
+  if (!supervisor && !hasLeaderTab(access, "ponto"))
     return { error: fail("Apenas liderança e gestão de ponto podem acessar este módulo.", 403) };
   return { access, sql, supervisor };
 }

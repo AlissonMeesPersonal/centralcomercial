@@ -45,6 +45,7 @@ test("leaders cannot inherit managerial actions", () => {
     role: "lider",
     departments: { rh: true },
     rhPermissions: RH_KEYS,
+    leaderTabs: ["ponto"],
   };
   assert.equal(canUseRhModule(leader, "weekly_point"), true);
   assert.equal(hasRhPermission(leader, "leaders_status"), false);

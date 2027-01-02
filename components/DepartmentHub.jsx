@@ -15,6 +15,7 @@ import {
   Droplets,
 } from "lucide-react";
 import RhUnitSelector from "./RhUnitSelector";
+import { LEADER_TABS, LEADER_TAB_KEYS, validLeaderTabs } from "../lib/leader-tabs.mjs";
 import { RH_PERMISSIONS, RH_KEYS } from "../lib/rh-permissions.mjs";
 
 export default function DepartmentHub({
@@ -35,6 +36,7 @@ export default function DepartmentHub({
     [department, setDepartment] = useState("all");
   const [modal, setModal] = useState(null),
     [history, setHistory] = useState(null);
+  const [tabModal, setTabModal] = useState(null);
   async function call(url, method = "GET", body) {
     const response = await fetch(url, {
       method,
@@ -136,6 +138,34 @@ export default function DepartmentHub({
       setSaving(false);
     }
   }
+  function openTabs(u) {
+    setError("");
+    setNotice("");
+    setTabModal({
+      name: u.name,
+      email: u.email,
+      tabs: validLeaderTabs(u.leader_tabs) ? [...u.leader_tabs] : [],
+    });
+  }
+  async function saveTabs(e) {
+    e.preventDefault();
+    if (!tabModal || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await call("/api/departments/leader-tabs", "PATCH", {
+        email: tabModal.email,
+        tabs: tabModal.tabs,
+      });
+      setNotice("Ferramentas do líder atualizadas. As alterações já são aplicadas no servidor.");
+      setTabModal(null);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
   async function showHistory(u) {
     setError("");
     setModal(null);
@@ -215,7 +245,10 @@ export default function DepartmentHub({
                 <h3>
                   <ShieldCheck size={18} /> Controle geral de usuários
                 </h3>
-                <p>Gerencie acessos e poderes por departamento.</p>
+                <p>
+                  Gerencie acessos, poderes por departamento e a liberação gradual de ferramentas
+                  dos líderes.
+                </p>
               </div>
               <div className="department-actions">
                 <button className="btn secondary" onClick={load} disabled={loading}>
@@ -234,7 +267,7 @@ export default function DepartmentHub({
                 {notice}
               </div>
             )}
-            {error && !modal && (
+            {error && !modal && !tabModal && (
               <div className="validation" role="alert">
                 {error}
               </div>
@@ -368,6 +401,12 @@ export default function DepartmentHub({
                           <button className="btn secondary" onClick={() => open(u)}>
                             <Settings size={14} /> Editar
                           </button>
+                          {u.role === "lider" && (
+                            <button className="btn secondary" aria-label={"Liberar abas de " + u.name} onClick={() => openTabs(u)}>
+                              <ShieldCheck size={14} /> Abas ({(u.leader_tabs || []).length}/
+                              {LEADER_TAB_KEYS.length})
+                            </button>
+                          )}
                           <button
                             className="btn secondary"
                             aria-label={"Histórico de " + u.name}
@@ -555,6 +594,96 @@ export default function DepartmentHub({
                 <Save size={15} />
                 {saving ? "Salvando..." : "Salvar permissões"}
               </button>
+            </form>
+          </section>
+        </div>
+      )}
+      {tabModal && (
+        <div className="department-modal-backdrop">
+          <section
+            className="department-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Abas do líder"
+          >
+            <form onSubmit={saveTabs}>
+              <div className="section-title">
+                <div>
+                  <h3>Ferramentas do líder</h3>
+                  <p>
+                    {tabModal.name} · {tabModal.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  aria-label="Fechar"
+                  disabled={saving}
+                  onClick={() => {
+                    setTabModal(null);
+                    setError("");
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <p>
+                Libere apenas as ferramentas que este líder irá utilizar durante os testes. As
+                permissões de unidade continuam valendo.
+              </p>
+              <fieldset className="department-grants">
+                <legend>
+                  Abas liberadas ({tabModal.tabs.length}/{LEADER_TAB_KEYS.length})
+                </legend>
+                <label>
+                  <input type="checkbox" checked disabled /> Meu painel (sempre disponível)
+                </label>
+                {Object.entries(LEADER_TABS).map(([key, label]) => (
+                  <label key={key}>
+                    <input
+                      type="checkbox"
+                      checked={tabModal.tabs.includes(key)}
+                      disabled={saving}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setTabModal((m) => ({
+                          ...m,
+                          tabs: checked ? [...m.tabs, key] : m.tabs.filter((v) => v !== key),
+                        }));
+                      }}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="department-actions" style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={saving}
+                  onClick={() => setTabModal((m) => ({ ...m, tabs: [...LEADER_TAB_KEYS] }))}
+                >
+                  Liberar todas
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  disabled={saving}
+                  onClick={() => setTabModal((m) => ({ ...m, tabs: [] }))}
+                >
+                  Limpar seleção
+                </button>
+              </div>
+              {error && (
+                <div className="validation" role="alert">
+                  {error}
+                </div>
+              )}
+              <div className="department-actions" style={{ marginTop: 16 }}>
+                <button type="submit" className="btn" disabled={saving}>
+                  <Save size={15} /> {saving ? "Salvando..." : "Salvar abas"}
+                </button>
+              </div>
             </form>
           </section>
         </div>

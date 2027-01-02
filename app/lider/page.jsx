@@ -4,7 +4,7 @@ import { getPlatformAccess } from "../../lib/access";
 import { AccessPending } from "../../components/AccessPending";
 import RhShell from "../../components/RhShell";
 import LeaderWorkspace from "../../components/LeaderWorkspace";
-import { utilityRole } from "../../lib/regional-permissions.mjs";
+import { grantedLeaderTabs } from "../../lib/leader-tabs.mjs";
 export const metadata = { title: "Gestão de Unidades", alternates: { canonical: "/lider" } };
 export const dynamic = "force-dynamic";
 export default async function UnitLeaderPage() {
@@ -39,7 +39,7 @@ export default async function UnitLeaderPage() {
       title="Gestão da Unidade"
       subtitle="Velora One • Operações"
     >
-      <LeaderWorkspace leaderName={access.name || ""} canUtilities={!!utilityRole(access)} />
+      <LeaderWorkspace leaderName={access.name || ""} initialTabs={grantedLeaderTabs(access)} />
     </RhShell>
   );
 }

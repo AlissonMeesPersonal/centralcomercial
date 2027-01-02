@@ -12,7 +12,12 @@ const regional = {
   role: "regional",
   departments: { regional: true, rh: false, commercial: false },
 };
-const leader = { allowed: true, role: "lider", departments: { rh: true } };
+const leader = {
+  allowed: true,
+  role: "lider",
+  departments: { rh: true },
+  leaderTabs: ["medidores"],
+};
 const owner = {
   allowed: true,
   role: "developer",

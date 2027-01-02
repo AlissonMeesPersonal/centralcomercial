@@ -1,3 +1,4 @@
+import { taskCategoryAllowed } from "../../../../../lib/leader-tabs.mjs";
 import { rhContext, respond, unitAuthorized, isUuid } from "../../../../../lib/rh-classes";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +35,11 @@ export async function POST(req) {
       "SELECT unit_id,category FROM cc_unit_work_tasks WHERE id=$1",
       [taskId],
     );
-    if (!tasks.length || !(await unitAuthorized(ctx, tasks[0].unit_id)))
+    if (
+      !tasks.length ||
+      !taskCategoryAllowed(ctx.access, tasks[0].category) ||
+      !(await unitAuthorized(ctx, tasks[0].unit_id))
+    )
       return respond({ error: "Demanda não autorizada." }, 403);
     const photo = form.get("photo");
     if (!photo || typeof photo.arrayBuffer !== "function" || !photo.size || photo.size > LIMIT)
@@ -63,13 +68,16 @@ export async function GET(req) {
     const id = new URL(req.url).searchParams.get("id");
     if (!isUuid(id)) return respond({ error: "Foto inválida." }, 422);
     const matches = await ctx.sql.query(
-      `SELECT encode(p.photo_bytes,'base64') AS b64,p.photo_mime,t.unit_id
+      `SELECT encode(p.photo_bytes,'base64') AS b64,p.photo_mime,t.unit_id,t.category
     FROM cc_unit_work_task_photos p JOIN cc_unit_work_tasks t ON t.id=p.task_id
     WHERE p.id=$1`,
       [id],
     );
     if (!matches.length) return respond({ error: "Foto não encontrada." }, 404);
-    if (!(await unitAuthorized(ctx, matches[0].unit_id)))
+    if (
+      !taskCategoryAllowed(ctx.access, matches[0].category) ||
+      !(await unitAuthorized(ctx, matches[0].unit_id))
+    )
       return respond({ error: "Acesso negado." }, 403);
     const mime = matches[0].photo_mime;
     if (!["image/jpeg", "image/png", "image/webp"].includes(mime))

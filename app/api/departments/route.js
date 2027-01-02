@@ -39,7 +39,7 @@ export async function GET(request) {
       return send({ history });
     }
     const users = await sql.query(
-      `SELECT m.email,m.name,m.role,m.status,COALESCE(d.commercial,true) commercial,
+      `SELECT m.email,m.name,m.role,m.status,m.leader_tabs,COALESCE(d.commercial,true) commercial,
         COALESCE(d.rh,m.role='admin') rh,COALESCE(g.enabled,false) rh_manager,
         COALESCE(g.permissions,'[]'::jsonb) rh_permissions,COALESCE(d.regional,false) regional,
         COALESCE(d.regional_unit_ids,'{}'::text[]) regional_unit_ids,'26Fit' company,

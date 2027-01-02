@@ -42,7 +42,7 @@ export async function POST(req) {
     const origin = req.headers.get("origin");
     if (origin && origin !== new URL(req.url).origin)
       return respond({ error: "Origem não autorizada." }, 403);
-    const ctx = await rhContext("unit_demands");
+    const ctx = await rhContext("unit_demands", "orcamentos");
     if (ctx.error) return ctx.error;
     if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
       return respond({ error: "Formato de solicitação inválido." }, 415);
